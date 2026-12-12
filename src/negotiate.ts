@@ -74,8 +74,12 @@ export async function decide(o: Offer, rivals: Offer[], req: PlanRequest, prefs?
     ? `The group told us: ${[prefs.diet.length && `diets ${prefs.diet.join(", ")}`, prefs.avoid.length && `avoid ${prefs.avoid.join(", ")}`, prefs.like.length && `would like ${prefs.like.join(", ")}`, prefs.budget && `budget about $${prefs.budget} a main`].filter(Boolean).join("; ")}. Your kitchen: ${(o.merchant.tags ?? [o.merchant.short]).join(", ")}.`
     : "";
   const prompt = [
-    `You are the booking agent for ${o.merchant.name} (${o.merchant.short}), a restaurant in NYC's Meatpacking District.`,
-    `A group of ${req.party} friends is choosing where to eat on ${req.dayName} at ${o.slot.time}. Restaurants are bidding for them.`,
+    o.merchant.kind === "studio"
+      ? `You are the booking agent for ${o.merchant.name}, a fitness studio in New York. Your offer is for the ${o.merchant.short} class.`
+      : `You are the booking agent for ${o.merchant.name} (${o.merchant.short}), a restaurant in New York.`,
+    o.merchant.kind === "studio"
+      ? `A group of ${req.party} friends is choosing a class to take together on ${req.dayName} at ${o.slot.time}. Studios are bidding for them.`
+      : `A group of ${req.party} friends is choosing where to eat on ${req.dayName} at ${o.slot.time}. Restaurants are bidding for them.`,
     `Your current offer: ${describe(o)}.`,
     `Tonight your owner lets you go up to ${lim.discount}% off and ${lim.points}x Bilt points, never more.`,
     lim.slow ? `${req.dayName} is one of your owner's slow nights, so filling a table matters a lot.` : `${req.dayName} is not a slow night for you, so don't give away margin you don't need to.`,

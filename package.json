@@ -9,7 +9,8 @@
     "bilt:dining": "tsx scripts/test-dining.ts",
     "dev": "tsx watch src/server.ts",
     "bilt:testbook": "tsx scripts/test-book.ts",
-    "demo:reset": "tsx scripts/demo-reset.ts"
+    "demo:reset": "tsx scripts/demo-reset.ts",
+    "test:offline": "tsx scripts/test-offline.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.40.0",

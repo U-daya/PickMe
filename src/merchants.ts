@@ -18,6 +18,7 @@ export type Rules = {
 };
 
 export type Merchant = {
+  kind?: "restaurant" | "studio"; // studios bid for group workouts the same way
   id: string; // Bilt merchant_catalog_id
   name: string;
   short: string;

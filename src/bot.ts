@@ -15,6 +15,7 @@ import { setLive, patchLive, toBid } from "./live.js";
 import { addBooking, latestFor, updateBooking } from "./bookings.js";
 import { recap, parseLate, parseHeadcount, markLate, changeParty, rate } from "./followups.js";
 import { findGroupClasses, classText, bookOneSeat, type FitClass } from "./fitness.js";
+import { classOffers } from "./studios.js";
 import { saveCard } from "./card.js";
 
 const LIVE = () => process.env.BOOKING_MODE === "live"; // default is dry run: never books by accident
@@ -295,24 +296,83 @@ async function bookOffer(msg: Inbound, session: Session, pick: number) {
 // ---- Group workouts ----
 async function planWorkout(msg: Inbound, req: PlanRequest) {
   await logEvent({ type: "request", text: `Group asked: "${msg.text}" (${req.query}, ${req.dayName} ${req.date}, ${req.party} people)` });
-  await reply(msg, `On it. Looking for ${req.query} classes near Meatpacking on ${req.dayName} with room for all ${req.party} of you...`);
+  await reply(msg, `On it. Asking studios nearby for a ${req.dayName} ${req.query} class with room for all ${req.party} of you...`);
   let classes: FitClass[] = [];
   try { classes = await findGroupClasses(req, `${req.query} class`); } catch (e: any) { console.error("[fitness]", e.message); }
   if (!classes.length) return reply(msg, `Couldn't find a ${req.query} class on ${req.dayName} with ${req.party} open spots. Try another day or time?`);
   const bot = (process.env.SENDBLUE_FROM_NUMBER ?? "").replace(/\D/g, "");
   const voters = msg.groupId ? msg.participants.filter((p) => p.replace(/\D/g, "") !== bot).length || 1 : 1;
-  await saveSession(msg, { kind: "fitness", req, offers: [], classes, createdAt: new Date().toISOString(), votes: {}, voters });
-  for (const c of classes) { await sleep(1200); await reply(msg, classText(c, req.party)); }
-  return reply(msg, "Reply with a number to vote.");
+  // Each studio's agent makes an opening offer (points + its perk), then they bid like restaurants
+  const offers = await classOffers(classes);
+  const prefs = combine(await getPrefs(groupKey(msg)));
+  const liveId = Math.random().toString(36).slice(2, 10);
+  await setLive({ id: liveId, ask: msg.text, dayName: req.dayName, party: req.party, occasion: "workout", status: "collecting", round: 0, bids: [], raises: 0, startedAt: new Date().toISOString() });
+  await saveSession(msg, { kind: "fitness", req, offers, classes, prefs, createdAt: new Date().toISOString(), votes: {}, voters, liveId, raises: 0 });
+  const willAuction = offers.length > 1 && process.env.AUTO_BID !== "off";
+  for (const c of classes) {
+    const o = offers.find((x) => x.n === c.n)!;
+    await sleep(1200);
+    await reply(msg, classText(c, req.party, { perk: o.perk, points: o.pointsMultiplier }));
+    await logEvent({ type: "offer", text: `${c.studio} offered ${c.name} at ${c.time}: ${o.pointsMultiplier}x Bilt points + ${o.perk}` });
+    await patchLive(liveId, (s) => { s.bids.push({ ...toBid(o), slow: isSlow(o, req) }); });
+  }
+  if (!willAuction) { await patchLive(liveId, (s) => { s.status = "voting"; }); return reply(msg, "Reply with a number to vote."); }
+  return studioAuction(msg);
+}
+
+// Studios see each other's offers and raise their Bilt points, round by round, within their owners' limits
+async function studioAuction(msg: Inbound) {
+  const session = await getSession(msg);
+  if (!session) return;
+  const started = Date.now();
+  await sleep(1200);
+  await reply(msg, "The studios can see each other's offers now...");
+  await logEvent({ type: "info", text: "Studios see each other's offers and start bidding" });
+  if (session.liveId) await patchLive(session.liveId, (s) => { s.status = "bidding"; s.round = 1; });
+  let raises = 0;
+  for (let round = 1; round <= MAX_ROUNDS; round++) {
+    let raised = false;
+    if (session.liveId) await patchLive(session.liveId, (s) => { s.round = round; });
+    for (const o of [...session.offers].sort((a, b) => dealValue(a) - dealValue(b))) {
+      const d = await decide(o, session.offers.filter((x) => x.n !== o.n), session.req, session.prefs);
+      if (d.action === "raise" && d.points.to > d.points.from) {
+        o.pointsMultiplier = d.points.to; raised = true; raises++;
+        await reply(msg, `#${o.n} ${o.merchant.name} raised: ${o.pointsMultiplier}x Bilt points + ${o.perk} (was ${d.points.from}x).`);
+        await logEvent({ type: "agent", text: `${o.merchant.name}'s agent raised to ${o.pointsMultiplier}x points (was ${d.points.from}x): ${d.reason}` });
+        await sleep(1000);
+      } else {
+        await logEvent({ type: "agent", text: `${o.merchant.name}'s agent ${d.action === "pass" ? "passed" : "held"} at ${o.pointsMultiplier}x points: ${d.reason}` });
+      }
+      if (session.liveId) await patchLive(session.liveId, (s) => {
+        const i = s.bids.findIndex((x) => x.n === o.n);
+        if (i >= 0) s.bids[i] = { ...toBid(o, d.action === "raise" && d.points.to > d.points.from ? "raised" : d.action === "pass" ? "passed" : "held", d.reason), slow: isSlow(o, session.req) };
+        s.raises = raises;
+      });
+    }
+    session.round = round;
+    if (!raised) break;
+  }
+  session.votes = {}; session.raises = raises;
+  await saveSession(msg, session);
+  const secs = Math.round((Date.now() - started) / 1000);
+  if (session.liveId) await patchLive(session.liveId, (s) => { s.status = "voting"; s.endedAt = new Date().toISOString(); });
+  const board = [...session.offers].sort((a, b) => b.pointsMultiplier - a.pointsMultiplier)
+    .map((o) => { const c = session.classes!.find((x) => x.n === o.n)!; return `#${o.n} ${c.name} at ${o.merchant.name}: ${o.pointsMultiplier}x points + ${o.perk}`; }).join("\n");
+  return reply(msg, raises
+    ? `Final offers (${session.offers.length} studios, ${raises} ${raises === 1 ? "raise" : "raises"}, ${secs} seconds):\n${board}\nReply with a number to vote.`
+    : "No studio wanted to go higher. Reply with a number to vote.");
 }
 
 async function bookClass(msg: Inbound, session: Session, pick: number) {
   const c = session.classes!.find((x) => x.n === pick)!;
   session.booked = true; session.winner = pick;
   await saveSession(msg, session);
-  await logEvent({ type: "win", text: `Group picked ${c.name} at ${c.studio}, ${session.req.dayName} ${c.time} for ${session.req.party}` });
+  const won = session.offers.find((o) => o.n === pick);
+  await logEvent({ type: "win", text: `${c.studio} won ${session.req.dayName} ${c.time} for ${session.req.party}${won ? ` (${won.pointsMultiplier}x points + ${won.perk})` : ""}` });
+  if (session.liveId) await patchLive(session.liveId, (s) => { s.status = "booked"; s.winner = pick; });
   const others = `Everyone else: book your own seat in the Bilt app (search ${c.studio}, ${session.req.dayName} ${c.time}). Bilt books one seat per member for now.`;
-  if (!LIVE()) return reply(msg, `Picked (demo mode): ${c.name} at ${c.studio}, ${session.req.dayName} ${c.time}.\n${others}`);
+  const perkLine = won ? `\n${won.pointsMultiplier}x Bilt points + ${won.perk}.` : "";
+  if (!LIVE()) return reply(msg, `Picked (demo mode): ${c.name} at ${c.studio}, ${session.req.dayName} ${c.time}.${perkLine}\n${others}`);
   try {
     const res = await bookOneSeat(c);
     if (res?.success === false) throw new Error(res?.message ?? "booking failed");

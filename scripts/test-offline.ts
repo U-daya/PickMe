@@ -1,0 +1,69 @@
+// Offline end-to-end test: fake Bilt, fake Sendblue (a local server that records messages), AI off.
+// Runs a whole group chat: preferences, dinner auction, vote, booking, follow-ups, a studio auction for a
+// workout, results, and checks the pages and an image card. Run: npm run test:offline
+import http from "node:http";
+import fs from "node:fs";
+import assert from "node:assert/strict";
+
+const sent: any[] = [];
+const srv = http.createServer((req, res) => { let b = ""; req.on("data", (c) => (b += c)); req.on("end", () => { sent.push({ path: req.url, ...JSON.parse(b || "{}") }); res.setHeader("content-type", "application/json"); res.end("{}"); }); });
+await new Promise<void>((r) => srv.listen(4555, r));
+fs.rmSync("data/store", { recursive: true, force: true }); // clean slate
+Object.assign(process.env, { TEST_FAKE_BILT: "1", AI: "off", STORAGE: "file", PUBLIC_URL: "http://cards.test", SENDBLUE_BASE_URL: "http://127.0.0.1:4555", SENDBLUE_FROM_NUMBER: "+15555550123", OFFER_VOICE: "off", BOOKING_MODE: "dry" });
+const { handle } = await import("../src/bot.js");
+const { results } = await import("../src/results.js");
+const { getLive } = await import("../src/live.js");
+const { app } = await import("../src/app.js");
+const { listKeys } = await import("../src/store.js");
+
+let h = 0;
+const say = (from: string, text: string) => handle({ text, from, groupId: "grp1", participants: ["+1111", "+1222", "+1333", "+15555550123"], handle: "h" + h++, raw: {} });
+const take = () => sent.splice(0).map((m) => String(m.content));
+const has = (msgs: string[], re: RegExp, what: string) => assert.ok(msgs.some((m) => re.test(m)), `${what}\n  got: ${msgs.join("\n  | ")}`);
+let passed = 0;
+const step = async (name: string, fn: () => Promise<void>) => { await fn(); passed++; console.log(`ok  ${name}`); };
+
+await step("preferences are saved", async () => {
+  await say("+1111", "pickme I'm vegetarian, under $40"); await say("+1222", "no sushi please");
+  await say("+1333", "pickme prefs"); has(take(), /vegetarian.*sushi/s, "prefs summary");
+});
+await step("restaurants offer and outbid each other", async () => {
+  await say("+1111", "dinner tuesday, 6 of us?"); const m = take();
+  has(m, /^#1 /, "an offer"); has(m, /raised:/, "a raise"); has(m, /Final offers/, "final board");
+  const live = await getLive(); assert.equal(live?.status, "voting");
+});
+await step("the group votes and it books", async () => {
+  await say("+1111", "1"); has(take(), /counted/, "vote counted");
+  await say("+1222", "1"); has(take(), /Booked \(demo mode\)/, "booked");
+});
+await step("day-of follow-through", async () => {
+  await say("+1333", "running late, like 15 mins"); has(take(), /running about 15 minutes late/, "late");
+  await say("+1333", "we're 5"); has(take(), /table for 5/, "headcount");
+  await say("+1222", "where are we going?"); has(take(), /maps\.apple\.com/, "recap");
+});
+await step("studios bid for a workout", async () => {
+  await say("+1111", "spin saturday, 3 of us"); const m = take();
+  has(m, /Asking studios/, "studio ask"); has(m, /x Bilt points \+/, "studio offer with points and perk");
+  has(m, /studios can see each other's offers/, "studio auction starts"); has(m, /raised: \d+x Bilt points/, "a studio raised");
+  has(m, /Final offers \(\d+ studios/, "studio final board");
+  const live = await getLive(); assert.equal(live?.occasion, "workout"); assert.ok((live?.raises ?? 0) > 0, "live view shows studio raises");
+  await say("+1111", "1"); await say("+1222", "1"); has(take(), /Picked \(demo mode\).*Bilt points/s, "studio picked");
+});
+await step("results and rating", async () => {
+  const r = await results(); assert.equal(r.total.groups, 1); assert.equal(r.total.seats, 5);
+  const res = await app.request(`/api/bookings/${r.bookings[0].id}/rate`, { method: "POST" }); assert.equal(res.status, 200); take();
+  await say("+1111", "5"); has(take(), /Thanks for rating/, "rating");
+});
+await step("pages, fonts, the try bar and an image card", async () => {
+  for (const p of ["/", "/dashboard", "/live"]) { const html = await (await app.request(p)).text(); assert.ok(html.includes("Click here to try PickMe"), `${p} has the try bar`); }
+  const home = await (await app.request("/")).text();
+  for (const real of ["Serafina", "Catch NY", "Standard Grill", "Meatpacking"]) assert.ok(!home.includes(real), `home page mentions ${real}`);
+  assert.equal((await app.request("/fonts/anton-400.woff2")).status, 200);
+  const t = await (await app.request("/public/try")).json(); assert.ok(t.smsIos.startsWith("sms:+15555550123"));
+  assert.ok((await (await app.request("/public/qr.svg")).text()).startsWith("<svg"));
+  const card = (await listKeys("card_"))[0]?.slice(5);
+  const res = await app.request(`/card/${card}.png`); assert.equal(res.headers.get("content-type"), "image/png");
+});
+
+console.log(`\n${passed} checks passed`);
+srv.close(); process.exit(0);
