@@ -40,6 +40,7 @@ export async function searchRestaurants(query: string, area: string, limit = 8):
 }
 
 export async function getSlots(id: string, date: string, partySize: number, from = "17:00", to = "22:00"): Promise<Slot[]> {
+  if (process.env.TEST_FAKE_BILT === "1") return fakeSlots(id, date); // offline tests only
   const p = payload(await callTool("get_reservation_availability", {
     merchant_catalog_id: id,
     start_time: `${date}T${from}:00`,
@@ -75,4 +76,31 @@ export async function book(id: string, slot: Slot, partySize: number, notes?: st
 
 export async function cancel(reservationId: string) {
   return payload(await callTool("cancel_dining_reservation", { reservation_id: reservationId }));
+}
+
+export async function findRestaurant(name: string, area = "Meatpacking District, New York"): Promise<Restaurant | null> {
+  const p = payload(await callTool("get_restaurant_by_name", { name, location_name: area, result_limit: 1 }));
+  const found = JSON.stringify(p);
+  const id = found.match(/"merchant_catalog_id"\s*:\s*"([^"]+)"/)?.[1];
+  if (!id) return null;
+  const m = p?.data?.merchants?.[0] ?? p?.data?.merchant ?? p?.data?.restaurants?.[0] ?? p?.data ?? {};
+  return {
+    id,
+    name: m.name ?? name,
+    description: m.description,
+    street: m.address?.street,
+    neighborhood: m.address?.neighborhood,
+  };
+}
+
+// Offline tests only (TEST_FAKE_BILT=1): replays real availability saved in docs/dining-sample.json.
+import fs from "node:fs";
+function fakeSlots(id: string, date: string): Slot[] {
+  const sample = JSON.parse(fs.readFileSync("docs/dining-sample.json", "utf8"));
+  const p = sample.availability?.[id] ?? { data: { available_reservations: [{ time: "7:30 PM", raw_time: "19:30:00", raw_date: date, platform: "sevenrooms" }], platform_info: { sevenrooms: { booking_method: "api" } } } };
+  const info = p?.data?.platform_info ?? {};
+  return (p?.data?.available_reservations ?? []).map((s: any) => ({
+    time: s.time, rawTime: s.raw_time, rawDate: date, platform: s.platform,
+    bookableInApp: info[s.platform]?.booking_method === "api", bookingUrl: s.booking_url,
+  }));
 }

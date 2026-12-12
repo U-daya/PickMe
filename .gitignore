@@ -3,3 +3,6 @@ node_modules/
 tokens/
 dist/
 *.log
+data/store/
+data/last-webhook.json
+.netlify/

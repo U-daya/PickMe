@@ -1,0 +1,4 @@
+# Netlify Server runs netlify/server/index.ts (the same Hono app as local).
+[build]
+  command = "echo 'no build step'"
+  publish = "public"

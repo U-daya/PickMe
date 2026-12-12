@@ -5,6 +5,7 @@ import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { exec } from "node:child_process";
+import { getJSON, setJSON } from "../store.js";
 
 const TOKEN_FILE = path.resolve("tokens/bilt.json");
 
@@ -24,19 +25,28 @@ function b64url(buf: Buffer) {
   return buf.toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-function save(t: any): Tokens {
+// Tokens live in the store (Netlify Blobs in production) and in tokens/bilt.json locally.
+// On first run in production, BILT_REFRESH_TOKEN seeds the store.
+async function save(t: any): Promise<Tokens> {
   const tokens: Tokens = {
     access_token: t.access_token,
     refresh_token: t.refresh_token,
     expires_at: Date.now() + (t.expires_in ?? 900) * 1000,
   };
-  fs.mkdirSync(path.dirname(TOKEN_FILE), { recursive: true });
-  fs.writeFileSync(TOKEN_FILE, JSON.stringify(tokens, null, 2));
+  await setJSON("bilt_tokens", tokens);
+  try {
+    fs.mkdirSync(path.dirname(TOKEN_FILE), { recursive: true });
+    fs.writeFileSync(TOKEN_FILE, JSON.stringify(tokens, null, 2));
+  } catch { /* read-only filesystem in production is fine */ }
   return tokens;
 }
 
-function load(): Tokens | null {
-  try { return JSON.parse(fs.readFileSync(TOKEN_FILE, "utf8")); } catch { return null; }
+async function load(): Promise<Tokens | null> {
+  const stored = await getJSON<Tokens | null>("bilt_tokens", null);
+  if (stored) return stored;
+  try { return JSON.parse(fs.readFileSync(TOKEN_FILE, "utf8")); } catch { /* fall through */ }
+  if (process.env.BILT_REFRESH_TOKEN) return { access_token: "", refresh_token: process.env.BILT_REFRESH_TOKEN, expires_at: 0 };
+  return null;
 }
 
 async function tokenRequest(body: Record<string, string>) {
@@ -99,11 +109,11 @@ export async function login(): Promise<Tokens> {
     client_id: cfg.clientId,
     code_verifier: verifier,
   });
-  return save(t);
+  return await save(t);
 }
 
 export async function getAccessToken(forceRefresh = false): Promise<string> {
-  const t = load();
+  const t = await load();
   if (!t) throw new Error("Not signed in. Run: npm run bilt:login");
   if (!forceRefresh && t.expires_at - 60_000 > Date.now()) return t.access_token;
   if (!t.refresh_token) throw new Error("Session expired. Run: npm run bilt:login");
@@ -113,7 +123,7 @@ export async function getAccessToken(forceRefresh = false): Promise<string> {
     client_id: cfg.clientId,
   });
   if (!fresh.refresh_token) fresh.refresh_token = t.refresh_token;
-  return save(fresh).access_token;
+  return (await save(fresh)).access_token;
 }
 
 export const biltConfig = cfg;

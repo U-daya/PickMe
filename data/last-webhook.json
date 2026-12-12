@@ -1,15 +1,15 @@
 {
   "accountEmail": "bilt-group-deals",
-  "content": "2 sounds good",
+  "content": "2!!!",
   "is_outbound": false,
   "status": "RECEIVED",
   "error_code": null,
   "error_message": null,
   "error_key": null,
   "error_reason": null,
-  "message_handle": "8F52CEB9-4F9F-523F-AF8A-5A5F63944EE7",
-  "date_sent": "2026-12-12T02:29:42.251Z",
-  "date_updated": "2026-12-12T02:29:42.303Z",
+  "message_handle": "0C4B2E15-5AB1-505B-BD03-0F13C73B4229",
+  "date_sent": "2026-12-12T06:40:31.261Z",
+  "date_updated": "2026-12-12T06:40:31.311Z",
   "from_number": "+18483345804",
   "number": "+18483345804",
   "to_number": "+16177108960",
@@ -31,7 +31,7 @@
   "group_display_name": "+17207224393, +18483345804, +16177108960",
   "source": null,
   "multipart": {
-    "id": "8F52CEB9-4F9F-523F-AF8A-5A5F63944EE7",
+    "id": "0C4B2E15-5AB1-505B-BD03-0F13C73B4229",
     "index": 0,
     "count": 1
   }

@@ -1,19 +1,13 @@
 // Restaurant agents compete: each active merchant checks real Bilt availability
 // and builds an offer from its own rules.
-import fs from "node:fs";
 import { getSlots, type Slot } from "./bilt/dining.js";
 import type { PlanRequest } from "./parse.js";
-
-export type Merchant = {
-  id: string; name: string; short: string; address: string; active: boolean;
-  rules: { days: string[]; minParty: number; discountPct: number; perk: string; pointsMultiplier: number; capPerNight: number };
-};
+import { listMerchants, type Merchant } from "./merchants.js";
+import { winsOn } from "./caps.js";
 
 export type Offer = { n: number; merchant: Merchant; slot: Slot; discountPct: number; perk: string; pointsMultiplier: number };
 
-export function loadMerchants(): Merchant[] {
-  return JSON.parse(fs.readFileSync("data/merchants.json", "utf8"));
-}
+export type { Merchant };
 
 const toMin = (hhmm: string) => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; };
 
@@ -26,11 +20,12 @@ function bestSlot(slots: Slot[], preferred: string): Slot | undefined {
 }
 
 export async function collectOffers(req: PlanRequest): Promise<{ offers: Offer[]; declined: string[] }> {
-  const merchants = loadMerchants().filter((m) => m.active);
+  const merchants = (await listMerchants()).filter((m) => m.active);
   const declined: string[] = [];
   const results = await Promise.all(merchants.map(async (m) => {
     if (!m.rules.days.includes(req.dayName)) { declined.push(`${m.name}: not offering ${req.dayName}`); return null; }
     if (req.party < m.rules.minParty) { declined.push(`${m.name}: needs ${m.rules.minParty}+ people`); return null; }
+    if ((await winsOn(m.id, req.date)) >= m.rules.capPerNight) { declined.push(`${m.name}: already has ${m.rules.capPerNight} groups that night`); return null; }
     try {
       const slots = await getSlots(m.id, req.date, req.party, "17:00", "22:00");
       const slot = bestSlot(slots, req.preferredTime);
@@ -48,11 +43,13 @@ export async function collectOffers(req: PlanRequest): Promise<{ offers: Offer[]
   return { offers, declined };
 }
 
-export function offerText(o: Offer, party: number) {
+export function offerText(o: Offer, party: number, pitch?: string | null) {
   return [
     `#${o.n} ${o.merchant.name} (${o.merchant.short})`,
+    ...(pitch ? [pitch] : []),
     `${o.slot.time} for ${party}`,
     `${o.discountPct}% off + ${o.perk}`,
+    ...(o.merchant.profile?.entreePrice ? [`Mains about $${Math.round(o.merchant.profile.entreePrice * (1 - o.discountPct / 100))} after the discount`] : []),
     `${o.pointsMultiplier}x Bilt points`,
     `Reply ${o.n} to book`,
   ].join("\n");
