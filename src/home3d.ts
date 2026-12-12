@@ -79,7 +79,7 @@ function softShadow(color) {
 function stage(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.toneMapping = THREE.NeutralToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
-  const scene = new THREE.Scene(); scene.environment = studio(renderer, 0xE5432C);
+  const scene = new THREE.Scene(); scene.environment = studio(renderer, 0xD93B24);
   const camera = new THREE.PerspectiveCamera(26, 1, .1, 100);
   const size = () => { const w = canvas.clientWidth, h = canvas.clientHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, w < 760 ? 1.6 : 2)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); };
   return { renderer, scene, camera, size };

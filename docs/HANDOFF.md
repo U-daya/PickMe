@@ -2,7 +2,26 @@
 
 Paste this whole file into a new chat so Claude has the full context.
 
-## CURRENT STATUS (Saturday Dec 12, 1:00pm ET): start here
+## CURRENT STATUS (Saturday Dec 12, late night): start here
+- The full redesign from `docs/MASTER-PROMPT.md` is done on the **`fomo-redesign` branch**. Not merged, not pushed, not deployed.
+- Branches: `main` (features, old look), `design-3d` (pyramid version), `fomo-redesign` (golden ticket, newest). To go back: `git checkout design-3d` or `git checkout main`. To keep it: `git checkout main`, then `git merge fomo-redesign`.
+- Offline test: `npm run test:offline` (fake Bilt and Sendblue, no AI). 7 checks pass: preferences, restaurant auction, vote and booking, day-of follow-ups, studio auction, results and rating, pages and cards.
+- Still NOT tested with real Bilt, Sendblue or Gemini.
+- Next steps, in order:
+  1. `npm install` (new font packages and qrcode; old Sora, Unbounded and Bricolage packages removed)
+  2. `netlify deploy` (preview link, live site untouched). Scroll the home page on your phone.
+  3. In the iMessage group: `dinner tuesday, 6 of us?` and `spin saturday, 3 of us`. Check the cards, raises and `/live?key=...`.
+  4. If happy: `git push -u origin fomo-redesign`, merge into main, `netlify deploy --prod`.
+
+## Redesign (fomo-redesign branch)
+- **Look**: red hero, a 3D golden ticket (three.js) that tilts with the mouse and flips per "How it works" step, iMessage-exact chat bubbles, a split-flap "Tonight" board, places and pricing, FAQ. Fonts: Anton, Inter Tight, DM Mono (`src/font-data.ts`, built by `scripts/build-card-fonts.mjs`).
+- **No real names on visitor pages**: the home page uses made-up places (Sable, Nonna Vee, Hollis Bar, Rhythm Ride, Hudson Barre...). The ticket has no numbers. The dashboard and /live show real data from Bilt.
+- **Try bar** on every page (`src/ui.ts`): "Click here to try PickMe". On a phone it opens a text to the PickMe number; on a laptop it shows a QR code (`/public/qr.svg`).
+- **Dashboard and /live** restyled (dark board, iMessage feed). **Image cards** restyled (offer, final board, golden-ticket booking).
+- **Studios bid too** (`src/studios.ts`, `src/fitness.ts`, `src/bot.ts`): for workouts, each studio opens with Bilt points plus its own perk, then studios see each other's offers and raise points within their owners' limits, using the same auction engine as restaurants. Raises are posted in the chat, shown on /live and in the dashboard feed.
+- Design check: the impeccable detector is clean except three on purpose: the giant tone-on-tone background word in the hero, the pinned full-screen "How it works" section, and the Live/Waiting status pill on /live.
+
+## Earlier status (Saturday 1:00pm)
 - The automatic auction was deployed and tested, but **never committed** (git log still ends at "Deployed to Netlify Server").
 - A big feature round was added on top of it (list below). It **type-checks and passes an offline end-to-end test** (fake Bilt, fake Sendblue, no AI), but it is **NOT deployed, NOT committed, and NOT tested with real Bilt, Sendblue or Gemini** yet.
 - The old versions of every changed file are in `backup-before-new-features/` (ignored by git).
@@ -62,7 +81,7 @@ After the opening offers, each agent sees rivals' offers and raises, holds or pa
 Tested offline (fake Bilt and Sendblue): the no-AI rule path works, and a fake AI asking for 90% was clamped to the owner's 25%.
 
 ## Still to do (Saturday Dec 12)
-1. Deploy and test the new features (see CURRENT STATUS).
+1. Deploy and test the redesign (see CURRENT STATUS).
 2. Get a real restaurant manager quote in Meatpacking (prepaid group of 8 on a slow Tuesday?).
 3. Ask a Bilt engineer to try it.
 4. Video (3 min): first 10 seconds = offers popping in and restaurants outbidding each other in iMessage; show chat and dashboard side by side; set BOOKING_MODE=live only while filming and cancel after; end with the "what's missing" slide.

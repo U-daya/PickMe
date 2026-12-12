@@ -14,7 +14,7 @@ export type CardData =
   | { kind: "booked"; name: string; time: string; dayName: string; party: number; discount: number; perk: string; points: number; address: string; demo: boolean };
 
 const OFFER_H = 760; // offer cards are a little shorter than the others
-const C = { ink: "#0B0B0C", tile: "#19191B", line: "#2A2A2D", paper: "#F5F1E8", muted: "#9A958C", gold: "#FFC21A", red: "#E5432C", redDeep: "#C7341F", foilInk: "#2A1702", open: "#32D74B" };
+const C = { ink: "#0B0B0C", tile: "#19191B", line: "#2A2A2D", paper: "#F5F1E8", muted: "#9A958C", gold: "#FFC21A", red: "#D93B24", redDeep: "#C7341F", foilInk: "#2A1702", open: "#32D74B" };
 const W = 1080, H = 810;
 const A = "Anton", M = "DM Mono", I = "Inter Tight";
 

@@ -30,10 +30,10 @@ ${fontCss}
   .results { max-width: 1240px; margin: 0 auto 40px; padding: 0 32px; }
   .tiles { display: flex; flex-wrap: wrap; gap: 6px 28px; margin: 0 0 14px; color: var(--muted); font-size: 15px; }
   .tile b { color: var(--gold); font-family: "DM Mono", monospace; font-weight: 500; font-size: 18px; margin-right: 6px; }
-  .tablewrap { border-top: 1px solid var(--line); overflow-x: auto; padding: 0 4px; }
+  .tablewrap { border-top: 1px solid var(--line); overflow-x: auto; padding: 8px 4px 0; }
   table { border-collapse: collapse; width: 100%; font-size: 14px; }
   th, td { text-align: left; padding: 11px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
-  th { font-family: "DM Mono", monospace; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #77736B; font-weight: 400; white-space: normal; vertical-align: bottom; line-height: 1.3; }
+  th { font-family: "DM Mono", monospace; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 400; white-space: normal; vertical-align: bottom; line-height: 1.3; }
   td.num, th.num { text-align: right; font-family: "DM Mono", monospace; font-variant-numeric: tabular-nums; }
   th:first-child, td:first-child { position: sticky; left: 0; background: var(--ink); padding-left: 2px; }
   .note { color: var(--muted); font-size: 13px; margin: 10px 2px 0; }
@@ -67,7 +67,7 @@ ${fontCss}
   form.edit { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px 14px; margin-top: 14px; }
   label { font-size: 13px; color: var(--muted); display: grid; gap: 4px; }
   input[type=text], input[type=number], input[type=email], select { font: inherit; font-size: 15px; color: var(--paper); padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: #1B1B1E; width: 100%; }
-  input::placeholder { color: #66625B; }
+  input::placeholder { color: #8C877E; }
   .wide { grid-column: 1 / -1; }
   .days { display: flex; flex-wrap: wrap; gap: 6px; }
   .day { appearance: none; font: inherit; font-size: 13px; font-family: "DM Mono", monospace; border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 999px; padding: 4px 11px; cursor: pointer; }
@@ -92,7 +92,7 @@ ${fontCss}
   .live-card .lead { color: var(--paper); font-weight: 700; }
   .feed { background: #FFFFFF; border-radius: 16px; padding: 16px 14px; height: min(70vh, 640px); overflow-y: auto; display: flex; flex-direction: column; gap: 4px; color: #000; scrollbar-color: #C7C7CC #fff; }
   .bubble { position: relative; max-width: 78%; padding: 8px 13px; border-radius: 18px; font-size: 15px; line-height: 1.3; letter-spacing: -0.01em; }
-  .bubble time { display: block; font-size: 11px; opacity: .6; margin-top: 2px; }
+  .bubble time { display: block; font-size: 11px; opacity: .8; margin-top: 2px; }
   .b-request { align-self: flex-start; background: var(--bubble); color: #000; margin-top: 8px; }
   .b-offer { align-self: flex-end; background: var(--blue); color: #fff; }
   .b-request::before, .b-offer::before { content: ""; position: absolute; bottom: 0; width: 18px; height: 18px; }

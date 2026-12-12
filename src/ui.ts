@@ -26,7 +26,7 @@ export const dockCss = /* css */ `
   .qr-sheet.open { display: grid; }
   .qr-card { background: #FFFFFF; color: #111; border-radius: 22px; padding: 26px 28px 22px; width: min(340px, calc(100vw - 40px)); text-align: center; }
   .qr-card img { width: 220px; height: 220px; display: block; margin: 6px auto 14px; }
-  .qr-card h3 { font: 400 30px/1 "Anton", sans-serif; text-transform: uppercase; margin: 0 0 6px; letter-spacing: .01em; }
+  .qr-card h2 { font: 400 30px/1 "Anton", sans-serif; text-transform: uppercase; margin: 0 0 6px; letter-spacing: .01em; }
   .qr-card p { margin: 0 0 4px; font-size: 15px; color: #444; }
   .qr-card .num { font-weight: 700; color: #111; font-size: 17px; margin-top: 8px; }
   .qr-card button { margin-top: 16px; font: inherit; font-weight: 700; border: 0; background: #F2F2F7; border-radius: 12px; padding: 10px 18px; cursor: pointer; }
@@ -39,7 +39,7 @@ export const dockHtml = /* html */ `
   </a>
   <div class="qr-sheet" id="qr-sheet" role="dialog" aria-modal="true" aria-labelledby="qr-h">
     <div class="qr-card">
-      <h3 id="qr-h">Try PickMe</h3>
+      <h2 id="qr-h">Try PickMe</h2>
       <p>Scan with your phone's camera. It opens Messages with your first plan typed.</p>
       <img src="/public/qr.svg" alt="QR code that opens a text to PickMe">
       <p>Or text PickMe at</p><p class="num" id="qr-num"></p>

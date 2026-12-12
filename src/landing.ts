@@ -27,11 +27,11 @@ export const landingHtml = /* html */ `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PickMe: places fight over your group chat</title>
 <meta name="description" content="Text your group chat. Restaurants, bars and studios outbid each other for your plans on Bilt. Vote with one reply and you're in.">
-<meta name="theme-color" content="#E5432C">
+<meta name="theme-color" content="#D93B24">
 ${fontPreload}
 <style>
 ${fontCss}
-  :root { --red: #E5432C; --red-2: #C7341F; --ink: #0B0B0C; --paper: #F5F1E8; --muted: #9A958C; --line: #2A2A2D; --gold: #FFC21A; --blue: #0A84FF; --bubble: #E9E9EB; --hot: #FF453A; --open: #32D74B; }
+  :root { --red: #D93B24; --red-2: #BF2F1A; --ink: #0B0B0C; --paper: #F5F1E8; --muted: #9A958C; --line: #2A2A2D; --gold: #FFC21A; --blue: #0A84FF; --bubble: #E9E9EB; --hot: #FF453A; --open: #32D74B; }
   * { box-sizing: border-box; }
   html { scrollbar-color: #3A3A3E var(--ink); }
   body { margin: 0; background: var(--ink); color: var(--paper); font-family: "Inter Tight", system-ui, sans-serif; line-height: 1.45; -webkit-font-smoothing: antialiased; }
@@ -46,8 +46,7 @@ ${fontCss}
   .hero nav .brand { font-family: "Anton", sans-serif; font-size: 28px; letter-spacing: .02em; text-decoration: none; }
   .live-tag { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; letter-spacing: .08em; text-transform: uppercase; }
   .live-tag i { width: 9px; height: 9px; border-radius: 50%; background: #fff; }
-  @media (prefers-reduced-motion: no-preference) { .live-tag i { animation: pulse 1.6s ease-out infinite; } }
-  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255,255,255,.7); } 100% { box-shadow: 0 0 0 10px rgba(255,255,255,0); } }
+    @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255,255,255,.7); } 100% { box-shadow: 0 0 0 10px rgba(255,255,255,0); } }
   .bigword { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); margin: 0; font-family: "Anton", sans-serif; font-weight: 400; font-size: clamp(120px, 21vw, 320px); line-height: .86; text-transform: uppercase; color: var(--red-2); text-align: center; white-space: nowrap; z-index: 0; }
   #hero-gl { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
   .ticket-flat { display: none; position: absolute; left: 58%; top: 46%; transform: translate(-50%, -50%) rotate(-12deg); width: min(560px, 60vw); aspect-ratio: 3.4 / 1.9; border-radius: 18px; background: #D49A22; color: #2A1702; z-index: 1; padding: 4% 5%; box-shadow: 0 30px 60px -30px rgba(60,10,0,.6); }
@@ -58,7 +57,7 @@ ${fontCss}
 
   /* iMessage thread, real iOS proportions */
   .thread { position: absolute; left: 48px; bottom: 120px; width: 360px; display: flex; flex-direction: column; gap: 3px; z-index: 3; font-size: 17px; line-height: 1.28; letter-spacing: -0.01em; font-weight: 500; }
-  .who { font-size: 12px; color: rgba(255,255,255,.8); margin: 0 0 3px 14px; }
+  .who { font-size: 12px; color: #fff; margin: 0 0 3px 14px; }
   .bub { position: relative; max-width: 78%; width: fit-content; padding: 8px 13px; border-radius: 18px; }
   .in { background: var(--bubble); color: #000; align-self: flex-start; }
   .out { background: var(--blue); color: #fff; align-self: flex-end; }
@@ -67,7 +66,7 @@ ${fontCss}
   .out.tail::before { content: ""; position: absolute; right: -6px; bottom: 0; width: 18px; height: 18px; background: var(--blue); border-bottom-left-radius: 14px; }
   .out.tail::after { content: ""; position: absolute; right: -10px; bottom: 0; width: 10px; height: 20px; background: var(--tail-bg, var(--red)); border-bottom-left-radius: 10px; }
   .gap { height: 8px; }
-  .delivered { align-self: flex-end; font-size: 11px; color: rgba(255,255,255,.85); margin-top: 2px; }
+  .delivered { align-self: flex-end; font-size: 11px; color: #fff; margin-top: 2px; }
   @media (prefers-reduced-motion: no-preference) {
     .thread > * { opacity: 0; transform: translateY(8px) scale(.98); }
     .ready .thread > * { animation: msg .38s cubic-bezier(.2,.8,.2,1) forwards; }
@@ -106,8 +105,8 @@ ${fontCss}
   .how h2 { font-family: "Anton", sans-serif; font-weight: 400; text-transform: uppercase; font-size: clamp(48px, 6vw, 88px); line-height: .92; margin: 0 0 28px; }
   .steps-txt { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 26px; }
   .st-h { font-size: 22px; font-weight: 800; letter-spacing: -0.01em; margin: 0 0 8px; }
-  .st-p { margin: 0; font-size: 17px; color: rgba(255,255,255,.88); }
-  .how .step-n { font-family: "Anton", sans-serif; font-weight: 400; color: var(--ink); margin-right: 6px; }
+  .st-p { margin: 0; font-size: 17px; color: #fff; }
+  .how .step-n { font-family: "Anton", sans-serif; font-weight: 400; color: #fff; margin-right: 6px; }
   .how.live .how-stage { height: 100vh; min-height: 640px; overflow: hidden; }
   .how.live #how-gl { display: block; position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
   .how.live .copy { position: absolute; left: max(48px, calc(50vw - 640px)); top: 50%; transform: translateY(-50%); width: min(380px, 32vw); padding: 0; z-index: 2; }
