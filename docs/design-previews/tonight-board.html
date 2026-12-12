@@ -1,0 +1,33 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="fonts.css"><style>
+*{box-sizing:border-box}body{margin:0;background:#0B0B0C;color:#F5F1E8;font-family:"Inter Tight";height:100vh;overflow:hidden}
+.wrap{padding:44px 56px;height:100%;display:flex;flex-direction:column}
+nav{display:flex;justify-content:space-between;align-items:center;font-family:"DM Mono";font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:#9A958C}
+nav b{color:#F5F1E8;font-family:"Anton";font-size:26px;letter-spacing:.02em;font-weight:400}
+.live{display:inline-flex;gap:10px;align-items:center}.live i{width:9px;height:9px;border-radius:50%;background:#FF453A;box-shadow:0 0 0 5px rgba(255,69,58,.18)}
+h1{font-family:"Anton";font-weight:400;font-size:104px;line-height:.9;letter-spacing:.005em;text-transform:uppercase;margin:34px 0 10px}
+h1 span{color:#FFC21A}
+.sub{font-size:22px;color:#B9B4AA;max-width:46ch;margin:0 0 28px}
+.board{border-top:1px solid #2A2A2D;font-family:"DM Mono";font-size:20px}
+.row{display:grid;grid-template-columns:1.55fr .6fr .5fr 1.25fr .4fr 1.4fr;align-items:center;padding:7px 0;border-bottom:1px solid #2A2A2D;gap:16px}
+.h{font-size:12px;color:#77736B;letter-spacing:.12em;padding:10px 0}
+.flap{display:inline-flex;gap:3px}.flap s{text-decoration:none;display:inline-grid;place-items:center;width:19px;height:28px;font-size:17px;background:#19191B;border-radius:3px;color:#FFC21A;position:relative;font-weight:500}
+.flap s::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:#0B0B0C}
+.cat{font-size:13px;letter-spacing:.1em;color:#9A958C}.st{font-size:15px;letter-spacing:.06em}.gone{color:#77736B;text-decoration:line-through}.hot{color:#FF453A}.open{color:#32D74B}
+.cta{margin-top:auto;display:flex;gap:10px;align-items:center}.cta .note{margin-left:12px}
+.field{width:520px;height:38px;border:1px solid rgba(255,255,255,.35);border-radius:19px;display:flex;align-items:center;justify-content:space-between;padding:0 4px 0 14px;color:#F5F1E8;font-size:17px;font-weight:500;background:rgba(255,255,255,.06)}
+.plus{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.14);display:grid;place-items:center}
+.send{width:30px;height:30px;border-radius:50%;background:#0A84FF;display:grid;place-items:center}
+.note{color:#77736B;font-family:"DM Mono";font-size:14px}
+
+/* Always on screen: pinned bottom middle, like the iMessage compose bar */
+.dock{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;z-index:50;padding:8px 10px;border-radius:30px;background:rgba(20,20,22,.55);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);box-shadow:0 12px 30px -12px rgba(0,0,0,.5)}
+.dock .plus{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.16);display:grid;place-items:center}
+.dock .field{width:min(440px,70vw);height:38px;border:1px solid rgba(255,255,255,.4);border-radius:19px;display:flex;align-items:center;justify-content:space-between;padding:0 4px 0 14px;color:#fff;font-family:"Inter Tight";font-size:17px;font-weight:500;background:rgba(255,255,255,.06)}
+.dock .send{width:30px;height:30px;border-radius:50%;background:#0A84FF;display:grid;place-items:center}
+</style></head><body><div class="wrap">
+<nav><b>PICKME</b><span class="live"><i></i>Live tonight</span></nav>
+<h1>Tonight's plans<br>are being <span>fought over.</span></h1>
+<p class="sub">Restaurants, bars and studios are outbidding each other for groups right now. Your group chat isn't in the room.</p>
+<div class="board">
+<div class="row h"><span>PLACE</span><span>PLAN</span><span>TIME</span><span>BEST BID</span><span>GROUP</span><span>STATUS</span></div><div class="row"><span><span class="flap"><s>S</s><s>A</s><s>B</s><s>L</s><s>E</s></span></span><span class="cat">DINNER</span><span>7:30</span><span>25% OFF + DESSERT</span><span>6</span><span class="st gone">CLAIMED BY JESS'S CREW</span></div><div class="row"><span><span class="flap"><s>R</s><s>H</s><s>Y</s><s>T</s><s>H</s><s>M</s><s>&nbsp;</s><s>R</s><s>I</s><s>D</s><s>E</s></span></span><span class="cat">SPIN</span><span>9:00</span><span>5X BILT POINTS</span><span>4</span><span class="st hot">2 GROUPS BIDDING</span></div><div class="row"><span><span class="flap"><s>H</s><s>O</s><s>L</s><s>L</s><s>I</s><s>S</s><s>&nbsp;</s><s>B</s><s>A</s><s>R</s></span></span><span class="cat">DRINKS</span><span>10:00</span><span>FIRST ROUND FREE</span><span>8</span><span class="st open">OPEN · 14:32 LEFT</span></div><div class="row"><span><span class="flap"><s>L</s><s>I</s><s>T</s><s>T</s><s>L</s><s>E</s><s>&nbsp;</s><s>S</s><s>A</s><s>I</s><s>N</s><s>T</s></span></span><span class="cat">BRUNCH</span><span>11:30</span><span>FREE MIMOSAS</span><span>5</span><span class="st gone">CLAIMED BY THE ROOMMATES</span></div><div class="row"><span><span class="flap"><s>N</s><s>O</s><s>N</s><s>N</s><s>A</s><s>&nbsp;</s><s>V</s><s>E</s><s>E</s></span></span><span class="cat">DINNER</span><span>9:30</span><span>RENT CREDIT</span><span>6</span><span class="st hot">3 GROUPS BIDDING</span></div><div class="row"><span><span class="flap"><s>H</s><s>U</s><s>D</s><s>S</s><s>O</s><s>N</s><s>&nbsp;</s><s>B</s><s>A</s><s>R</s><s>R</s><s>E</s></span></span><span class="cat">BARRE</span><span>8:00</span><span>FREE SMOOTHIES</span><span>4</span><span class="st gone">CLAIMED BY BIRTHDAY GIRLS</span></div><div class="row"><span><span class="flap"><s>N</s><s>I</s><s>G</s><s>H</s><s>T</s><s>J</s><s>A</s><s>R</s></span></span><span class="cat">DRINKS</span><span>9:00</span><span>3X BILT POINTS</span><span>6</span><span class="st open">OPEN · 06:10 LEFT</span></div><div class="row"><span><span class="flap"><s>M</s><s>A</s><s>R</s><s>R</s><s>O</s><s>W</s><s>&nbsp;</s><s>R</s><s>O</s><s>O</s><s>M</s></span></span><span class="cat">DINNER</span><span>8:30</span><span>CHEF'S TABLE</span><span>4</span><span class="st gone">CLAIMED BY OFFICE FRIENDS</span></div></div>
+</div><div class="dock"><span class="plus"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 2v12M2 8h12" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></span><span class="field"><span>Click here to try PickMe</span><span class="send"><svg width="14" height="16" viewBox="0 0 14 16"><path d="M7 14V2M2 7l5-5 5 5" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span></div></body></html>

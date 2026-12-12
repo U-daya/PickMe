@@ -1,0 +1,82 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="fonts.css"><style>
+*{box-sizing:border-box}body{margin:0;background:#E5432C;color:#1A0B07;font-family:"Inter Tight";height:100vh;overflow:hidden;position:relative}
+.big{position:absolute;left:50%;top:47%;transform:translate(-50%,-50%);font-family:"Anton";font-size:300px;line-height:.85;text-transform:uppercase;color:#C7341F;white-space:nowrap;text-align:center}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+.tl{position:absolute;left:48px;top:40px;font-family:"Anton";font-size:28px;color:#fff;letter-spacing:.02em}
+.tr{position:absolute;right:48px;top:44px;font-weight:700;color:#fff;font-size:16px;text-transform:uppercase;letter-spacing:.08em}
+
+/* iMessage pieces, sized and shaped like iOS */
+.thread{position:absolute;left:48px;bottom:118px;display:flex;flex-direction:column;gap:3px;width:360px;font-family:"Inter Tight";font-weight:500;font-size:17px;line-height:1.28;letter-spacing:-0.01em}
+.who{font-size:12px;color:rgba(255,255,255,.75);margin:0 0 3px 14px;font-weight:500}
+.bub{position:relative;max-width:78%;padding:8px 13px;border-radius:18px;width:fit-content}
+.in{background:#E9E9EB;color:#000;align-self:flex-start}
+.out{background:#0A84FF;color:#fff;align-self:flex-end}
+.in.tail::before{content:"";position:absolute;left:-6px;bottom:0;width:18px;height:18px;background:#E9E9EB;border-bottom-right-radius:14px}
+.in.tail::after{content:"";position:absolute;left:-10px;bottom:0;width:10px;height:20px;background:#E5432C;border-bottom-right-radius:10px}
+.out.tail::before{content:"";position:absolute;right:-6px;bottom:0;width:18px;height:18px;background:#0A84FF;border-bottom-left-radius:14px}
+.out.tail::after{content:"";position:absolute;right:-10px;bottom:0;width:10px;height:20px;background:#E5432C;border-bottom-left-radius:10px}
+.gap{height:8px}
+.read{align-self:flex-end;font-size:11px;color:rgba(255,255,255,.8);margin-top:2px}
+.compose{position:absolute;left:48px;right:48px;bottom:40px;display:flex;align-items:center;gap:10px;font-family:"Inter Tight"}
+.plus{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.22);display:grid;place-items:center;flex-shrink:0}
+.field{flex:1;max-width:520px;height:38px;border:1px solid rgba(255,255,255,.55);border-radius:19px;display:flex;align-items:center;justify-content:space-between;padding:0 4px 0 14px;color:#fff;font-size:17px;background:rgba(255,255,255,.08)}
+.send{width:30px;height:30px;border-radius:50%;background:#0A84FF;display:grid;place-items:center}
+
+/* Always on screen: pinned bottom middle, like the iMessage compose bar */
+.dock{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;z-index:50;padding:8px 10px;border-radius:30px;background:rgba(20,20,22,.55);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);box-shadow:0 12px 30px -12px rgba(0,0,0,.5)}
+.dock .plus{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.16);display:grid;place-items:center}
+.dock .field{width:min(440px,70vw);height:38px;border:1px solid rgba(255,255,255,.4);border-radius:19px;display:flex;align-items:center;justify-content:space-between;padding:0 4px 0 14px;color:#fff;font-family:"Inter Tight";font-size:17px;font-weight:500;background:rgba(255,255,255,.06)}
+.dock .send{width:30px;height:30px;border-radius:50%;background:#0A84FF;display:grid;place-items:center}
+</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<div class="big">They fight<br>for you.</div>
+<canvas id="c"></canvas>
+<div class="tl">PICKME</div><div class="tr">Live tonight</div>
+<div class="thread">
+  <div class="who">Dinner crew</div>
+  <div class="bub out">dinner tuesday?</div>
+  <div class="gap"></div>
+  <div class="who">PickMe</div>
+  <div class="bub in">Places are fighting over you.</div>
+  <div class="bub in tail">We have a winner. Dessert's on them.</div>
+  <div class="gap"></div>
+  <div class="bub out tail">LOCK IT IN</div>
+  <div class="read">Delivered</div>
+</div>
+
+<script type="module">
+import * as THREE from "three";
+await document.fonts.load('400 100px "Anton"'); await document.fonts.load('700 40px "Inter Tight"');
+const cv=document.getElementById("c"), W=innerWidth, H=innerHeight;
+const r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true}); r.setSize(W,H,false); r.setPixelRatio(1.5);
+r.toneMapping=THREE.NeutralToneMapping; r.outputColorSpace=THREE.SRGBColorSpace;
+const scene=new THREE.Scene(), pm=new THREE.PMREMGenerator(r);
+const env=new THREE.Scene(); env.background=new THREE.Color(0x1a0a06);
+const box=(w,h,x,y,z,p,c=0xffffff)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(p),side:2}));m.position.set(x,y,z);m.lookAt(0,0,0);env.add(m)};
+box(7,3,-5,4.5,4.5,6);box(1.6,9,6.5,.5,1.5,3);box(9,1.2,0,7,-3,2);box(14,14,0,-9,0,.6,0xE5432C);
+scene.environment=pm.fromScene(env,0).texture;
+const cam=new THREE.PerspectiveCamera(26,W/H,.1,100); cam.position.set(0,0,9); cam.lookAt(0,0,0);
+// ticket shape with side notches
+const w=3.4,h=1.9,rad=.16,n=.24, s=new THREE.Shape();
+s.moveTo(-w/2+rad,-h/2); s.lineTo(w/2-rad,-h/2); s.quadraticCurveTo(w/2,-h/2,w/2,-h/2+rad); s.lineTo(w/2,-n); s.absarc(w/2,0,n,-Math.PI/2,Math.PI/2,true); s.lineTo(w/2,h/2-rad); s.quadraticCurveTo(w/2,h/2,w/2-rad,h/2);
+s.lineTo(-w/2+rad,h/2); s.quadraticCurveTo(-w/2,h/2,-w/2,h/2-rad); s.lineTo(-w/2,n); s.absarc(-w/2,0,n,Math.PI/2,-Math.PI/2,true); s.lineTo(-w/2,-h/2+rad); s.quadraticCurveTo(-w/2,-h/2,-w/2+rad,-h/2);
+const geo=new THREE.ExtrudeGeometry(s,{depth:.06,bevelEnabled:true,bevelThickness:.025,bevelSize:.025,bevelSegments:6,curveSegments:32}); geo.center();
+const tc=document.createElement("canvas"); tc.width=2048; tc.height=Math.round(2048*h/w); const g=tc.getContext("2d");
+const lg=g.createLinearGradient(0,0,tc.width,tc.height); lg.addColorStop(0,"#F2C452"); lg.addColorStop(.5,"#D49A22"); lg.addColorStop(1,"#B07A12"); g.fillStyle=lg; g.fillRect(0,0,tc.width,tc.height);
+for(let i=0;i<900;i++){g.fillStyle=`rgba(${Math.random()<.5?255:120},${Math.random()<.5?220:150},90,${Math.random()*.05})`;g.fillRect(0,Math.random()*tc.height,tc.width,1+Math.random()*2)}
+g.strokeStyle="rgba(60,35,5,.55)"; g.setLineDash([14,14]); g.lineWidth=5; g.beginPath(); g.moveTo(tc.width*.68,60); g.lineTo(tc.width*.68,tc.height-60); g.stroke(); g.setLineDash([]);
+g.fillStyle="#2A1702"; g.textBaseline="alphabetic";
+g.font='400 64px "Anton"'; g.fillText("PICKME · RESERVED",110,200);
+g.font='400 260px "Anton"'; g.fillText("YOU'RE IN.",100,560);
+g.font='700 68px "Inter Tight"'; g.fillText("Tuesday  ·  Dessert on the house",110,710);
+g.font='400 150px "Anton"'; g.fillText("WON",tc.width*.74,430); g.font='700 50px "Inter Tight"'; g.fillText("the bidding",tc.width*.745,520);
+const tex=new THREE.CanvasTexture(tc); tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=8; tex.repeat.set(1/w,1/h); tex.offset.set(.5,.5);
+const face=new THREE.MeshPhysicalMaterial({map:tex,metalness:.3,roughness:.4,clearcoat:.7,clearcoatRoughness:.12});
+const side=new THREE.MeshPhysicalMaterial({color:0xB8861A,metalness:1,roughness:.2});
+const ticket=new THREE.Mesh(geo,[face,side]); scene.add(ticket);
+ticket.rotation.set(-.28,-.42,.12);
+const sc=document.createElement("canvas"); sc.width=sc.height=256; const sg=sc.getContext("2d"), gr=sg.createRadialGradient(128,128,0,128,128,128); gr.addColorStop(0,"rgba(60,10,0,.55)"); gr.addColorStop(1,"rgba(60,10,0,0)"); sg.fillStyle=gr; sg.fillRect(0,0,256,256);
+const sh=new THREE.Mesh(new THREE.PlaneGeometry(5,5),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sc),transparent:true,depthWrite:false})); sh.rotation.x=-Math.PI/2; sh.position.y=-1.7; sh.scale.set(1,.35,1); scene.add(sh);
+r.render(scene,cam); document.body.dataset.ready="1";
+</script><div class="dock"><span class="plus"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 2v12M2 8h12" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></span><span class="field"><span>Click here to try PickMe</span><span class="send"><svg width="14" height="16" viewBox="0 0 14 16"><path d="M7 14V2M2 7l5-5 5 5" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span></div></body></html>
