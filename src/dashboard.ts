@@ -1,125 +1,124 @@
 // Restaurant owner dashboard (single HTML page, no build step).
+import { fontCss, fontPreload, dockCss, dockHtml, dockScript } from "./ui.js";
+
 export const dashboardHtml = /* html */ `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PickMe for restaurants</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=Unbounded:wght@600;700;800&display=swap" rel="stylesheet">
+${fontPreload}
 <style>
-  :root {
-    --ink: #22172F; --ink-2: #5B5B66; --mist: #F2F2F7; --card: #FFFFFF; --line: #E5E5EA;
-    --blue: #0A84FF; --gold: #F4B400; --sage: #2E8B6A; --grey-bubble: #E9E9EB;
-   --display: "Unbounded", "Sora", system-ui, sans-serif; }
-  ::selection { background: var(--gold); color: var(--ink); }
-  html, .feed, .tablewrap { scrollbar-color: #C7C7CC transparent; scrollbar-width: thin; }
+${fontCss}
+  :root { --ink: #0B0B0C; --panel: #141416; --line: #2A2A2D; --paper: #F5F1E8; --muted: #9A958C; --gold: #FFC21A; --blue: #0A84FF; --bubble: #E9E9EB; --hot: #FF453A; --open: #32D74B; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--mist); color: var(--ink); font-family: "Sora", system-ui, sans-serif; font-size: 16px; line-height: 1.5; }
-  h1, h2, .brand, .display { font-family: var(--display); }
-  a { color: var(--blue); }
-  header { padding: 32px 32px 24px; max-width: 1200px; margin: 0 auto; display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap; }
-  .brand { font-weight: 800; font-size: 18px; letter-spacing: -0.01em; display: flex; align-items: center; gap: 10px; }
-  .mark { width: 26px; height: 26px; flex-shrink: 0; }
-  h1 { font-size: clamp(21px, 2.2vw, 26px); line-height: 1.2; letter-spacing: -0.01em; font-weight: 800; margin: 14px 0 6px; max-width: 32ch; }
-  .lede { color: var(--ink-2); max-width: 52ch; margin: 0; }
-  .mode { font-size: 14px; color: var(--ink-2); background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; white-space: nowrap; }
-  .mode b { color: var(--ink); }
-  main { max-width: 1200px; margin: 0 auto; padding: 0 32px 64px; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 32px; align-items: start; }
-  @media (max-width: 900px) { main { grid-template-columns: 1fr; } header, main { padding-left: 18px; padding-right: 18px; } }
-  h2 { font-size: 19px; letter-spacing: -0.01em; margin: 0 0 14px; font-weight: 700; }
-
-  .resto { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 22px; margin-bottom: 16px; }
-  .resto.off { background: transparent; }
-  .row { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
-  .name { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; margin: 0; }
-  .meta { color: var(--ink-2); font-size: 14px; margin: 2px 0 0; }
-  .deal { font-size: 18px; margin: 16px 0 4px; max-width: 46ch; }
-  .deal strong { font-weight: 700; }
-  .stats { color: var(--ink-2); font-size: 14px; margin: 0; }
-
-  .switch { appearance: none; border: 0; cursor: pointer; display: inline-flex; align-items: center; gap: 10px; font: inherit; font-weight: 700; font-size: 15px; padding: 8px 14px 8px 8px; border-radius: 999px; background: var(--grey-bubble); color: var(--ink-2); flex-shrink: 0; }
-  .switch .knob { width: 40px; height: 24px; border-radius: 999px; background: #CFC8DB; position: relative; transition: background .2s; }
-  .switch .knob::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: white; transition: transform .2s; }
-  .switch[aria-pressed="true"] { background: #E3F4EC; color: var(--sage); }
-  .switch[aria-pressed="true"] .knob { background: var(--sage); }
-  .switch[aria-pressed="true"] .knob::after { transform: translateX(16px); }
+  html { scrollbar-color: #3A3A3E var(--ink); }
+  body { margin: 0; background: var(--ink); color: var(--paper); font-family: "Inter Tight", system-ui, sans-serif; font-size: 16px; line-height: 1.5; -webkit-font-smoothing: antialiased; padding-bottom: 96px; }
+  ::selection { background: var(--gold); color: var(--ink); }
+  a { color: var(--paper); text-underline-offset: 4px; }
   :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+  header { padding: 30px 32px 22px; max-width: 1240px; margin: 0 auto; display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap; }
+  .brand { font-family: "Anton", sans-serif; font-size: 24px; letter-spacing: .02em; text-transform: uppercase; display: flex; align-items: center; gap: 10px; }
+  .brand small { font-family: "Inter Tight", sans-serif; font-size: 14px; font-weight: 700; letter-spacing: .08em; color: var(--muted); }
+  h1 { font-family: "Anton", sans-serif; font-weight: 400; text-transform: uppercase; font-size: clamp(30px, 3.4vw, 44px); line-height: 1; letter-spacing: .005em; margin: 18px 0 8px; max-width: 24ch; }
+  .lede { color: #B9B4AA; max-width: 62ch; margin: 0; }
+  .links { display: flex; gap: 20px; flex-wrap: wrap; align-items: center; font-size: 15px; }
+  .mode { font-family: "DM Mono", monospace; font-size: 13px; letter-spacing: .06em; color: var(--muted); border: 1px solid var(--line); border-radius: 99px; padding: 5px 12px; white-space: nowrap; }
+  .mode b { color: var(--gold); font-weight: 500; }
+  h2 { font-family: "Anton", sans-serif; font-weight: 400; text-transform: uppercase; letter-spacing: .01em; font-size: 26px; margin: 0 0 14px; }
 
-  details { margin-top: 14px; }
-  summary { cursor: pointer; color: var(--blue); font-weight: 500; width: fit-content; }
-  form.edit { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px 14px; margin-top: 14px; }
-  label { font-size: 14px; color: var(--ink-2); display: grid; gap: 4px; }
-  input[type=text], input[type=number], input[type=email] { font: inherit; color: var(--ink); padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--mist); width: 100%; }
-  .wide { grid-column: 1 / -1; }
-  .days { display: flex; flex-wrap: wrap; gap: 6px; }
-  .day { appearance: none; font: inherit; font-size: 14px; border: 1px solid var(--line); background: var(--card); color: var(--ink-2); border-radius: 999px; padding: 4px 11px; cursor: pointer; }
-  .day[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: white; }
-  .btn { appearance: none; font: inherit; font-weight: 700; border: 0; border-radius: 10px; padding: 10px 16px; cursor: pointer; background: var(--ink); color: white; }
-  .btn.quiet { background: transparent; color: var(--ink); border: 1px solid var(--line); }
-  .btn.whop { background: #FA4616; }
-  .join { margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
-  .join label { flex: 1 1 220px; }
-
-  .add { display: flex; gap: 10px; margin-top: 8px; }
-  .knows { font-size: 14px; margin: 10px 0 0; padding: 8px 12px; background: var(--mist); border-radius: 12px; max-width: 60ch; }
-  .onboard { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin-top: 12px; }
-  .onboard label { flex: 1 1 240px; }
-  .btn[disabled] { opacity: .6; cursor: wait; }
-  .add input { flex: 1; }
-
-  .feed-wrap { position: sticky; top: 20px; }
-  .feed { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; height: min(70vh, 640px); overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
-  .bubble { max-width: 85%; padding: 10px 14px; border-radius: 20px; font-size: 15px; line-height: 1.4; }
-  .bubble time { display: block; font-size: 12px; opacity: .7; margin-top: 2px; }
-  .b-request { align-self: flex-start; background: var(--grey-bubble); border-bottom-left-radius: 6px; }
-  .b-offer { align-self: flex-end; background: var(--blue); color: white; border-bottom-right-radius: 6px; }
-  .b-win { align-self: center; background: var(--gold); color: var(--ink); font-weight: 700; text-align: center; }
-  .b-agent { align-self: flex-end; background: #E7F1FF; color: var(--ink); border: 1px dashed #9CC6FF; border-bottom-right-radius: 6px; font-size: 14px; }
-  .b-agent::before { content: "Agent reasoning"; display: block; font-size: 12px; font-weight: 700; color: var(--blue); }
-  .b-whop, .b-info { align-self: center; background: transparent; color: var(--ink-2); font-size: 14px; text-align: center; }
-  .empty { color: var(--ink-2); margin: auto; text-align: center; max-width: 30ch; }
-  @media (prefers-reduced-motion: no-preference) { .bubble.new { animation: pop .35s ease-out; } }
-  @keyframes pop { from { transform: scale(.92); opacity: 0 } to { transform: scale(1); opacity: 1 } }
-
-  .foot { max-width: 1200px; margin: 0 auto; padding: 0 32px 40px; }
-  .linkish { appearance: none; border: 0; background: none; font: inherit; font-size: 14px; color: var(--ink-2); text-decoration: underline; cursor: pointer; padding: 0; }
-  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--ink); color: white; padding: 10px 18px; border-radius: 999px; font-weight: 500; opacity: 0; transition: opacity .2s; pointer-events: none; }
-  .toast.show { opacity: 1; }
-  .err { color: #B3261E; font-size: 14px; }
-  .links { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-  .links { gap: 20px; }
-  .links a { font-size: 15px; font-weight: 500; color: var(--ink); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
-  .links a:hover { text-decoration-color: var(--ink); }
-  select { font: inherit; color: var(--ink); padding: 9px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--mist); }
-  .results { max-width: 1200px; margin: 0 auto 36px; padding: 0 32px; }
-  @media (max-width: 900px) { .results { padding: 0 18px; } }
-  .tiles { display: flex; flex-wrap: wrap; gap: 6px 26px; margin: 0 0 14px; font-size: 16px; color: var(--ink-2); }
-  .tile b { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; margin-right: 4px; }
-  .tablewrap { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow-x: auto; padding: 4px 6px; }
-  table { border-collapse: collapse; width: 100%; font-size: 15px; }
-  th, td { text-align: left; padding: 11px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; font-size: 14px; }
-  th { font-size: 13px; color: var(--ink-2); font-weight: 500; white-space: normal; vertical-align: bottom; line-height: 1.25; }
-  th:first-child, td:first-child { position: sticky; left: 0; background: var(--card); padding-left: 12px; }
-  td:last-child, th:last-child { padding-right: 12px; }
-  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-  tr:last-child td { border-bottom: 0; }
-  .note { color: var(--ink-2); font-size: 13px; margin: 8px 2px 0; }
-  .bookings { display: grid; gap: 10px; margin-top: 16px; }
-  .bk { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 15px; }
+  .results { max-width: 1240px; margin: 0 auto 40px; padding: 0 32px; }
+  .tiles { display: flex; flex-wrap: wrap; gap: 6px 28px; margin: 0 0 14px; color: var(--muted); font-size: 15px; }
+  .tile b { color: var(--gold); font-family: "DM Mono", monospace; font-weight: 500; font-size: 18px; margin-right: 6px; }
+  .tablewrap { border-top: 1px solid var(--line); overflow-x: auto; padding: 0 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; padding: 11px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { font-family: "DM Mono", monospace; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #77736B; font-weight: 400; white-space: normal; vertical-align: bottom; line-height: 1.3; }
+  td.num, th.num { text-align: right; font-family: "DM Mono", monospace; font-variant-numeric: tabular-nums; }
+  th:first-child, td:first-child { position: sticky; left: 0; background: var(--ink); padding-left: 2px; }
+  .note { color: var(--muted); font-size: 13px; margin: 10px 2px 0; }
+  .bookings { display: grid; gap: 8px; margin-top: 18px; }
+  .bk { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 15px; background: var(--panel); }
+  .bk small { color: var(--muted); display: block; }
   .bk .acts { display: flex; gap: 8px; }
   .bk .btn { padding: 7px 12px; font-size: 14px; }
-  .bk small { color: var(--ink-2); display: block; }
-  .live-card { background: var(--ink); color: white; border-radius: 14px; padding: 16px 18px; margin-bottom: 14px; }
-  .live-card a { color: var(--gold); font-weight: 700; }
-  .live-card p { margin: 4px 0 0; font-size: 15px; color: #CFC8DB; }
-  .live-card .lead { color: white; font-weight: 700; }
+
+  main { max-width: 1240px; margin: 0 auto; padding: 0 32px 48px; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } header, main, .results { padding-left: 18px; padding-right: 18px; } }
+  .resto { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px; margin-bottom: 14px; }
+  .resto.off { background: transparent; }
+  .row { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+  .name { font-family: "Anton", sans-serif; font-weight: 400; text-transform: uppercase; font-size: 24px; letter-spacing: .01em; margin: 0; line-height: 1.1; }
+  .meta { color: var(--muted); font-size: 14px; margin: 4px 0 0; }
+  .deal { font-size: 16px; margin: 14px 0 4px; max-width: 58ch; color: #D8D3C9; }
+  .deal strong { color: var(--paper); font-weight: 700; }
+  .stats { color: var(--muted); font-size: 14px; margin: 0; font-family: "DM Mono", monospace; letter-spacing: .02em; }
+  .knows { font-size: 14px; margin: 10px 0 0; padding: 8px 12px; border-left: 0; background: #1B1B1E; border-radius: 10px; max-width: 64ch; color: #D8D3C9; }
+
+  .switch { appearance: none; border: 0; cursor: pointer; display: inline-flex; align-items: center; gap: 10px; font: inherit; font-weight: 700; font-size: 14px; padding: 6px 12px 6px 6px; border-radius: 999px; background: #1F1F22; color: var(--muted); flex-shrink: 0; }
+  .switch .knob { width: 40px; height: 24px; border-radius: 999px; background: #3A3A3E; position: relative; transition: background .2s; }
+  .switch .knob::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .2s; }
+  .switch[aria-pressed="true"] { color: var(--open); }
+  .switch[aria-pressed="true"] .knob { background: var(--open); }
+  .switch[aria-pressed="true"] .knob::after { transform: translateX(16px); }
+
+  details { margin-top: 14px; }
+  summary { cursor: pointer; color: var(--paper); font-weight: 700; width: fit-content; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
+  form.edit { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px 14px; margin-top: 14px; }
+  label { font-size: 13px; color: var(--muted); display: grid; gap: 4px; }
+  input[type=text], input[type=number], input[type=email], select { font: inherit; font-size: 15px; color: var(--paper); padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: #1B1B1E; width: 100%; }
+  input::placeholder { color: #66625B; }
+  .wide { grid-column: 1 / -1; }
+  .days { display: flex; flex-wrap: wrap; gap: 6px; }
+  .day { appearance: none; font: inherit; font-size: 13px; font-family: "DM Mono", monospace; border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 999px; padding: 4px 11px; cursor: pointer; }
+  .day[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: var(--ink); }
+  .btn { appearance: none; font: inherit; font-weight: 800; border: 0; border-radius: 10px; padding: 10px 16px; cursor: pointer; background: var(--gold); color: var(--ink); }
+  .btn.quiet { background: transparent; color: var(--paper); border: 1px solid var(--line); }
+  .btn.whop { background: #FA4616; color: #fff; }
+  .btn[disabled] { opacity: .6; cursor: wait; }
+  .join, .onboard { margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+  .join label, .onboard label { flex: 1 1 220px; }
+  .add { display: flex; gap: 10px; margin-top: 10px; }
+  .add input { flex: 1; }
+  .err { color: var(--hot); font-size: 14px; }
+
+  /* Live feed: a real iMessage thread */
+  .feed-wrap { position: sticky; top: 20px; }
+  .live-card { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; background: var(--panel); }
+  .live-card .row { align-items: center; }
+  .live-card strong { font-family: "DM Mono", monospace; font-weight: 500; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--hot); }
+  .live-card a { font-weight: 700; color: var(--gold); }
+  .live-card p { margin: 6px 0 0; font-size: 15px; color: #D8D3C9; }
+  .live-card .lead { color: var(--paper); font-weight: 700; }
+  .feed { background: #FFFFFF; border-radius: 16px; padding: 16px 14px; height: min(70vh, 640px); overflow-y: auto; display: flex; flex-direction: column; gap: 4px; color: #000; scrollbar-color: #C7C7CC #fff; }
+  .bubble { position: relative; max-width: 78%; padding: 8px 13px; border-radius: 18px; font-size: 15px; line-height: 1.3; letter-spacing: -0.01em; }
+  .bubble time { display: block; font-size: 11px; opacity: .6; margin-top: 2px; }
+  .b-request { align-self: flex-start; background: var(--bubble); color: #000; margin-top: 8px; }
+  .b-offer { align-self: flex-end; background: var(--blue); color: #fff; }
+  .b-request::before, .b-offer::before { content: ""; position: absolute; bottom: 0; width: 18px; height: 18px; }
+  .b-request::before { left: -6px; background: var(--bubble); border-bottom-right-radius: 14px; }
+  .b-request::after { content: ""; position: absolute; left: -10px; bottom: 0; width: 10px; height: 20px; background: #fff; border-bottom-right-radius: 10px; }
+  .b-offer::before { right: -6px; background: var(--blue); border-bottom-left-radius: 14px; }
+  .b-offer::after { content: ""; position: absolute; right: -10px; bottom: 0; width: 10px; height: 20px; background: #fff; border-bottom-left-radius: 10px; }
+  .b-win { align-self: center; background: var(--gold); color: #000; font-weight: 700; font-size: 13px; border-radius: 99px; padding: 6px 14px; margin: 6px 0; text-align: center; }
+  .b-agent { align-self: center; max-width: 92%; background: none; color: #6E6E73; font-size: 12px; text-align: center; padding: 2px 8px; }
+  .b-whop, .b-info { align-self: center; background: none; color: #8E8E93; font-size: 12px; text-align: center; padding: 2px 8px; }
+  .b-agent time, .b-whop time, .b-info time, .b-win time { display: inline; margin-left: 6px; }
+  .empty { color: #8E8E93; margin: auto; text-align: center; max-width: 30ch; }
+  @media (prefers-reduced-motion: no-preference) { .bubble.new { animation: pop .3s ease-out; } }
+  @keyframes pop { from { transform: scale(.94); opacity: 0 } to { transform: scale(1); opacity: 1 } }
+
+  .foot { max-width: 1240px; margin: 0 auto; padding: 0 32px 30px; }
+  .linkish { appearance: none; border: 0; background: none; font: inherit; font-size: 14px; color: var(--muted); text-decoration: underline; cursor: pointer; padding: 0; }
+  .toast { position: fixed; bottom: 92px; left: 50%; transform: translateX(-50%); background: var(--paper); color: var(--ink); padding: 10px 18px; border-radius: 999px; font-weight: 700; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 95; }
+  .toast.show { opacity: 1; }
+${dockCss}
 </style>
 </head>
 <body>
 <header>
   <div>
-    <div class="brand"><svg class="mark" viewBox="0 0 26 26" aria-hidden="true"><path d="M5 3h16a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3h-8l-6 5v-5H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z" fill="#22172F"/><circle cx="17.5" cy="11" r="3" fill="#F4B400"/></svg> PickMe for restaurants</div>
+    <div class="brand">PickMe <small>FOR RESTAURANTS</small></div>
     <h1>Win the group chat on your slow nights.</h1>
     <p class="lede">When friends ask for plans, your agent checks your real open tables on Bilt and sends your deal straight into their iMessage group. It bids against nearby restaurants with discounts or Bilt points, bids hardest on your slow nights, and never goes past your limits.</p>
   </div>
@@ -143,9 +142,9 @@ export const dashboardHtml = /* html */ `<!doctype html>
     <div id="restos"></div>
     <div class="resto off">
       <p class="name" style="font-size:18px">Add a restaurant</p>
-      <p class="meta">Type its name as it appears on Bilt. We find it in Meatpacking and add it switched off.</p>
+      <p class="meta">Type its name as it appears on Bilt. We find it and add it switched off.</p>
       <form class="add" id="addForm">
-        <input type="text" id="addName" placeholder="e.g. STK Meatpacking" aria-label="Restaurant name" required>
+        <input type="text" id="addName" placeholder="Your restaurant's name on Bilt" aria-label="Restaurant name" required>
         <button class="btn" type="submit">Add restaurant</button>
       </form>
       <p class="err" id="addErr" role="alert"></p>
@@ -160,6 +159,7 @@ export const dashboardHtml = /* html */ `<!doctype html>
 </main>
 <footer class="foot"><button class="linkish" type="button" id="resetBtn">Reset demo data</button></footer>
 <div class="toast" id="toast" role="status"></div>
+${dockHtml}
 
 <script>
 const DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
@@ -373,5 +373,6 @@ document.getElementById("resetBtn").addEventListener("click", async () => {
 load(true);
 setInterval(() => load(false), 4000);
 </script>
+<script>${dockScript}</script>
 </body>
 </html>`;

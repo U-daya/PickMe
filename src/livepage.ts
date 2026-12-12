@@ -1,73 +1,74 @@
-// Big-screen live auction at /live: each restaurant's bid as a bar that grows when its agent raises,
-// with the agent's reasoning underneath. Made to sit next to the iMessage chat in the demo video.
+// Big-screen live auction at /live, styled like the departure board on the home page:
+// split-flap place names, bars that grow when an agent raises, and each agent's last move and reason.
+// Made to sit next to the iMessage chat in the demo video. Reads /api/live (needs the dashboard key).
+import { fontCss, fontPreload, dockCss, dockHtml, dockScript } from "./ui.js";
+
 export const liveHtml = /* html */ `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PickMe live auction</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=Unbounded:wght@600;700;800&display=swap" rel="stylesheet">
+${fontPreload}
 <style>
-  :root { --ink: #22172F; --ink-2: #CFC8DB; --row: #33284A; --blue: #0A84FF; --gold: #F4B400; --sage: #4CC38A;  --display: "Unbounded", "Sora", system-ui, sans-serif; }
+${fontCss}
+  :root { --ink: #0B0B0C; --line: #2A2A2D; --paper: #F5F1E8; --muted: #9A958C; --gold: #FFC21A; --blue: #0A84FF; --hot: #FF453A; --open: #32D74B; }
   * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: var(--ink); color: var(--paper); font-family: "Inter Tight", system-ui, sans-serif; -webkit-font-smoothing: antialiased; padding-bottom: 96px; }
   ::selection { background: var(--gold); color: var(--ink); }
-  html { scrollbar-color: #4A3D63 var(--ink); }
   :focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
-  body { margin: 0; min-height: 100vh; background: var(--ink); color: white; font-family: "Sora", system-ui, sans-serif; }
-  h1, h2, .brand, .display { font-family: var(--display); }
-  .wrap { max-width: 1100px; margin: 0 auto; padding: 40px 36px; }
-  .top { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
-  .brand { font-weight: 800; font-size: 19px; }
-  .status { border-radius: 999px; padding: 8px 16px; font-weight: 700; background: var(--row); }
-  .status.bidding { background: var(--blue); }
-  .status.voting { background: var(--gold); color: var(--ink); }
-  .status.booked { background: var(--sage); color: var(--ink); }
-  h1 { font-size: clamp(26px, 3.6vw, 44px); letter-spacing: -0.02em; line-height: 1.1; margin: 28px 0 6px; font-weight: 800; }
-  .sub { color: var(--ink-2); margin: 0 0 28px; font-size: 18px; }
-  .rows { display: grid; gap: 16px; }
-  .row { background: var(--row); border-radius: 16px; padding: 20px 24px; position: relative; overflow: hidden; transition: background .3s; }
-  .row.lead { background: #43355F; }
-  .row.win { background: var(--gold); color: var(--ink); }
-  .head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; position: relative; }
-  .name { font-size: 24px; font-weight: 700; letter-spacing: -0.01em; }
-  .name small { font-weight: 500; font-size: 15px; opacity: .75; margin-left: 8px; }
-  .deal { font-size: 26px; font-weight: 800; white-space: nowrap; }
-  .bar { height: 14px; border-radius: 999px; background: rgba(255,255,255,.12); margin: 14px 0 10px; position: relative; }
-  .fill { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: var(--blue); transition: width .8s cubic-bezier(.2,.8,.2,1); }
-  .start { position: absolute; top: -4px; width: 3px; height: 22px; background: rgba(255,255,255,.5); border-radius: 2px; }
-  .row.win .bar { background: rgba(34,23,47,.15); } .row.win .fill { background: var(--ink); }
-  .why { display: flex; gap: 10px; align-items: center; font-size: 16px; color: var(--ink-2); min-height: 24px; }
-  .row.win .why { color: var(--ink); }
-  .tag { font-size: 13px; font-weight: 700; border-radius: 999px; padding: 3px 10px; background: rgba(255,255,255,.12); color: white; white-space: nowrap; }
-  .tag.raised { background: var(--sage); color: var(--ink); }
-  .tag.passed { background: transparent; border: 1px solid rgba(255,255,255,.3); }
-  .tag.slow { background: transparent; border: 1px dashed var(--gold); color: var(--gold); }
-  .votes { font-size: 15px; font-weight: 700; margin-left: auto; }
-  .row.win .tag { background: var(--ink); color: white; border: 0; }
-  @media (prefers-reduced-motion: no-preference) { .row.bump { animation: bump .6s ease-out; } }
-  @keyframes bump { 0% { transform: scale(1) } 30% { transform: scale(1.02) } 100% { transform: scale(1) } }
-  .empty { color: var(--ink-2); font-size: 20px; padding: 60px 0; }
-  .foot { display: flex; flex-wrap: wrap; gap: 8px 28px; color: var(--ink-2); margin: 14px 0 0; padding: 0 24px; font-size: 14px; }
-  .foot span { display: inline-flex; align-items: center; gap: 10px; }
-  .sw-bar { width: 28px; height: 8px; border-radius: 999px; background: var(--blue); flex-shrink: 0; }
-  .sw-mark { width: 3px; height: 16px; border-radius: 2px; background: rgba(255,255,255,.5); flex-shrink: 0; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 36px 40px; }
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 16px; font-family: "DM Mono", monospace; font-size: 13px; letter-spacing: .1em; color: var(--muted); text-transform: uppercase; }
+  .brand { font-family: "Anton", sans-serif; font-size: 26px; letter-spacing: .02em; color: var(--paper); }
+  .status { display: inline-flex; align-items: center; gap: 10px; }
+  .status i { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
+  .status.bidding i { background: var(--hot); } .status.voting i { background: var(--gold); } .status.booked i { background: var(--open); }
+  @media (prefers-reduced-motion: no-preference) { .status.bidding i { animation: pulse 1.4s ease-out infinite; } }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255,69,58,.6); } 100% { box-shadow: 0 0 0 10px rgba(255,69,58,0); } }
+  h1 { font-family: "Anton", sans-serif; font-weight: 400; text-transform: uppercase; font-size: clamp(44px, 6.4vw, 96px); line-height: .92; margin: 30px 0 10px; }
+  .sub { font-family: "DM Mono", monospace; font-size: 15px; color: var(--muted); letter-spacing: .04em; margin: 0 0 30px; text-transform: uppercase; }
+  .rows { border-top: 1px solid var(--line); }
+  .row { padding: 16px 0 14px; border-bottom: 1px solid var(--line); }
+  .head { display: grid; grid-template-columns: minmax(260px, 1fr) auto; gap: 16px; align-items: center; }
+  .flap { display: inline-flex; gap: 3px; }
+  .flap s { text-decoration: none; display: inline-grid; place-items: center; width: 22px; height: 32px; background: #19191B; border-radius: 3px; color: var(--gold); position: relative; font: 500 19px "DM Mono", monospace; }
+  .flap s::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--ink); }
+  .row.win .flap s { background: var(--gold); color: var(--ink); }
+  .deal { font: 500 24px "DM Mono", monospace; white-space: nowrap; }
+  .row.lead .deal { color: var(--gold); }
+  .bar { height: 10px; border-radius: 99px; background: #1F1F22; margin: 12px 0 10px; position: relative; }
+  .fill { position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: var(--blue); transition: width .8s cubic-bezier(.2,.8,.2,1); }
+  .row.lead .fill { background: var(--gold); } .row.win .fill { background: var(--open); }
+  .start { position: absolute; top: -4px; width: 2px; height: 18px; background: rgba(245,241,232,.45); }
+  .why { font: 400 14px "DM Mono", monospace; color: var(--muted); letter-spacing: .02em; display: flex; gap: 12px; flex-wrap: wrap; }
+  .tag { color: var(--paper); text-transform: uppercase; letter-spacing: .1em; }
+  .tag.raised { color: var(--open); } .tag.passed { color: #66625B; } .tag.won { color: var(--gold); }
+  .slow { color: var(--gold); text-transform: uppercase; letter-spacing: .1em; }
+  .votes { margin-left: auto; color: var(--paper); }
+  .empty { color: var(--muted); font: 400 18px "DM Mono", monospace; padding: 50px 0; text-transform: uppercase; letter-spacing: .06em; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 28px; color: var(--muted); font: 400 13px "DM Mono", monospace; margin-top: 18px; }
+  .legend span { display: inline-flex; align-items: center; gap: 10px; }
+  .sw-bar { width: 28px; height: 8px; border-radius: 99px; background: var(--blue); }
+  .sw-mark { width: 2px; height: 16px; background: rgba(245,241,232,.45); }
+  @media (max-width: 700px) { .wrap { padding: 24px 18px; } .head { grid-template-columns: 1fr; } .flap s { width: 19px; height: 28px; font-size: 16px; } .deal { font-size: 18px; } }
+${dockCss}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><span class="brand">PickMe live auction</span><span class="status" id="status">Waiting</span></div>
-  <h1 id="ask">Waiting for a group chat...</h1>
-  <p class="sub" id="sub">Text the PickMe group something like "dinner tuesday, 6 of us".</p>
+  <div class="top"><span class="brand">PICKME</span><span class="status" id="status"><i aria-hidden="true"></i><span id="status-t">Waiting</span></span></div>
+  <h1 id="ask">Waiting for a group chat</h1>
+  <p class="sub" id="sub">Text PickMe something like "dinner tuesday, 6 of us".</p>
   <div class="rows" id="rows"></div>
-  <p class="foot" id="foot"></p>
+  <div class="legend"><span><i class="sw-bar"></i>Bar length is the deal's total value to the group: the discount plus about 2% for every extra 1x of Bilt points.</span><span><i class="sw-mark"></i>Where each place started.</span></div>
 </div>
+${dockHtml}
 <script>
 let key = "";
 try { key = new URLSearchParams(location.search).get("key") || localStorage.getItem("pickme_key") || ""; if (key) localStorage.setItem("pickme_key", key); } catch (e) {}
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 const STATUS = { collecting: "Collecting offers", bidding: "Bidding", voting: "Group is voting", booked: "Booked", idle: "No offers" };
-let lastVals = {};
+const tiles = (n) => '<span class="flap">' + String(n).toUpperCase().slice(0, 22).split("").map(c => "<s>" + (c === " " ? "&nbsp;" : esc(c)) + "</s>").join("") + "</span>";
 async function tick() {
   try {
     const res = await fetch("/api/live", { headers: { "x-dashboard-key": key } });
@@ -75,29 +76,23 @@ async function tick() {
     const s = await res.json();
     if (!s) return;
     const st = document.getElementById("status");
-    st.textContent = s.status === "bidding" ? "Bidding, round " + s.round : STATUS[s.status] || s.status;
     st.className = "status " + s.status;
+    document.getElementById("status-t").textContent = s.status === "bidding" ? "Bidding, round " + s.round : STATUS[s.status] || s.status;
     document.getElementById("ask").textContent = '"' + s.ask + '"';
-    document.getElementById("sub").textContent = s.party + " people, " + s.dayName + " " + s.occasion + ". " + s.bids.length + " restaurant" + (s.bids.length === 1 ? "" : "s") + " competing, " + s.raises + " raise" + (s.raises === 1 ? "" : "s") + " so far.";
-    const top = Math.max(30, ...s.bids.map(b => b.value + 4));
-    const best = Math.max(...s.bids.map(b => b.value));
-    const votes = s.votes || {};
-    const tally = (n) => Object.values(votes).filter(v => v === n).length;
-    const sorted = [...s.bids].sort((a, b) => b.value - a.value);
-    document.getElementById("rows").innerHTML = sorted.length ? sorted.map(b => {
-      const bumped = lastVals[b.n] !== undefined && lastVals[b.n] < b.value;
-      const cls = "row" + (s.winner === b.n ? " win" : b.value === best && s.status !== "collecting" ? " lead" : "") + (bumped ? " bump" : "");
-      return '<div class="' + cls + '"><div class="head"><span class="name">#' + b.n + " " + esc(b.name) + '<small>' + esc(b.time) + '</small></span>' +
-        '<span class="deal">' + b.discount + '% off, ' + b.points + 'x points</span></div>' +
+    document.getElementById("sub").textContent = s.party + " people · " + s.dayName + " " + s.occasion + " · " + s.bids.length + " competing · " + s.raises + " raises";
+    const top = Math.max(30, ...s.bids.map(b => b.value + 4)), best = Math.max(...s.bids.map(b => b.value));
+    const votes = s.votes || {}, tally = (n) => Object.values(votes).filter(v => v === n).length;
+    document.getElementById("rows").innerHTML = s.bids.length ? [...s.bids].sort((a, b) => b.value - a.value).map(b => {
+      const won = s.winner === b.n, lead = !won && b.value === best && s.status !== "collecting";
+      return '<div class="row' + (won ? " win" : lead ? " lead" : "") + '"><div class="head">' + tiles(b.name) + '<span class="deal">' + b.discount + '% OFF · ' + b.points + 'X POINTS</span></div>' +
         '<div class="bar"><div class="fill" style="width:' + Math.round(b.value / top * 100) + '%"></div><div class="start" style="left:' + Math.round((b.startDiscount + 2 * (b.startPoints - 1)) / top * 100) + '%"></div></div>' +
-        '<div class="why"><span class="tag ' + b.last + '">' + (s.winner === b.n ? "won" : b.last) + '</span>' + (b.slow ? '<span class="tag slow">slow night</span>' : '') +
-        '<span>' + esc(b.reason || "+ " + b.perk) + '</span>' + (tally(b.n) ? '<span class="votes">' + tally(b.n) + ' vote' + (tally(b.n) === 1 ? "" : "s") + '</span>' : '') + '</div></div>';
-    }).join("") : '<p class="empty">Restaurants are checking their open tables on Bilt...</p>';
-    s.bids.forEach(b => lastVals[b.n] = b.value);
-    document.getElementById("foot").innerHTML = '<span><i class="sw-bar"></i>Bar length is the deal&#39;s total value to the group: the discount plus about 2% for every extra 1x of Bilt points.</span><span><i class="sw-mark"></i>The white mark is where each restaurant started.</span>';
+        '<div class="why"><span class="tag ' + (won ? "won" : b.last) + '">' + (won ? "won" : b.last) + '</span>' + (b.slow ? '<span class="slow">slow night</span>' : '') + '<span>' + esc(b.reason || "+ " + b.perk) + '</span>' +
+        (tally(b.n) ? '<span class="votes">' + tally(b.n) + ' vote' + (tally(b.n) === 1 ? "" : "s") + '</span>' : '') + '</div></div>';
+    }).join("") : '<p class="empty">Places are checking their open spots on Bilt...</p>';
   } catch (e) {}
 }
 tick(); setInterval(tick, 1000);
 </script>
+<script>${dockScript}</script>
 </body>
 </html>`;

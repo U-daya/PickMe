@@ -13,8 +13,10 @@ export type CardData =
   | { kind: "board"; dayName: string; party: number; rows: { n: number; name: string; discount: number; points: number; perk: string; raised: boolean }[]; stat: string }
   | { kind: "booked"; name: string; time: string; dayName: string; party: number; discount: number; perk: string; points: number; address: string; demo: boolean };
 
-const C = { ink: "#22172F", ink2: "#5B5B66", mist: "#F2F2F7", card: "#FFFFFF", line: "#E5E5EA", blue: "#0A84FF", gold: "#F4B400", sage: "#2E8B6A" };
+const OFFER_H = 760; // offer cards are a little shorter than the others
+const C = { ink: "#0B0B0C", tile: "#19191B", line: "#2A2A2D", paper: "#F5F1E8", muted: "#9A958C", gold: "#FFC21A", red: "#E5432C", redDeep: "#C7341F", foilInk: "#2A1702", open: "#32D74B" };
 const W = 1080, H = 810;
+const A = "Anton", M = "DM Mono", I = "Inter Tight";
 
 // Tiny helper so the card reads like markup without JSX
 const h = (type: string, style: Record<string, any>, ...children: any[]): any =>
@@ -35,63 +37,66 @@ function loadWasm() {
   return wasmReady;
 }
 
-const U = "Anton";
-const brand = () => h("div", { alignItems: "center", gap: 12, fontSize: 26, fontWeight: 800, color: C.ink, fontFamily: U }, "PickMe");
-const chip = (text: string, bg: string, color: string) => h("div", { background: bg, color, borderRadius: 999, padding: "8px 18px", fontSize: 24, fontWeight: 500 }, text);
+// Split-flap tiles for a place name, sized to fit the card
+function flap(name: string, maxW: number, maxTile = 56) {
+  const chars = name.toUpperCase().slice(0, 22).split("");
+  const tw = Math.min(maxTile, Math.floor((maxW - 4 * chars.length) / chars.length)), th = Math.round(tw * 1.38);
+  return h("div", { gap: 4 }, ...chars.map((ch) => h("div", { width: tw, height: th, background: C.tile, borderRadius: 4, alignItems: "center", justifyContent: "center", color: C.gold, fontFamily: M, fontWeight: 500, fontSize: Math.round(tw * .74), position: "relative" },
+    ch === " " ? "" : ch, h("div", { position: "absolute", left: 0, right: 0, top: th / 2, height: 2, background: C.ink }))));
+}
+const top = (left: string, right: string) => h("div", { justifyContent: "space-between", alignItems: "center", width: "100%" },
+  h("div", { fontFamily: A, fontSize: 30, color: C.paper, letterSpacing: 1 }, left),
+  h("div", { fontFamily: M, fontSize: 22, color: C.muted, letterSpacing: 2 }, right.toUpperCase()));
 
-const OFFER_H = 700; // offer cards are a little shorter, so there's no empty band in the middle
 function offerCard(d: Extract<CardData, { kind: "offer" }>) {
-  return h("div", { width: W, height: OFFER_H, background: C.mist, padding: 56, flexDirection: "column", fontFamily: "Inter Tight" },
-    h("div", { justifyContent: "space-between", alignItems: "center" }, brand(), chip(`${d.dayName} ${d.time} for ${d.party}`, C.card, C.ink2)),
-    h("div", { flexDirection: "column", gap: 40, background: C.card, borderRadius: 28, padding: 48, marginTop: 32, flexGrow: 1, border: `2px solid ${C.line}` },
-      h("div", { flexDirection: "column" },
-      h("div", { alignItems: "center", gap: 18 },
-        h("div", { width: 64, height: 64, borderRadius: 32, background: C.ink, color: "white", fontSize: 32, fontWeight: 800, alignItems: "center", justifyContent: "center" }, `${d.n}`),
-        h("div", { flexDirection: "column" },
-          h("div", { fontSize: 44, fontWeight: 800, color: C.ink, letterSpacing: -1, fontFamily: U }, d.name),
-          h("div", { fontSize: 26, color: C.ink2 }, d.short))),
-      d.pitch ? h("div", { fontSize: 34, color: C.ink, marginTop: 28, lineHeight: 1.25, maxWidth: 860 }, d.pitch) : null),
-      h("div", { flexDirection: "column" },
-      h("div", { alignItems: "flex-end", gap: 26 },
-        h("div", { fontSize: 150, fontWeight: 800, color: C.blue, letterSpacing: -5, lineHeight: 0.9, fontFamily: U }, `${d.discount}%`),
-        h("div", { flexDirection: "column", paddingBottom: 8 },
-          h("div", { fontSize: 40, fontWeight: 800, color: C.ink }, "off the bill"),
-          h("div", { fontSize: 28, color: C.ink2, maxWidth: 520 }, `+ ${d.perk}`))),
-      h("div", { gap: 12, marginTop: 28, flexWrap: "wrap" },
-        chip(`${d.points}x Bilt points`, C.gold, C.ink),
-        ...(d.good ?? []).slice(0, 2).map((g) => chip(g, "#E3F4EC", C.sage))))));
+  return h("div", { width: W, height: OFFER_H, background: C.ink, padding: 56, flexDirection: "column", fontFamily: I, color: C.paper },
+    top("PICKME", `#${d.n} · ${d.dayName} ${d.time} · ${d.party}`),
+    h("div", { flexDirection: "column", marginTop: 44 },
+      flap(d.name, W - 112),
+      h("div", { fontSize: 26, color: C.muted, marginTop: 14 }, d.short),
+      d.pitch ? h("div", { fontSize: 32, color: C.paper, marginTop: 22, lineHeight: 1.25, maxWidth: 900 }, d.pitch) : null),
+    h("div", { flexDirection: "column", marginTop: "auto" },
+      h("div", { fontFamily: A, fontSize: 132, lineHeight: 1, color: C.paper }, `${d.discount}% OFF`),
+      h("div", { fontSize: 30, color: "#D8D3C9", marginTop: 8 }, `+ ${d.perk}`),
+      h("div", { gap: 26, marginTop: 18, fontFamily: M, fontSize: 24, letterSpacing: 1 },
+        h("div", { color: C.gold }, `${d.points}X BILT POINTS`),
+        ...(d.good ?? []).slice(0, 2).map((g) => h("div", { color: C.open }, g.toUpperCase())))));
 }
 
 function boardCard(d: Extract<CardData, { kind: "board" }>) {
-  return h("div", { width: W, height: H, background: C.ink, padding: 56, flexDirection: "column", fontFamily: "Inter Tight", color: "white" },
-    h("div", { justifyContent: "space-between", alignItems: "center" },
-      h("div", { fontSize: 26, fontWeight: 800, fontFamily: U }, "PickMe"),
-      h("div", { fontSize: 26, color: "#CFC8DB" }, `${d.dayName} for ${d.party}`)),
-    h("div", { fontSize: 54, fontWeight: 800, letterSpacing: -1.5, marginTop: 24, fontFamily: U }, "Final offers"),
-    h("div", { flexDirection: "column", gap: 18, marginTop: 28, flexGrow: 1 },
-      ...d.rows.slice(0, 4).map((r, i) => h("div", { background: i === 0 ? C.gold : "#33284A", color: i === 0 ? C.ink : "white", borderRadius: 20, padding: "22px 30px", alignItems: "center", justifyContent: "space-between" },
-        h("div", { alignItems: "center", gap: 20 },
-          h("div", { fontSize: 34, fontWeight: 800, width: 50 }, `#${r.n}`),
-          h("div", { flexDirection: "column" },
-            h("div", { fontSize: 36, fontWeight: 800 }, r.name),
-            h("div", { fontSize: 22, opacity: 0.8 }, `+ ${r.perk}`))),
+  return h("div", { width: W, height: H, background: C.ink, padding: 56, flexDirection: "column", fontFamily: I, color: C.paper },
+    top("PICKME", `${d.dayName} · ${d.party} people`),
+    h("div", { fontFamily: A, fontSize: 86, lineHeight: 1, marginTop: 26, color: C.paper }, "FINAL OFFERS"),
+    h("div", { flexDirection: "column", marginTop: 26, borderTop: `2px solid ${C.line}` },
+      ...d.rows.slice(0, 4).map((r, i) => h("div", { alignItems: "center", justifyContent: "space-between", padding: "18px 0", borderBottom: `2px solid ${C.line}` },
+        h("div", { alignItems: "center", gap: 18 },
+          h("div", { fontFamily: M, fontSize: 26, color: C.muted, width: 46 }, `#${r.n}`),
+          flap(r.name, 520, 34)),
         h("div", { flexDirection: "column", alignItems: "flex-end" },
-          h("div", { fontSize: 38, fontWeight: 800, fontFamily: U }, `${r.discount}% off`),
-          h("div", { fontSize: 22, opacity: 0.85 }, `${r.points}x points${r.raised ? ", raised" : ""}`))))),
-    h("div", { justifyContent: "space-between", fontSize: 26, color: "#CFC8DB", marginTop: 20 },
-      h("div", {}, d.stat), h("div", { color: "white", fontWeight: 800 }, "Reply with a number to vote")));
+          h("div", { fontFamily: M, fontSize: 30, color: i === 0 ? C.gold : C.paper }, `${r.discount}% · ${r.points}X`),
+          h("div", { fontFamily: M, fontSize: 18, color: r.raised ? C.open : C.muted, letterSpacing: 1 }, r.raised ? "RAISED" : "HELD"))))),
+    h("div", { justifyContent: "space-between", marginTop: "auto", fontFamily: M, fontSize: 22, color: C.muted },
+      h("div", {}, d.stat.toUpperCase()), h("div", { color: C.paper }, "REPLY WITH A NUMBER")));
 }
 
+// The golden ticket, flat: notches are circles in the background color
 function bookedCard(d: Extract<CardData, { kind: "booked" }>) {
-  return h("div", { width: W, height: H, background: C.gold, padding: 56, flexDirection: "column", justifyContent: "space-between", fontFamily: "Inter Tight", color: C.ink },
-    h("div", { justifyContent: "space-between", alignItems: "center" }, h("div", { fontSize: 26, fontWeight: 800, fontFamily: U }, "PickMe"), chip(d.demo ? "Demo booking" : "Booked through Bilt", C.ink, "white")),
-    h("div", { flexDirection: "column" },
-      h("div", { fontSize: 112, fontWeight: 800, letterSpacing: -4, lineHeight: 1, fontFamily: U }, "You're booked."),
-      h("div", { fontSize: 56, fontWeight: 800, marginTop: 40, fontFamily: U }, d.name),
-      h("div", { fontSize: 38, marginTop: 8 }, `${d.dayName} ${d.time}, table for ${d.party}`),
-      h("div", { fontSize: 30, marginTop: 6, color: "#5A4400" }, d.address)),
-    h("div", { gap: 14, flexWrap: "wrap" },
-      chip(`${d.discount}% off`, C.ink, "white"), chip(d.perk, C.card, C.ink), chip(`${d.points}x Bilt points`, C.card, C.ink)));
+  const TWd = 900, THd = 500;
+  const notch = (side: "left" | "right") => h("div", { position: "absolute", top: THd / 2 - 38, [side]: -38, width: 76, height: 76, borderRadius: 38, background: C.red });
+  return h("div", { width: W, height: H, background: C.red, alignItems: "center", justifyContent: "center", fontFamily: I, position: "relative" },
+    h("div", { position: "absolute", top: 120, left: 0, right: 0, justifyContent: "center", fontFamily: A, fontSize: 210, lineHeight: 1, color: C.redDeep }, "YOU'RE IN."),
+    h("div", { width: TWd, height: THd, borderRadius: 26, position: "relative", padding: "46px 54px", color: C.foilInk, transform: "rotate(-6deg)",
+        backgroundImage: "linear-gradient(135deg, #F2C452 0%, #D49A22 55%, #B07A12 100%)", boxShadow: "0 40px 60px -30px rgba(60,10,0,.6)" },
+      notch("left"), notch("right"),
+      h("div", { flexDirection: "column", width: 560 },
+        h("div", { fontFamily: A, fontSize: 30, letterSpacing: 1 }, d.demo ? "PICKME · DEMO BOOKING" : "PICKME · RESERVED"),
+        h("div", { fontFamily: A, fontSize: 124, lineHeight: 1, marginTop: 26 }, "YOU'RE IN."),
+        h("div", { fontSize: 34, fontWeight: 800, marginTop: 24 }, `${d.name} · ${d.dayName}`),
+        h("div", { fontSize: 28, fontWeight: 500, marginTop: 6 }, d.perk.charAt(0).toUpperCase() + d.perk.slice(1))),
+      h("div", { position: "absolute", left: 640, top: 36, bottom: 36, width: 0, borderLeft: "4px dashed rgba(42,23,2,.45)" }),
+      h("div", { position: "absolute", left: 676, top: 150, flexDirection: "column" },
+        h("div", { fontFamily: A, fontSize: 96, lineHeight: 1 }, "WON"),
+        h("div", { fontSize: 28, fontWeight: 800, marginTop: 8 }, "the bidding"))));
 }
 
 export async function renderCard(d: CardData): Promise<Uint8Array> {
