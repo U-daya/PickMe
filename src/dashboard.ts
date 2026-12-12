@@ -74,6 +74,8 @@ export const dashboardHtml = /* html */ `<!doctype html>
   .b-request { align-self: flex-start; background: var(--grey-bubble); border-bottom-left-radius: 6px; }
   .b-offer { align-self: flex-end; background: var(--blue); color: white; border-bottom-right-radius: 6px; }
   .b-win { align-self: center; background: var(--gold); color: var(--ink); font-weight: 700; text-align: center; }
+  .b-agent { align-self: flex-end; background: #E7F1FF; color: var(--ink); border: 1px dashed #9CC6FF; border-bottom-right-radius: 6px; font-size: 14px; }
+  .b-agent::before { content: "Agent reasoning"; display: block; font-size: 12px; font-weight: 700; color: var(--blue); }
   .b-whop, .b-info { align-self: center; background: transparent; color: var(--ink-2); font-size: 14px; text-align: center; }
   .empty { color: var(--ink-2); margin: auto; text-align: center; max-width: 30ch; }
   @media (prefers-reduced-motion: no-preference) { .bubble.new { animation: pop .35s ease-out; } }
@@ -84,6 +86,31 @@ export const dashboardHtml = /* html */ `<!doctype html>
   .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--ink); color: white; padding: 10px 18px; border-radius: 999px; font-weight: 500; opacity: 0; transition: opacity .2s; pointer-events: none; }
   .toast.show { opacity: 1; }
   .err { color: #B3261E; font-size: 14px; }
+  .links { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .links a { font-size: 14px; font-weight: 700; text-decoration: none; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; color: var(--ink); }
+  select { font: inherit; color: var(--ink); padding: 9px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--mist); }
+  .results { max-width: 1200px; margin: 0 auto 36px; padding: 0 32px; }
+  @media (max-width: 900px) { .results { padding: 0 18px; } }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .tile { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 16px 18px; }
+  .tile b { display: block; font-size: 32px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
+  .tile span { color: var(--ink-2); font-size: 14px; }
+  .tablewrap { background: var(--card); border: 1px solid var(--line); border-radius: 20px; overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; }
+  th, td { text-align: left; padding: 11px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; font-size: 14px; }
+  th { font-size: 13px; color: var(--ink-2); font-weight: 500; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tr:last-child td { border-bottom: 0; }
+  .note { color: var(--ink-2); font-size: 13px; margin: 8px 2px 0; }
+  .bookings { display: grid; gap: 10px; margin-top: 16px; }
+  .bk { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 15px; }
+  .bk .acts { display: flex; gap: 8px; }
+  .bk .btn { padding: 7px 12px; font-size: 14px; }
+  .bk small { color: var(--ink-2); display: block; }
+  .live-card { background: var(--ink); color: white; border-radius: 20px; padding: 16px 18px; margin-bottom: 14px; }
+  .live-card a { color: var(--gold); font-weight: 700; }
+  .live-card p { margin: 4px 0 0; font-size: 15px; color: #CFC8DB; }
+  .live-card .lead { color: white; font-weight: 700; }
 </style>
 </head>
 <body>
@@ -91,10 +118,21 @@ export const dashboardHtml = /* html */ `<!doctype html>
   <div>
     <div class="brand"><span class="hand" aria-hidden="true">🙋</span> PickMe for restaurants</div>
     <h1>Win the group chat on your slow nights.</h1>
-    <p class="lede">When friends ask for plans, your agent checks your real open tables on Bilt and sends your deal straight into their iMessage group. You only bid on tables that would be empty anyway.</p>
+    <p class="lede">When friends ask for plans, your agent checks your real open tables on Bilt and sends your deal straight into their iMessage group. It bids against nearby restaurants with discounts or Bilt points, bids hardest on your slow nights, and never goes past your limits.</p>
   </div>
-  <span class="mode" id="mode">Loading</span>
+  <div class="links"><a href="#results-h">Results</a><a href="/live" target="_blank" rel="noopener">Big-screen auction</a><a href="/">Home</a><span class="mode" id="mode">Loading</span></div>
 </header>
+
+<section class="results" aria-labelledby="results-h">
+  <h2 id="results-h">Results</h2>
+  <div class="tiles" id="tiles"></div>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Restaurant</th><th>Plan</th><th class="num">Offers</th><th class="num">Groups won</th><th class="num">Win rate</th><th class="num">Seats filled</th><th class="num">On slow nights</th><th class="num">Avg discount</th><th class="num">Est. revenue</th><th class="num">PickMe fee</th><th class="num">Rating</th></tr></thead>
+    <tbody id="resultRows"></tbody>
+  </table></div>
+  <p class="note" id="resultNote"></p>
+  <div class="bookings" id="bookings"></div>
+</section>
 
 <main>
   <section aria-labelledby="restos-h">
@@ -113,6 +151,7 @@ export const dashboardHtml = /* html */ `<!doctype html>
 
   <section class="feed-wrap" aria-labelledby="feed-h">
     <h2 id="feed-h">Live from group chats</h2>
+    <div id="liveCard"></div>
     <div class="feed" id="feed" aria-live="polite"></div>
   </section>
 </main>
@@ -139,7 +178,12 @@ function dayList(days) { return days.length === 7 ? "every night" : days.join(",
 
 function dealSentence(m) {
   const r = m.rules;
-  return "Groups of <strong>" + r.minParty + "+</strong> on <strong>" + esc(dayList(r.days)) + "</strong> get <strong>" + r.discountPct + "% off</strong> plus " + esc(r.perk) + ", and earn <strong>" + r.pointsMultiplier + "x Bilt points</strong>.";
+  const max = r.maxDiscountPct ?? r.discountPct;
+  return "Groups of <strong>" + r.minParty + "+</strong> on <strong>" + esc(dayList(r.days)) + "</strong> get <strong>" + r.discountPct + "% off</strong> plus " + esc(r.perk) + ", and earn <strong>" + r.pointsMultiplier + "x Bilt points</strong>." +
+    (r.bidWith === "points" ? " To beat a rival, your agent raises <strong>points only</strong>, up to <strong>" + (r.maxPointsMultiplier ?? r.pointsMultiplier) + "x</strong>."
+      : r.bidWith === "both" ? " To beat a rival, your agent can go up to <strong>" + max + "%</strong> and <strong>" + (r.maxPointsMultiplier ?? r.pointsMultiplier) + "x points</strong>."
+      : (max > r.discountPct ? " Your agent can go up to <strong>" + max + "%</strong> to beat a rival." : " Your agent won't go higher.")) +
+    ((r.slowNights || []).length ? " It bids hardest on <strong>" + esc(dayList(r.slowNights)) + "</strong> and holds back on other nights." : "");
 }
 
 function statsLine(m) {
@@ -173,11 +217,16 @@ function renderRestos() {
       '<button class="btn quiet" type="submit">' + (m.profile ? "Read again" : "Teach agent from website") + '</button></form>' +
       '<details><summary>Edit deal</summary><form class="edit" data-act="save">' +
         '<label>Discount (%)<input type="number" name="discountPct" min="0" max="50" value="' + r.discountPct + '"></label>' +
+        '<label>Most your agent can offer (%)<input type="number" name="maxDiscountPct" min="0" max="60" value="' + (r.maxDiscountPct ?? r.discountPct) + '"></label>' +
         '<label>Minimum group size<input type="number" name="minParty" min="2" max="20" value="' + r.minParty + '"></label>' +
         '<label>Bilt points multiplier<input type="number" name="pointsMultiplier" min="1" max="10" value="' + r.pointsMultiplier + '"></label>' +
         '<label>Groups per night<input type="number" name="capPerNight" min="1" max="10" value="' + r.capPerNight + '"></label>' +
+        '<label>Agent bids with<select name="bidWith">' + [["discount","Discount"],["points","Bilt points"],["both","Both"]].map(o => '<option value="' + o[0] + '"' + ((r.bidWith || "discount") === o[0] ? " selected" : "") + '>' + o[1] + '</option>').join("") + '</select></label>' +
+        '<label>Most points multiplier<input type="number" name="maxPointsMultiplier" min="1" max="10" value="' + (r.maxPointsMultiplier ?? r.pointsMultiplier) + '"></label>' +
+        '<label class="wide">What your kitchen serves (for group preferences)<input type="text" name="tags" value="' + esc((m.tags || []).join(", ")) + '" placeholder="italian, pizza, vegetarian, gluten-free options"></label>' +
         '<label class="wide">Perk<input type="text" name="perk" value="' + esc(r.perk) + '"></label>' +
-        '<div class="wide"><label>Nights you want groups</label><div class="days">' + DAYS.map(d => '<button type="button" class="day" data-day="' + d + '" aria-pressed="' + r.days.includes(d) + '">' + d + '</button>').join("") + '</div></div>' +
+        '<div class="wide"><label>Nights you want groups</label><div class="days" data-group="days">' + DAYS.map(d => '<button type="button" class="day" data-day="' + d + '" aria-pressed="' + r.days.includes(d) + '">' + d + '</button>').join("") + '</div></div>' +
+        '<div class="wide"><label>Slow nights (your agent bids hardest)</label><div class="days" data-group="slow">' + DAYS.map(d => '<button type="button" class="day" data-day="' + d + '" aria-pressed="' + (r.slowNights || []).includes(d) + '">' + d + '</button>').join("") + '</div></div>' +
         '<div class="wide"><button class="btn" type="submit">Save deal</button></div>' +
       '</form></details>' +
       (m.active ? "" : '<div class="join"><label>Owner email<input type="email" name="email" placeholder="owner@restaurant.com" value="' + esc(m.whop && m.whop.email || "") + '"></label>' +
@@ -200,6 +249,33 @@ function renderFeed() {
   if (atBottom || !feed.dataset.ready) { feed.scrollTop = feed.scrollHeight; feed.dataset.ready = "1"; }
 }
 
+const money = (n) => "$" + Math.round(n).toLocaleString("en-US");
+function renderResults(r) {
+  if (!r) return;
+  const t = r.total;
+  document.getElementById("tiles").innerHTML = [
+    [t.groups, "groups booked"], [t.seats, "seats filled"], [t.slowSeats, "seats on slow nights"], [money(t.revenue), "estimated revenue"], [money(t.fees), "PickMe fees"],
+  ].map(x => '<div class="tile"><b>' + x[0] + '</b><span>' + x[1] + '</span></div>').join("");
+  document.getElementById("resultRows").innerHTML = r.rows.map(x =>
+    '<tr><td><strong>' + esc(x.name) + '</strong></td><td>' + esc(x.plan) + '</td><td class="num">' + x.offers + '</td><td class="num">' + x.wins + '</td><td class="num">' + x.winRate + '%</td>' +
+    '<td class="num">' + x.seats + '</td><td class="num">' + x.slowSeats + '</td><td class="num">' + (x.avgDiscount == null ? "none yet" : x.avgDiscount + "%") + '</td>' +
+    '<td class="num">' + money(x.revenue) + '</td><td class="num">' + money(x.fee) + '</td><td class="num">' + (x.rating == null ? "none yet" : x.rating + " (" + x.ratingCount + ")") + '</td></tr>').join("");
+  document.getElementById("resultNote").textContent = "Revenue is estimated after discounts, at a main plus a drink when your agent knows your menu prices, or $75 a head otherwise. Fees: " + r.pricing.starter.blurb + " " + r.pricing.pro.blurb;
+  document.getElementById("bookings").innerHTML = r.bookings.length ? '<h2 style="margin:8px 0 0">Upcoming and recent groups</h2>' + r.bookings.map(b =>
+    '<div class="bk" data-bk="' + b.id + '"><div><strong>' + esc(b.merchantName) + '</strong>, ' + esc(b.dayName) + ' ' + esc(b.time) + ', ' + b.party + ' people, ' + b.discountPct + '% off + ' + b.pointsMultiplier + 'x points' +
+    '<small>' + (b.how === "bilt" ? "Booked through Bilt" : b.how === "resy" ? "Resy link sent" : "Demo booking") + (b.reminderAt ? ", reminder sent" : "") + (b.rating ? ", rated " + b.rating + "/5" : b.ratingAskedAt ? ", rating asked" : "") + (b.notes.length ? ". " + esc(b.notes.join(". ")) : "") + '</small></div>' +
+    '<div class="acts"><button class="btn quiet" data-act="remind">Send day-of reminder</button><button class="btn quiet" data-act="rate">Ask for rating</button></div></div>').join("") : "";
+}
+
+function renderLive(s) {
+  const el = document.getElementById("liveCard");
+  if (!s || !s.bids) { el.innerHTML = ""; return; }
+  const lead = s.winner ? s.bids.find(b => b.n === s.winner) : [...s.bids].sort((a, b) => b.value - a.value)[0];
+  const label = { collecting: "Collecting offers", bidding: "Bidding, round " + s.round, voting: "Group is voting", booked: "Booked", idle: "No offers" }[s.status] || s.status;
+  el.innerHTML = '<div class="live-card"><div class="row"><strong>' + esc(label) + '</strong><a href="/live" target="_blank" rel="noopener">Open big screen</a></div>' +
+    '<p>"' + esc(s.ask) + '"</p>' + (lead ? '<p class="lead">' + esc(lead.name) + (s.winner ? ' won with ' : ' leads with ') + lead.discount + '% off and ' + lead.points + 'x points. ' + s.raises + ' raises so far.</p>' : '') + '</div>';
+}
+
 function renderMode() {
   document.getElementById("mode").innerHTML = state.bookingMode === "live" ? "Bookings: <b>live on Bilt</b>" : "Bookings: <b>demo mode</b>";
 }
@@ -211,6 +287,8 @@ async function load(full) {
     if (full || ids !== lastIds) renderRestos(); else refreshStats(); // redraw only if a restaurant was added or switched
     lastIds = ids;
     renderFeed(); renderMode();
+    api("/api/results").then(renderResults).catch(() => {});
+    api("/api/live").then(renderLive).catch(() => {});
   } catch (e) {
     if (/key/i.test(e.message)) {
       const k = prompt("Dashboard key"); if (k) { key = k; try { localStorage.setItem("pickme_key", k); } catch (_) {} return load(true); }
@@ -224,6 +302,14 @@ document.addEventListener("click", async (ev) => {
   if (day) { day.setAttribute("aria-pressed", day.getAttribute("aria-pressed") !== "true"); return; }
   const btn = ev.target.closest("[data-act]");
   if (!btn || btn.tagName === "FORM") return;
+  const bk = btn.closest("[data-bk]");
+  if (bk) {
+    try {
+      await api("/api/bookings/" + bk.dataset.bk + "/" + btn.dataset.act, { method: "POST" });
+      toast(btn.dataset.act === "remind" ? "Reminder sent to the group" : "Rating question sent"); await load(false);
+    } catch (e) { toast(e.message); }
+    return;
+  }
   const card = btn.closest(".resto"); const id = card && card.dataset.id;
   try {
     if (btn.dataset.act === "toggle") {
@@ -261,11 +347,14 @@ document.addEventListener("submit", async (ev) => {
     if (form.dataset.act === "save") {
       const id = form.closest(".resto").dataset.id; const f = new FormData(form);
       const rules = {
-        discountPct: +f.get("discountPct"), minParty: +f.get("minParty"), pointsMultiplier: +f.get("pointsMultiplier"),
+        discountPct: +f.get("discountPct"), maxDiscountPct: +f.get("maxDiscountPct"), minParty: +f.get("minParty"), pointsMultiplier: +f.get("pointsMultiplier"),
         capPerNight: +f.get("capPerNight"), perk: String(f.get("perk")).trim(),
-        days: [...form.querySelectorAll(".day[aria-pressed=true]")].map(b => b.dataset.day),
+        days: [...form.querySelectorAll('[data-group="days"] .day[aria-pressed=true]')].map(b => b.dataset.day),
+        slowNights: [...form.querySelectorAll('[data-group="slow"] .day[aria-pressed=true]')].map(b => b.dataset.day),
+        bidWith: String(f.get("bidWith")), maxPointsMultiplier: +f.get("maxPointsMultiplier"),
       };
-      await api("/api/merchants/" + id, { method: "PATCH", body: JSON.stringify({ rules }) });
+      const tags = String(f.get("tags") || "").split(",").map(t => t.trim()).filter(Boolean);
+      await api("/api/merchants/" + id, { method: "PATCH", body: JSON.stringify({ rules, tags }) });
       toast("Deal saved"); await load(true);
     }
   } catch (e) {

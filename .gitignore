@@ -7,3 +7,5 @@ data/store/
 data/last-webhook.json
 .netlify/
 .env.netlify
+backup-before-new-features/
+docs/card-previews/pages-snapshot.json

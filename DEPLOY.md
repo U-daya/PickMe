@@ -23,6 +23,10 @@ If Bilt ever says "Session expired", run `npm run bilt:login` locally and paste 
 Stop the local server while the Netlify one is live, so they don't fight over the same Bilt token.
 
 ## 3. Deploy
+Run `npm install` first whenever package.json changed (the image cards need satori and @resvg/resvg-wasm).
+If you update the card font, run `node scripts/build-card-fonts.mjs` to rebuild `src/card-fonts.ts`.
+The scheduled function in `netlify/functions/followups.mts` deploys with the site and sends day-of reminders every 15 minutes.
+
 `git push` (if connected to GitHub) or `netlify deploy --prod`.
 Check: `https://YOUR-SITE.netlify.app/health` says "PickMe is running".
 

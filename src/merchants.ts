@@ -8,9 +8,13 @@ export type Rules = {
   days: string[];
   minParty: number;
   discountPct: number;
+  maxDiscountPct?: number; // the most the agent may offer when rivals compete
   perk: string;
   pointsMultiplier: number;
   capPerNight: number;
+  bidWith?: "discount" | "points" | "both"; // what the agent may raise when rivals compete
+  maxPointsMultiplier?: number; // the most Bilt points multiplier the agent may offer
+  slowNights?: string[]; // nights the agent bids harder; other nights it holds back
 };
 
 export type Merchant = {
@@ -23,6 +27,8 @@ export type Merchant = {
   whop?: { email?: string; membershipId?: string; status?: string; updatedAt?: string };
   stats?: { offers: number; wins: number };
   profile?: Profile; // learned from the restaurant's own website through String
+  tags?: string[]; // what the kitchen serves, used to match group preferences
+  ratings?: number[]; // 1 to 5 from groups after dinner
 };
 
 const KEY = "merchants";
@@ -33,7 +39,22 @@ export async function listMerchants(): Promise<Merchant[]> {
     list = JSON.parse(JSON.stringify(seed)) as Merchant[];
     await setJSON(KEY, list);
   }
-  return list.map((m) => ({ ...m, stats: m.stats ?? { offers: 0, wins: 0 } }));
+  // Restaurants saved before "maximum discount" existed get the starting list's value (or 5 points above their deal)
+  const seeded = new Map((seed as Merchant[]).map((m) => [m.id, m.rules.maxDiscountPct]));
+  const seedRules = new Map((seed as Merchant[]).map((m) => [m.id, m.rules]));
+  const seedTags = new Map((seed as Merchant[]).map((m) => [m.id, m.tags]));
+  return list.map((m) => ({
+    ...m,
+    rules: {
+      ...m.rules,
+      maxDiscountPct: m.rules.maxDiscountPct ?? seeded.get(m.id) ?? Math.min(50, m.rules.discountPct + 5),
+      bidWith: m.rules.bidWith ?? seedRules.get(m.id)?.bidWith ?? "discount",
+      maxPointsMultiplier: Math.max(m.rules.pointsMultiplier, m.rules.maxPointsMultiplier ?? seedRules.get(m.id)?.maxPointsMultiplier ?? m.rules.pointsMultiplier + 2),
+      slowNights: m.rules.slowNights ?? seedRules.get(m.id)?.slowNights ?? ["Mon", "Tue", "Wed", "Sun"],
+    },
+    tags: m.tags ?? seedTags.get(m.id) ?? [],
+    stats: m.stats ?? { offers: 0, wins: 0 },
+  }));
 }
 
 export async function saveMerchants(list: Merchant[]) {
@@ -68,7 +89,11 @@ export const DEFAULT_RULES: Rules = {
   days: ["Mon", "Tue", "Wed", "Thu"],
   minParty: 4,
   discountPct: 10,
+  maxDiscountPct: 20,
   perk: "a free appetizer for the table",
   pointsMultiplier: 2,
   capPerNight: 2,
+  bidWith: "discount",
+  maxPointsMultiplier: 4,
+  slowNights: ["Mon", "Tue", "Wed", "Sun"],
 };

@@ -5,6 +5,8 @@ export type PlanRequest = {
   dayName: string;   // "Tue"
   party: number;
   preferredTime: string; // "19:30"
+  occasion: "dinner" | "lunch" | "brunch" | "drinks" | "workout";
+  query?: string; // for workouts: "spin", "barre", "yoga"
 };
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -28,8 +30,8 @@ function addDays(y: number, m: number, d: number, n: number) {
 
 export function parsePlan(text: string): PlanRequest | null {
   const t = text.toLowerCase();
-  const isFitness = /\b(spin|cycle|class|workout|gym|barry|yoga|pilates|hiit)\b/.test(t);
-  const isDining = /\b(dinner|lunch|brunch|eat|food|restaurant|drinks|table)\b/.test(t);
+  const isFitness = /\b(spin|cycle|cycling|class|workout|work out|gym|barry'?s|yoga|pilates|hiit|barre|boxing|bootcamp)\b/.test(t);
+  const isDining = /\b(dinner|lunch|brunch|eat|food|restaurant|drinks|cocktails|happy hour|table)\b/.test(t);
   if (!isFitness && !isDining) return null;
 
   // Party size: "6 of us", "for 6", "party of 6", "6 people", "six of us"
@@ -53,16 +55,21 @@ export function parsePlan(text: string): PlanRequest | null {
   const dayName = DAYS[(today.dow + offset) % 7];
 
   // Time: "at 8", "8pm", "7:30"
-  let preferredTime = isFitness ? "09:00" : "19:30";
+  const occasion: PlanRequest["occasion"] = isFitness ? "workout"
+    : /\b(drinks|cocktails|happy hour|bar)\b/.test(t) && !/\b(dinner|eat|food)\b/.test(t) ? "drinks"
+    : /\bbrunch\b/.test(t) ? "brunch" : /\blunch\b/.test(t) ? "lunch" : "dinner";
+  let preferredTime = isFitness ? "09:00" : occasion === "drinks" ? "21:00" : occasion === "brunch" ? "11:30" : occasion === "lunch" ? "12:30" : "19:30";
   const tm = t.match(/(?:\bat|@)\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b/) ?? t.match(/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/);
   if (tm) {
     let h = parseInt(tm[1], 10);
     const ampm = tm[3];
     if (ampm === "pm" && h < 12) h += 12;
     else if (ampm === "am" && h === 12) h = 0;
-    else if (!ampm && !isFitness && h < 12) h += 12; // "dinner at 8" means 8pm
+    else if (!ampm && !isFitness && occasion !== "brunch" && occasion !== "lunch" && h < 12) h += 12; // "dinner at 8" means 8pm
+    else if (!ampm && (occasion === "lunch" || occasion === "brunch") && h < 6) h += 12; // "lunch at 1" means 1pm
     if (h >= 0 && h < 24) preferredTime = `${String(h).padStart(2, "0")}:${tm[2] ?? "00"}`;
   }
 
-  return { kind: isFitness ? "fitness" : "dining", date, dayName, party, preferredTime };
+  const query = isFitness ? (t.match(/\b(spin|cycling|yoga|pilates|hiit|barre|boxing|bootcamp|barry'?s)\b/)?.[1] ?? "workout class") : undefined;
+  return { kind: isFitness ? "fitness" : "dining", date, dayName, party, preferredTime, occasion, query };
 }

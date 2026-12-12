@@ -5,7 +5,35 @@
     "short": "seafood, sushi and steak",
     "address": "21 9th Ave",
     "active": true,
-    "rules": { "days": ["Mon", "Tue", "Wed", "Thu", "Sun"], "minParty": 4, "discountPct": 15, "perk": "a free sushi platter for the table", "pointsMultiplier": 3, "capPerNight": 2 }
+    "rules": {
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Sun"
+      ],
+      "minParty": 4,
+      "discountPct": 15,
+      "perk": "a free sushi platter for the table",
+      "pointsMultiplier": 3,
+      "capPerNight": 2,
+      "maxDiscountPct": 25,
+      "bidWith": "both",
+      "maxPointsMultiplier": 5,
+      "slowNights": [
+        "Mon",
+        "Tue",
+        "Sun"
+      ]
+    },
+    "tags": [
+      "seafood",
+      "sushi",
+      "steak",
+      "vegetarian options",
+      "gluten-free options"
+    ]
   },
   {
     "id": "21b339d5-f9fa-4684-b07d-0e7532e54876",
@@ -13,7 +41,34 @@
     "short": "American brasserie",
     "address": "848 Washington St",
     "active": true,
-    "rules": { "days": ["Mon", "Tue", "Wed", "Thu"], "minParty": 6, "discountPct": 10, "perk": "a round of shoestring fries on the house", "pointsMultiplier": 2, "capPerNight": 3 }
+    "rules": {
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu"
+      ],
+      "minParty": 6,
+      "discountPct": 10,
+      "perk": "a round of shoestring fries on the house",
+      "pointsMultiplier": 2,
+      "capPerNight": 3,
+      "maxDiscountPct": 15,
+      "bidWith": "points",
+      "maxPointsMultiplier": 5,
+      "slowNights": [
+        "Mon",
+        "Tue",
+        "Wed"
+      ]
+    },
+    "tags": [
+      "american",
+      "steak",
+      "burgers",
+      "seafood",
+      "vegetarian options"
+    ]
   },
   {
     "id": "811d8d36-f2db-4876-bf7a-d6a6160aec0f",
@@ -21,6 +76,37 @@
     "short": "Italian, pizza and pasta",
     "address": "7 9th Ave",
     "active": true,
-    "rules": { "days": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sun"], "minParty": 4, "discountPct": 20, "perk": "free tiramisu for everyone", "pointsMultiplier": 2, "capPerNight": 2 }
+    "rules": {
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sun"
+      ],
+      "minParty": 4,
+      "discountPct": 20,
+      "perk": "free tiramisu for everyone",
+      "pointsMultiplier": 2,
+      "capPerNight": 2,
+      "maxDiscountPct": 25,
+      "bidWith": "discount",
+      "maxPointsMultiplier": 3,
+      "slowNights": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Sun"
+      ]
+    },
+    "tags": [
+      "italian",
+      "pizza",
+      "pasta",
+      "vegetarian",
+      "vegan options",
+      "gluten-free options"
+    ]
   }
 ]

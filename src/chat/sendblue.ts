@@ -50,3 +50,16 @@ export function sendToPerson(number: string, content: string) {
 export function reply(msg: Inbound, content: string) {
   return msg.groupId ? sendToGroup(msg.groupId, content) : sendToPerson(msg.from, content);
 }
+
+// Text plus an image (offer cards). If the image can't be sent, the text still goes out.
+export async function replyWithImage(msg: Inbound, content: string, mediaUrl: string | null) {
+  if (!mediaUrl) return reply(msg, content);
+  try {
+    return msg.groupId
+      ? await post("/api/send-group-message", { group_id: msg.groupId, content, media_url: mediaUrl, from_number: FROM })
+      : await post("/api/send-message", { number: msg.from, content, media_url: mediaUrl, from_number: FROM });
+  } catch (e: any) {
+    console.error("[sendblue] image send failed, sending text:", e.message);
+    return reply(msg, content);
+  }
+}

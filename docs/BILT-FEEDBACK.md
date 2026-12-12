@@ -29,5 +29,7 @@ Notes from building PickMe at EEG/Hack @ Bilt (December 2026). Each item is some
 
 ## 7. Smaller things
 - `get_reservation_availability` sometimes returns the same time twice (once per platform). A `bookable_in_app` flag per slot would save every client the `platform_info` lookup.
+- No tool changes a reservation's party size or time. When a group goes from 6 to 5, PickMe can only tell the restaurant through its own dashboard; a `modify_reservation` tool would keep Bilt's record right.
+- `get_classes_at_location` doesn't document its response fields (class id, start time, open spots, points price), so clients have to guess.
 - A webhook for reservation changes (cancelled by the restaurant, time moved) would let the group chat stay in sync.
 - Availability for large parties (8+) is often empty on weekends. A "private dining or large group" request type would route those to the restaurant directly.

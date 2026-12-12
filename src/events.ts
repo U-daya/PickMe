@@ -1,7 +1,7 @@
 // A short activity feed for the dashboard: requests, offers, wins, Whop changes.
 import { getJSON, setJSON } from "./store.js";
 
-export type Event = { at: string; type: "request" | "offer" | "win" | "whop" | "info"; text: string; merchantId?: string };
+export type Event = { at: string; type: "request" | "offer" | "win" | "whop" | "info" | "agent"; text: string; merchantId?: string };
 
 const KEY = "events";
 const MAX = 60;
