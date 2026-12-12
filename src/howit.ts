@@ -114,7 +114,6 @@ export const howHtml = /* html */ `
 // Loaded as a module after GSAP. three.js comes from the import map on the page.
 export const howModule = /* js */ `
 import * as THREE from "three";
-import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
 const sec = document.getElementById("how");
 const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -144,8 +143,23 @@ async function start() {
   renderer.toneMappingExposure = 1.15;
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.02).texture;
-  scene.environmentIntensity = 1.0;
+  // A small photo studio for reflections: dark room, big softboxes. This is what puts real light streaks
+  // on the metal and glass (a generic room map looks flat).
+  function studio() {
+    const env = new THREE.Scene(); env.background = new THREE.Color(0x0A0A0C);
+    const box = (w, h, x, y, z, power) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 1, 1).multiplyScalar(power), side: THREE.DoubleSide }));
+      m.position.set(x, y, z); m.lookAt(0, 0, 0); env.add(m);
+    };
+    box(7, 3.2, -5, 4.5, 4.5, 5);   // main softbox, top left, in front
+    box(1.6, 9, 6.5, 0.5, 1.5, 3);  // tall strip light on the right
+    box(9, 1.2, 0, 7, -3, 2);       // overhead strip behind
+    box(3, 3, 0, 1, 9, 0.8);        // faint fill behind the camera
+    box(14, 14, 0, -9, 0, 0.12);    // floor bounce
+    const t = pmrem.fromScene(env, 0).texture; env.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); return t;
+  }
+  scene.environment = studio();
+  scene.environmentIntensity = 0.9;
   const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 100);
   const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(-3, 5, 4); scene.add(key);   // softbox, front left
   const rim = new THREE.DirectionalLight(0x0A84FF, 3.2); rim.position.set(3.5, 2, -4); scene.add(rim);  // colored rim from behind
@@ -244,7 +258,7 @@ async function start() {
     // Screen pixels at true color (a lit display ignores the room light), under a glass layer that catches reflections
     const screen = new THREE.Mesh(sgeo, new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
     obj.add(screen);
-    const glass = new THREE.Mesh(sgeo, new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: 0.04, transparent: true, opacity: 0.16, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.6, depthWrite: false }));
+    const glass = new THREE.Mesh(sgeo, new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: 0.04, transparent: true, opacity: 0.2, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 2.2, depthWrite: false }));
     glass.position.copy(n).multiplyScalar(0.002); obj.add(glass);
     // The turn that shows this face to the camera, tip up
     const centroid = A.clone().add(B).add(C).divideScalar(3);
@@ -254,8 +268,8 @@ async function start() {
     Q.push(new THREE.Quaternion().setFromRotationMatrix(m));
   }
   for (let i = 1; i < 4; i++) if (Q[i].dot(Q[i - 1]) < 0) Q[i].set(-Q[i].x, -Q[i].y, -Q[i].z, -Q[i].w);
-  const edgeMat = new THREE.MeshPhysicalMaterial({ color: 0xD9DCE3, metalness: 1, roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.05 }); // polished aluminum
-  const er = 0.04;
+  const edgeMat = new THREE.MeshPhysicalMaterial({ color: 0xBFC3CC, metalness: 1, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.04 }); // satin aluminum
+  const er = 0.034;
   for (let a = 0; a < 4; a++) for (let b = a + 1; b < 4; b++) {
     const d = V[b].clone().sub(V[a]);
     const cyl = new THREE.Mesh(new THREE.CylinderGeometry(er, er, d.length(), 24, 1, true), edgeMat);
@@ -359,7 +373,7 @@ async function start() {
     scrollTrigger: {
       trigger: sec, start: "top top", end: () => "+=" + Math.round(window.innerHeight * 4.2),
       pin: stage, scrub: 0.7, anticipatePin: 1, invalidateOnRefresh: true,
-      snap: { snapTo: [0.2 / UNITS, 1.2 / UNITS, 2.2 / UNITS, 3.2 / UNITS, 1], duration: { min: 0.2, max: 0.6 }, delay: 0.1, ease: "power2.out", inertia: false },
+      snap: /[?&]nosnap/.test(location.search) ? false : { snapTo: [0.2 / UNITS, 1.2 / UNITS, 2.2 / UNITS, 3.2 / UNITS, 1], duration: { min: 0.2, max: 0.6 }, delay: 0.1, ease: "power2.out", inertia: false },
     },
   });
   window.addEventListener("resize", () => { resize(); apply(state.u); });
