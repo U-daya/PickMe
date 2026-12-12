@@ -27,6 +27,8 @@ Paste this whole file into a new chat so Claude has the full context.
 - Final board message now includes a stat like "3 restaurants, 3 raises, 5 seconds".
 
 ## Design pass (Saturday 1 to 2pm)
+- All design work is on the **`design-3d` branch** (commit 4f3a9b3). `main` is unchanged at d820b80 (features, no design pass). To go back: `git checkout main`. To keep it: `git checkout main`, `git merge design-3d`.
+- Not pushed and not deployed. On the laptop: `npm install`, then `netlify deploy` (preview link, live site untouched), then `git push -u origin design-3d`.
 - Fonts are now Unbounded (headlines) and Sora (everything else), on the site and in the image cards. Run `npm install` (package.json swapped the Bricolage font package for @fontsource/sora and @fontsource/unbounded).
 - Home page "How it works" is a scroll-driven 3D section (`src/howit.ts`): a lacquered triangular pyramid in three.js, one face per step, background color and a giant word change per step, bubble rides a thin circle. GSAP and three.js load from jsDelivr. Reduced motion, no WebGL or a blocked CDN fall back to a plain list.
 - Design check: `.agents/skills/impeccable` (detector hooked up in `.impeccable/` and `.codex/hooks.json`).
