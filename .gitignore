@@ -6,3 +6,4 @@ dist/
 data/store/
 data/last-webhook.json
 .netlify/
+.env.netlify

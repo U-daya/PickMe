@@ -14,8 +14,8 @@ const SCHEMA = {
   properties: {
     cuisine: { type: "string", description: "Short cuisine description, e.g. 'modern Italian, pizza and pasta'" },
     signature_dishes: { type: "array", items: { type: "string" }, maxItems: 5, description: "Up to 5 signature or most popular dishes, exactly as named on the menu" },
-    typical_entree_price_usd: { type: ["number", "null"], description: "Typical price of a main course in US dollars, or null if no prices are shown" },
-    vibe: { type: ["string", "null"], description: "A few words on the atmosphere, e.g. 'lively rooftop with DJ'" },
+    typical_entree_price_usd: { type: ["number", "null"], description: "Typical price of a main course in US dollars. If the page only shows a per-person price range like '$31 to $50', use the middle of the range. Null if no prices at all" },
+    vibe: { type: ["string", "null"], description: "The atmosphere in 8 words or fewer, e.g. 'lively rooftop with a DJ'" },
   },
   required: ["cuisine", "signature_dishes"],
 };
@@ -42,10 +42,22 @@ export async function readRestaurantSite(url: string): Promise<Profile> {
     ? Math.round(body.typical_entree_price_usd) : null;
   return {
     source: url,
-    cuisine: String(body.cuisine ?? "").slice(0, 60),
+    cuisine: clip(String(body.cuisine ?? ""), 60),
     dishes,
     entreePrice: price,
-    vibe: typeof body.vibe === "string" ? body.vibe.slice(0, 60) : null,
+    vibe: typeof body.vibe === "string" ? clip(body.vibe, 100) : null,
     updatedAt: new Date().toISOString(),
   };
+}
+
+// Shorten cleanly: prefer the last comma, never end on a small word like "a" or "with"
+function clip(text: string, max: number) {
+  let t = text.trim().replace(/[.\s]+$/, "");
+  if (t.length <= max) return t;
+  t = t.slice(0, max);
+  const comma = t.lastIndexOf(",");
+  t = comma > max * 0.4 ? t.slice(0, comma) : t.slice(0, t.lastIndexOf(" "));
+  const small = /\s+(a|an|the|with|and|of|in|on|for|to|at|by|or)$/i;
+  while (small.test(t)) t = t.replace(small, "");
+  return t.replace(/[,;:\s]+$/, "");
 }

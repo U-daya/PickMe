@@ -169,7 +169,7 @@ function renderRestos() {
       '<p class="deal">' + dealSentence(m) + '</p>' +
       '<p class="stats">' + esc(statsLine(m)) + '</p>' +
       (m.profile ? '<p class="knows">Agent knows: ' + esc(m.profile.dishes.join(", ") || "no dishes found") + (m.profile.entreePrice ? '. Mains about $' + m.profile.entreePrice : '') + (m.profile.vibe ? '. ' + esc(m.profile.vibe.charAt(0).toUpperCase() + m.profile.vibe.slice(1)) : '') + '.</p>' : '') +
-      '<form class="onboard" data-act="onboard"><label>Restaurant website or menu<input type="text" name="url" placeholder="catchrestaurants.com/menu" value="' + esc(m.profile ? m.profile.source : "") + '"></label>' +
+      '<form class="onboard" data-act="onboard"><label>Restaurant website or menu<input type="text" name="url" placeholder="your-restaurant.com/menu" value="' + esc(m.profile ? m.profile.source : "") + '"></label>' +
       '<button class="btn quiet" type="submit">' + (m.profile ? "Read again" : "Teach agent from website") + '</button></form>' +
       '<details><summary>Edit deal</summary><form class="edit" data-act="save">' +
         '<label>Discount (%)<input type="number" name="discountPct" min="0" max="50" value="' + r.discountPct + '"></label>' +

@@ -1,7 +1,8 @@
 // Restaurants that can compete, with the rules their owners set.
-import fs from "node:fs";
 import { getJSON, setJSON } from "./store.js";
 import type { Profile } from "./string.js";
+// Bundled into the server build, so Netlify has it without reading files from disk
+import seed from "../data/merchants.json" with { type: "json" };
 
 export type Rules = {
   days: string[];
@@ -29,7 +30,7 @@ const KEY = "merchants";
 export async function listMerchants(): Promise<Merchant[]> {
   let list = await getJSON<Merchant[] | null>(KEY, null);
   if (!list) {
-    list = JSON.parse(fs.readFileSync("data/merchants.json", "utf8")) as Merchant[];
+    list = JSON.parse(JSON.stringify(seed)) as Merchant[];
     await setJSON(KEY, list);
   }
   return list.map((m) => ({ ...m, stats: m.stats ?? { offers: 0, wins: 0 } }));
