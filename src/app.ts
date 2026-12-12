@@ -18,6 +18,8 @@ import { results } from "./results.js";
 import { listBookings, updateBooking } from "./bookings.js";
 import { runDue, sendReminder, askRating } from "./followups.js";
 import { loadCard, renderCard } from "./card.js";
+import { fontFile, tryLinks } from "./ui.js";
+import QRCode from "qrcode";
 
 export const app = new Hono();
 
@@ -31,6 +33,22 @@ app.get("/public/stats", async (c) => {
   });
 });
 app.get("/health", (c) => c.text("PickMe is running"));
+
+// Self-hosted fonts (embedded in the build)
+app.get("/fonts/:file", (c) => {
+  const buf = fontFile(c.req.param("file").replace(/\.woff2$/, ""));
+  if (!buf) return c.text("not found", 404);
+  return new Response(buf, { headers: { "Content-Type": "font/woff2", "Cache-Control": "public, max-age=31536000, immutable" } });
+});
+
+// The "Click here to try PickMe" bar: the text link on phones, a QR code on laptops
+app.get("/public/try", (c) => c.json(tryLinks()));
+app.get("/try", (c) => { const t = tryLinks(); return t.number ? c.redirect(t.smsIos) : c.redirect("/"); });
+app.get("/public/qr.svg", async (c) => {
+  const t = tryLinks();
+  const svg = await QRCode.toString(t.number ? t.smsIos : "https://pickme.example", { type: "svg", margin: 1, color: { dark: "#111111", light: "#FFFFFF" } });
+  return new Response(svg, { headers: { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=3600" } });
+});
 app.get("/dashboard", (c) => c.html(dashboardHtml));
 app.get("/live", (c) => c.html(liveHtml)); // big-screen auction view for demos and the video
 

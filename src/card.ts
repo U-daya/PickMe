@@ -5,7 +5,7 @@ import satori from "satori";
 import { Resvg, initWasm } from "@resvg/resvg-wasm";
 import fs from "node:fs";
 import { createRequire } from "node:module";
-import { SORA_500, SORA_800, UNBOUNDED_800 } from "./card-fonts.js";
+import { CARD_FONTS } from "./font-data.js";
 import { getJSON, setJSON } from "./store.js";
 
 export type CardData =
@@ -35,13 +35,13 @@ function loadWasm() {
   return wasmReady;
 }
 
-const U = "Unbounded";
+const U = "Anton";
 const brand = () => h("div", { alignItems: "center", gap: 12, fontSize: 26, fontWeight: 800, color: C.ink, fontFamily: U }, "PickMe");
 const chip = (text: string, bg: string, color: string) => h("div", { background: bg, color, borderRadius: 999, padding: "8px 18px", fontSize: 24, fontWeight: 500 }, text);
 
 const OFFER_H = 700; // offer cards are a little shorter, so there's no empty band in the middle
 function offerCard(d: Extract<CardData, { kind: "offer" }>) {
-  return h("div", { width: W, height: OFFER_H, background: C.mist, padding: 56, flexDirection: "column", fontFamily: "Sora" },
+  return h("div", { width: W, height: OFFER_H, background: C.mist, padding: 56, flexDirection: "column", fontFamily: "Inter Tight" },
     h("div", { justifyContent: "space-between", alignItems: "center" }, brand(), chip(`${d.dayName} ${d.time} for ${d.party}`, C.card, C.ink2)),
     h("div", { flexDirection: "column", gap: 40, background: C.card, borderRadius: 28, padding: 48, marginTop: 32, flexGrow: 1, border: `2px solid ${C.line}` },
       h("div", { flexDirection: "column" },
@@ -63,7 +63,7 @@ function offerCard(d: Extract<CardData, { kind: "offer" }>) {
 }
 
 function boardCard(d: Extract<CardData, { kind: "board" }>) {
-  return h("div", { width: W, height: H, background: C.ink, padding: 56, flexDirection: "column", fontFamily: "Sora", color: "white" },
+  return h("div", { width: W, height: H, background: C.ink, padding: 56, flexDirection: "column", fontFamily: "Inter Tight", color: "white" },
     h("div", { justifyContent: "space-between", alignItems: "center" },
       h("div", { fontSize: 26, fontWeight: 800, fontFamily: U }, "PickMe"),
       h("div", { fontSize: 26, color: "#CFC8DB" }, `${d.dayName} for ${d.party}`)),
@@ -83,7 +83,7 @@ function boardCard(d: Extract<CardData, { kind: "board" }>) {
 }
 
 function bookedCard(d: Extract<CardData, { kind: "booked" }>) {
-  return h("div", { width: W, height: H, background: C.gold, padding: 56, flexDirection: "column", justifyContent: "space-between", fontFamily: "Sora", color: C.ink },
+  return h("div", { width: W, height: H, background: C.gold, padding: 56, flexDirection: "column", justifyContent: "space-between", fontFamily: "Inter Tight", color: C.ink },
     h("div", { justifyContent: "space-between", alignItems: "center" }, h("div", { fontSize: 26, fontWeight: 800, fontFamily: U }, "PickMe"), chip(d.demo ? "Demo booking" : "Booked through Bilt", C.ink, "white")),
     h("div", { flexDirection: "column" },
       h("div", { fontSize: 112, fontWeight: 800, letterSpacing: -4, lineHeight: 1, fontFamily: U }, "You're booked."),
@@ -100,9 +100,10 @@ export async function renderCard(d: CardData): Promise<Uint8Array> {
   const font = (b64: string) => Buffer.from(b64, "base64");
   const height = d.kind === "offer" ? OFFER_H : H;
   const svg = await satori(tree, { width: W, height, fonts: [
-    { name: "Sora", data: font(SORA_500), weight: 500, style: "normal" },
-    { name: "Sora", data: font(SORA_800), weight: 800, style: "normal" },
-    { name: "Unbounded", data: font(UNBOUNDED_800), weight: 800, style: "normal" },
+    { name: "Inter Tight", data: font(CARD_FONTS["inter-tight-500"]), weight: 500, style: "normal" },
+    { name: "Inter Tight", data: font(CARD_FONTS["inter-tight-800"]), weight: 800, style: "normal" },
+    { name: "Anton", data: font(CARD_FONTS["anton-400"]), weight: 400, style: "normal" },
+    { name: "DM Mono", data: font(CARD_FONTS["dm-mono-500"]), weight: 500, style: "normal" },
   ] });
   return new Resvg(svg, { fitTo: { mode: "width", value: W } }).render().asPng();
 }
