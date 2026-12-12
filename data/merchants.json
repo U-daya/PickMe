@@ -1,0 +1,26 @@
+[
+  {
+    "id": "f9a07c00-8b95-4e6a-ac52-a7362cdafa25",
+    "name": "Catch NY",
+    "short": "seafood, sushi and steak",
+    "address": "21 9th Ave",
+    "active": true,
+    "rules": { "days": ["Mon", "Tue", "Wed", "Thu", "Sun"], "minParty": 4, "discountPct": 15, "perk": "a free sushi platter for the table", "pointsMultiplier": 3, "capPerNight": 2 }
+  },
+  {
+    "id": "21b339d5-f9fa-4684-b07d-0e7532e54876",
+    "name": "The Standard Grill",
+    "short": "American brasserie",
+    "address": "848 Washington St",
+    "active": true,
+    "rules": { "days": ["Mon", "Tue", "Wed", "Thu"], "minParty": 6, "discountPct": 10, "perk": "a round of shoestring fries on the house", "pointsMultiplier": 2, "capPerNight": 3 }
+  },
+  {
+    "id": "811d8d36-f2db-4876-bf7a-d6a6160aec0f",
+    "name": "Serafina Meatpacking",
+    "short": "Italian, pizza and pasta",
+    "address": "7 9th Ave",
+    "active": true,
+    "rules": { "days": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sun"], "minParty": 4, "discountPct": 20, "perk": "free tiramisu for everyone", "pointsMultiplier": 2, "capPerNight": 2 }
+  }
+]

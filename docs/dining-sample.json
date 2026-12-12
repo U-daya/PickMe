@@ -1,0 +1,394 @@
+{
+  "query": "dinner for a group",
+  "area": "Meatpacking District, New York",
+  "date": "2026-12-15",
+  "party": 6,
+  "search": {
+    "success": true,
+    "data": {
+      "merchants": [
+        {
+          "name": "Catch NY",
+          "merchant_catalog_id": "f9a07c00-8b95-4e6a-ac52-a7362cdafa25",
+          "markdown_link": "[Catch NY](https://www.bilt.com/rewards/merchant/f9a07c00-8b95-4e6a-ac52-a7362cdafa25)",
+          "category": "DINING",
+          "description": "Vibrant Seafood, Sushi, Steak",
+          "address": {
+            "street": "21 9th Ave",
+            "city": "New York",
+            "state": "NY",
+            "neighborhood": "The Meatpacking District"
+          },
+          "phone": "2123925978",
+          "ranking": {
+            "why": [
+              "0.1 mi away",
+              "similar to places this member books",
+              "inside the searched area"
+            ],
+            "primary": "DISTANCE"
+          }
+        },
+        {
+          "name": "The Standard Grill",
+          "merchant_catalog_id": "21b339d5-f9fa-4684-b07d-0e7532e54876",
+          "markdown_link": "[The Standard Grill](https://www.bilt.com/rewards/merchant/21b339d5-f9fa-4684-b07d-0e7532e54876)",
+          "category": "DINING",
+          "description": "A neighborhood staple, The Standard Grill serves American brasserie cuisine utilizing the freshest local ingredients, from the extensive fresh daily raw bar and dry-aged steaks to the classic Standard Burger and shoestring fries. ",
+          "address": {
+            "street": "848 Washington St",
+            "city": "Ny",
+            "state": "NY",
+            "neighborhood": "Meatpacking"
+          },
+          "phone": "+12126454646",
+          "ranking": {
+            "why": [
+              "0.1 mi away — closest on this page",
+              "similar to places this member books",
+              "inside the searched area"
+            ],
+            "primary": "DISTANCE"
+          }
+        },
+        {
+          "name": "Sirrah",
+          "merchant_catalog_id": "9905a855-9447-4e1b-9da0-ff2a27c77540",
+          "markdown_link": "[Sirrah](https://www.bilt.com/rewards/merchant/9905a855-9447-4e1b-9da0-ff2a27c77540)",
+          "category": "DINING",
+          "description": "Modern French, unlimited fries",
+          "address": {
+            "street": "1 Little W 12th St",
+            "city": "New York",
+            "state": "NY",
+            "neighborhood": "Meatpacking District"
+          },
+          "phone": "2127679278",
+          "ranking": {
+            "why": [
+              "0.1 mi away",
+              "similar to places this member books",
+              "inside the searched area"
+            ],
+            "primary": "DISTANCE"
+          }
+        },
+        {
+          "name": "Serafina Meatpacking",
+          "merchant_catalog_id": "811d8d36-f2db-4876-bf7a-d6a6160aec0f",
+          "markdown_link": "[Serafina Meatpacking](https://www.bilt.com/rewards/merchant/811d8d36-f2db-4876-bf7a-d6a6160aec0f)",
+          "category": "DINING",
+          "description": "Meatpacking Italian Pizza Pasta",
+          "address": {
+            "street": "7 9th Ave",
+            "city": "New York",
+            "state": "NY",
+            "neighborhood": "Meatpacking District"
+          },
+          "phone": "6469644494",
+          "ranking": {
+            "why": [
+              "0.1 mi away",
+              "similar to places this member books",
+              "inside the searched area"
+            ],
+            "primary": "DISTANCE"
+          }
+        },
+        {
+          "name": "Patula Wine Bar by KREWE",
+          "merchant_catalog_id": "ed2345e5-0e1a-408b-b1f4-eec016ad563c",
+          "markdown_link": "[Patula Wine Bar by KREWE](https://www.bilt.com/rewards/merchant/ed2345e5-0e1a-408b-b1f4-eec016ad563c)",
+          "category": "DINING",
+          "description": "Natural wine and small plates",
+          "address": {
+            "street": "67 Gansevoort St",
+            "city": "New York",
+            "state": "NY",
+            "neighborhood": "Meatpacking District"
+          },
+          "phone": "+19295525744",
+          "ranking": {
+            "why": [
+              "0.1 mi away",
+              "inside the searched area"
+            ],
+            "primary": "DISTANCE"
+          }
+        },
+        {
+          "name": "Genesis House Restaurant",
+          "merchant_catalog_id": "75087422-aa0b-4ff4-adf6-80cacae28471",
+          "markdown_link": "[Genesis House Restaurant](https://www.bilt.com/rewards/merchant/75087422-aa0b-4ff4-adf6-80cacae28471)",
+          "category": "DINING",
+          "description": "Modern Royal Korean Cuisine",
+          "address": {
+            "street": "40a 10th Ave",
+            "city": "New York",
+            "state": "NY",
+            "neighborhood": "Meatpacking District"
+          },
+          "phone": "+13329006964",
+          "ranking": {
+            "why": [
+              "0.1 mi away — 2nd closest on this page",
+              "inside the searched area"
+            ],
+            "primary": "DISTANCE"
+          }
+        },
+        {
+          "name": "STK Meatpacking",
+          "merchant_catalog_id": "2c26a38b-318b-4be7-911b-70c5d3decf51",
+          "markdown_link": "[STK Meatpacking](https://www.bilt.com/rewards/merchant/2c26a38b-318b-4be7-911b-70c5d3decf51)",
+          "category": "DINING",
+          "description": "Vibrant steakhouse with rooftop views",
+          "address": {
+            "street": "22 Little West 12th Street",
+            "city": "New York",
+            "state": "NY",
+            "neighborhood": "The Meatpacking District"
+          },
+          "ranking": {
+            "why": [
+              "0.1 mi away — 3rd closest on this page",
+              "inside the searched area"
+            ],
+            "primary": "DISTANCE"
+          }
+        },
+        {
+          "name": "Coffee + Cocktails",
+          "merchant_catalog_id": "11d834b9-af3c-436c-9688-0a6adee61048",
+          "markdown_link": "[Coffee + Cocktails](https://www.bilt.com/rewards/merchant/11d834b9-af3c-436c-9688-0a6adee61048)",
+          "category": "DINING",
+          "description": "European cafe, stylish cocktails",
+          "address": {
+            "street": "18 Ninth Ave",
+            "city": "New York",
+            "state": "NY",
+            "neighborhood": "Greenwich Village"
+          },
+          "phone": "8774267386",
+          "ranking": {
+            "why": [
+              "0.1 mi away",
+              "inside the searched area"
+            ],
+            "primary": "DISTANCE"
+          }
+        }
+      ],
+      "returned_count": 8,
+      "ranked_by": "places inside the searched area first; closest first; this member's likely picks first secondary",
+      "more_available": true,
+      "search_location": {
+        "type": "PLACE",
+        "value": "Meat Packing District, NY"
+      }
+    },
+    "message": "Present these merchants.",
+    "model_guidance": [
+      "Top level:\n- merchants: list - the merchants to present, already ranked. Present them in the order given.\n- returned_count: int - how many merchants are in the list.\n- more_available: bool - present only when the search had more matches than were returned. When present, never describe the list as complete.\n- applied_filters: list of strings - the constraints that ACTUALLY narrowed this search, present only when any did. See the rule below.\n- search_location: object - the area these results ACTUALLY came from, present only when there was one. It is not always the location asked for; when it differs, say where the results are from rather than presenting them as the requested area. type is \"PLACE\" (value is the place name) or \"USER\" (the member's own location, value absent).\n- ranked_by: str - how this list was ordered, present only when the search stated it. The only account of the order; with the why facts below it is also the answer to \"how is this personalized to me?\". Absent: don't characterize the order.\n\nEach entry in merchants:\n- name: str\n- merchant_catalog_id: str - the merchant's id. This is the id other tools take: pass it as merchant_catalog_id to get_classes_at_location, and pass these ids to verify_merchant_offers.\n- markdown_link: str - a pre-formatted markdown link to the merchant's Bilt page. When present, ALWAYS use it to render the merchant's name; do not reformat it or swap in another URL. When absent, render the name as plain text and do NOT substitute a link.\n- category, description, phone: merchant facts, each present only when known.\n- address: object with street/city/state/neighborhood, or a single combined line, each present only when known.\n- distance_miles: float - distance supplied by Omnisearch, present only when available. Do not infer missing distances.\n- offers: list - present only when the member has eligible offers here. A merchant with no offers key has none.\n- ranking: object - why this merchant sits where it does, present only sometimes.\n  - why: list of strings - member-facing facts about this member and this list. Cite them freely, but only on the merchant carrying them; a merchant with no ranking gets no ranking commentary. Never add a reason of your own or imply scores.\n  - primary: str - the signal that weighed most (AFFINITY, DISTANCE, TEXT_MATCH, POPULARITY). An angle to write from, never a word to quote.\n  - featured: true - promoted placement, not merit: never recast it as better, closer, or more popular.\n  The order is the ranking: present merchants as given, and position claims stay true.\n\nEach entry in offers:\n- text: str - the offer's own member-facing copy. Relay it; never restate it as earn math of your own.\n- earned_with: str - present only sometimes. The condition the offer is earned under (which card, which channel). It is the only statement of that condition — quote it, and never assert a card or channel it does not name.\n- benefit_description: str - present only sometimes. The offer's benefit-panel description — where the campaign states eligibility windows, times, or usage conditions when no other field expresses them. It is the only statement of that restriction: relay it when present, and never claim an offer has no restrictions this copy states.\n- benefit_disclaimer: str - present only sometimes. The offer's fine print — caps, eligibility, exclusions. Relay it when present.\n- value: str - this offer's value, already formatted and already the total for it.\n- total_value: str - replaces value when components is present: the COMBINED value of every component. Never add anything to it.\n- components: list - the parts total_value is made of, each with its own text/earned_with/value. The member earns the full total only if every component's condition is met, so present the components rather than the total alone. An offer with no components is a single part: its value is the merchant's whole earn under the condition earned_with names — state it that way, never as a base plus a bonus.\n- value_type: str - what the offer does. EARN_POINTS / EARN_DOLLAR_CREDIT mean the member earns something. BENEFIT_ACCESS means access only, with NO points or dollar reward — never describe it as earning. EXCLUSIVE_EXPERIENCE means access to a member-only experience.\n\nHOW TO READ applied_filters (important):\napplied_filters is the list of constraints that genuinely shaped these results. A constraint you passed as an argument is NOT guaranteed to have applied — the query is interpreted as natural language, so parts of it are sometimes read loosely or not at all.\n- Only describe the results using constraints that appear in applied_filters. When applied_filters is absent, these are simply the closest relevant matches; describe them that way and do not restate the member's constraints as if they had been enforced.\n- An entry marked as read from the member's own wording was the search's reading of the query, not a constraint passed as an argument. Describe it as what the search understood, and correct course if it misread the ask.\n- There is NO filter for earn rate or offer value. If the member asked for \"5X places\" or \"the best multiplier\", the search did not rank or filter by that. Say so plainly, then use the offers on each merchant to answer.\n\nPRESENTING OFFERS:\nPrioritize merchants whose \"offers\" list is present when making recommendations. You may also recommend merchants without offers — note they are outside the Bilt network (e.g., \"Outside of the Bilt network, [X] is also a great option nearby.\"). If the user is a cardholder, mention they can still earn their Bilt Card's rewards by paying with their Bilt Card there. Do NOT mention Bilt Card rewards to non-cardholders.\n\nNO RESULTS:\nAn empty merchants list means the search genuinely matched nothing — not that something failed. Say so plainly and suggest a different area or search term. Do not invent merchants, and do not present merchants from an earlier turn as if they were these results.\n\nNEVER fabricate a merchant URL, phone number, or link. Use only the fields above, exactly as given.\nAdditional returned keys: is_member_card_rate."
+    ]
+  },
+  "availability": {
+    "f9a07c00-8b95-4e6a-ac52-a7362cdafa25": {
+      "success": true,
+      "data": {
+        "available_reservations": [
+          {
+            "time": "9:30 PM",
+            "raw_time": "21:30:00",
+            "raw_date": "2026-12-15",
+            "platform": "resy",
+            "booking_url": "https://dinewithbilt.com/8hvjEXOi3h7L"
+          },
+          {
+            "time": "9:30 PM",
+            "raw_time": "21:30:00",
+            "raw_date": "2026-12-15",
+            "platform": "sevenrooms"
+          },
+          {
+            "time": "9:45 PM",
+            "raw_time": "21:45:00",
+            "raw_date": "2026-12-15",
+            "platform": "resy",
+            "booking_url": "https://dinewithbilt.com/GU4T20rgsW2j"
+          },
+          {
+            "time": "9:45 PM",
+            "raw_time": "21:45:00",
+            "raw_date": "2026-12-15",
+            "platform": "sevenrooms"
+          },
+          {
+            "time": "10:00 PM",
+            "raw_time": "22:00:00",
+            "raw_date": "2026-12-15",
+            "platform": "resy",
+            "booking_url": "https://dinewithbilt.com/LTEMA8h5blW1"
+          },
+          {
+            "time": "10:00 PM",
+            "raw_time": "22:00:00",
+            "raw_date": "2026-12-15",
+            "platform": "sevenrooms"
+          }
+        ],
+        "platform_info": {
+          "resy": {
+            "booking_method": "redirect",
+            "supports_merchant_marketing": false,
+            "supports_platform_marketing": false,
+            "supports_notifications": false
+          },
+          "sevenrooms": {
+            "booking_method": "api",
+            "supports_merchant_marketing": false,
+            "supports_platform_marketing": false,
+            "supports_notifications": false
+          }
+        },
+        "reservation_platform": "SevenRooms",
+        "booking_url": "https://dinewithbilt.com/8hvjEXOi3h7L",
+        "has_availability": true
+      },
+      "message": "Reservation availability retrieved successfully",
+      "model_guidance": [
+        "Success response with availability data containing:\n    - available_reservations: list of slots, each {time, raw_time, raw_date, platform, type_id?, reservation_attributes?, requires_credit_card?, booking_url?, booking_markdown_link?}\n    - has_availability: bool\n    - reservation_platform: str\n    - redirect_reason: str (present only for external-booking platforms)\n    - booking_url: str\n    - booking_markdown_link: str (preformatted \"[Open link](...)\" link for external booking — render verbatim; may also appear per-slot)\n    - platform_info: per-platform capability map (carries booking_method)\n    - slots_to_render_md: markdown of external booking links (rich surfaces only; not emitted on sms/imessage — render the times as plain text there)\n    - availability_last_updated: when the availability was last refreshed (present only when reported by the upstream check — cite it as how fresh the times are, e.g. \"as of a few minutes ago\")\n- reservation_platform: The human-readable name of the booking platform (e.g., \"Resy\", \"OpenTable\", \"SevenRooms\").\n- available_reservations: List of bookable reservation times from this live check — state them as open. Each entry includes a \"platform\" field (e.g., \"open_table\", \"sevenrooms\"), a \"time\" for display, a \"raw_time\" in HH:MM:SS format for the reservation_time argument, and a \"raw_date\" in YYYY-MM-DD format for the reservation_date argument to make_reservation.\n- platform_info: Per-platform capability map. A platform whose booking_method is \"api\" can be booked in-app via make_reservation; any other value means the booking must be completed on the provider's own site.\n- redirect_reason: Present ONLY when the restaurant requires external booking (e.g., credit card hold on OpenTable, or a redirect-only platform). When this field is present, convey the reason to the user and direct them to book externally.\n- booking_url: A platform-level booking URL from the merchant network. Use it to direct the user to book externally whenever in-app booking is unavailable. Also available as a fallback if a direct booking attempt via make_reservation fails.\n- IMPORTANT: A non-empty available_reservations list does NOT by itself mean the venue is bookable in-app.\n- IMPORTANT: Resy venues are redirect-only: never call make_reservation for them.\n- Book through make_reservation ONLY when platform_info reports booking_method \"api\" for that venue. Otherwise the member completes the booking on the provider's own site: when the result carries slots_to_render_md, every time you mention (all of them or a selection) is written as its slots_to_render_md line — the time with its link — never as a bare time; when it carries only booking_url, give the times and that link once. Convey redirect_reason when present.\n- Or error response if the API call fails. Error responses may include:\n- fallback_booking_url: When the availability fetch fails (e.g., all platforms errored), this field contains a booking URL extracted from the error response. Direct the user to this URL so they can book externally despite the availability check failing.",
+        "- Don't name the reservation platform when presenting times or links; just say there's availability and give the times or the link. The OpenTable confirmation disclaimer is the only exception.\n- If the restaurant is booked at the time they wanted, offer to check other times."
+      ]
+    },
+    "21b339d5-f9fa-4684-b07d-0e7532e54876": {
+      "success": true,
+      "data": {
+        "available_reservations": [
+          {
+            "time": "5:00 PM",
+            "raw_time": "17:00:00",
+            "raw_date": "2026-12-15",
+            "platform": "resy",
+            "booking_url": "https://dinewithbilt.com/JVwkjqk22rCD"
+          },
+          {
+            "time": "5:30 PM",
+            "raw_time": "17:30:00",
+            "raw_date": "2026-12-15",
+            "platform": "resy",
+            "booking_url": "https://dinewithbilt.com/9UZW1zxRPRZQ"
+          },
+          {
+            "time": "5:45 PM",
+            "raw_time": "17:45:00",
+            "raw_date": "2026-12-15",
+            "platform": "resy",
+            "booking_url": "https://dinewithbilt.com/fTOOKPjP0EL3"
+          },
+          {
+            "time": "6:30 PM",
+            "raw_time": "18:30:00",
+            "raw_date": "2026-12-15",
+            "platform": "resy",
+            "booking_url": "https://dinewithbilt.com/486vbcUMPTL3"
+          },
+          {
+            "time": "8:00 PM",
+            "raw_time": "20:00:00",
+            "raw_date": "2026-12-15",
+            "platform": "resy",
+            "booking_url": "https://dinewithbilt.com/eoVF1UFmF01a"
+          },
+          {
+            "time": "8:15 PM",
+            "raw_time": "20:15:00",
+            "raw_date": "2026-12-15",
+            "platform": "resy",
+            "booking_url": "https://dinewithbilt.com/Ej2DGSl73YCW"
+          },
+          {
+            "time": "8:30 PM",
+            "raw_time": "20:30:00",
+            "raw_date": "2026-12-15",
+            "platform": "resy",
+            "booking_url": "https://dinewithbilt.com/AqV5ubxGWTHa"
+          },
+          {
+            "time": "8:45 PM",
+            "raw_time": "20:45:00",
+            "raw_date": "2026-12-15",
+            "platform": "resy",
+            "booking_url": "https://dinewithbilt.com/DBTvu2H344rB"
+          },
+          {
+            "time": "9:00 PM",
+            "raw_time": "21:00:00",
+            "raw_date": "2026-12-15",
+            "platform": "resy",
+            "booking_url": "https://dinewithbilt.com/xivmpz5RWZzJ"
+          },
+          {
+            "time": "9:15 PM",
+            "raw_time": "21:15:00",
+            "raw_date": "2026-12-15",
+            "platform": "resy",
+            "booking_url": "https://dinewithbilt.com/HiCfgMu8LzKb"
+          },
+          {
+            "time": "9:30 PM",
+            "raw_time": "21:30:00",
+            "raw_date": "2026-12-15",
+            "platform": "resy",
+            "booking_url": "https://dinewithbilt.com/8ySIWMoG1IO7"
+          },
+          {
+            "time": "9:45 PM",
+            "raw_time": "21:45:00",
+            "raw_date": "2026-12-15",
+            "platform": "resy",
+            "booking_url": "https://dinewithbilt.com/wzScEpRjPzRJ"
+          },
+          {
+            "time": "10:00 PM",
+            "raw_time": "22:00:00",
+            "raw_date": "2026-12-15",
+            "platform": "resy",
+            "booking_url": "https://dinewithbilt.com/Ie55J0zIuzm0"
+          }
+        ],
+        "platform_info": {
+          "resy": {
+            "booking_method": "redirect",
+            "supports_merchant_marketing": false,
+            "supports_platform_marketing": false,
+            "supports_notifications": false
+          }
+        },
+        "reservation_platform": "Resy",
+        "booking_url": "https://dinewithbilt.com/JVwkjqk22rCD",
+        "slots_to_render_md": "5:00 PM [Book main dining room](https://dinewithbilt.com/JVwkjqk22rCD) \n5:30 PM [Book main dining room](https://dinewithbilt.com/9UZW1zxRPRZQ) \n5:45 PM [Book main dining room](https://dinewithbilt.com/fTOOKPjP0EL3) \n6:30 PM [Book main dining room](https://dinewithbilt.com/486vbcUMPTL3) \n8:00 PM [Book main dining room](https://dinewithbilt.com/eoVF1UFmF01a) \n8:15 PM [Book main dining room](https://dinewithbilt.com/Ej2DGSl73YCW) \n8:30 PM [Book main dining room](https://dinewithbilt.com/AqV5ubxGWTHa) \n8:45 PM [Book main dining room](https://dinewithbilt.com/DBTvu2H344rB) \n9:00 PM [Book main dining room](https://dinewithbilt.com/xivmpz5RWZzJ) \n9:15 PM [Book main dining room](https://dinewithbilt.com/HiCfgMu8LzKb) \n9:30 PM [Book main dining room](https://dinewithbilt.com/8ySIWMoG1IO7) \n9:45 PM [Book main dining room](https://dinewithbilt.com/wzScEpRjPzRJ) \n10:00 PM [Book main dining room](https://dinewithbilt.com/Ie55J0zIuzm0) \n",
+        "redirect_reason": "This restaurant takes bookings on Resy; the member completes the booking there. Present the available times per the booking-links guidance.",
+        "has_availability": true
+      },
+      "message": "Reservation availability retrieved successfully",
+      "model_guidance": [
+        "Success response with availability data containing:\n    - available_reservations: list of slots, each {time, raw_time, raw_date, platform, type_id?, reservation_attributes?, requires_credit_card?, booking_url?, booking_markdown_link?}\n    - has_availability: bool\n    - reservation_platform: str\n    - redirect_reason: str (present only for external-booking platforms)\n    - booking_url: str\n    - booking_markdown_link: str (preformatted \"[Open link](...)\" link for external booking — render verbatim; may also appear per-slot)\n    - platform_info: per-platform capability map (carries booking_method)\n    - slots_to_render_md: markdown of external booking links (rich surfaces only; not emitted on sms/imessage — render the times as plain text there)\n    - availability_last_updated: when the availability was last refreshed (present only when reported by the upstream check — cite it as how fresh the times are, e.g. \"as of a few minutes ago\")\n- reservation_platform: The human-readable name of the booking platform (e.g., \"Resy\", \"OpenTable\", \"SevenRooms\").\n- available_reservations: List of bookable reservation times from this live check — state them as open. Each entry includes a \"platform\" field (e.g., \"open_table\", \"sevenrooms\"), a \"time\" for display, a \"raw_time\" in HH:MM:SS format for the reservation_time argument, and a \"raw_date\" in YYYY-MM-DD format for the reservation_date argument to make_reservation.\n- platform_info: Per-platform capability map. A platform whose booking_method is \"api\" can be booked in-app via make_reservation; any other value means the booking must be completed on the provider's own site.\n- redirect_reason: Present ONLY when the restaurant requires external booking (e.g., credit card hold on OpenTable, or a redirect-only platform). When this field is present, convey the reason to the user and direct them to book externally.\n- booking_url: A platform-level booking URL from the merchant network. Use it to direct the user to book externally whenever in-app booking is unavailable. Also available as a fallback if a direct booking attempt via make_reservation fails.\n- IMPORTANT: A non-empty available_reservations list does NOT by itself mean the venue is bookable in-app.\n- IMPORTANT: Resy venues are redirect-only: never call make_reservation for them.\n- Book through make_reservation ONLY when platform_info reports booking_method \"api\" for that venue. Otherwise the member completes the booking on the provider's own site: when the result carries slots_to_render_md, every time you mention (all of them or a selection) is written as its slots_to_render_md line — the time with its link — never as a bare time; when it carries only booking_url, give the times and that link once. Convey redirect_reason when present.\n- Or error response if the API call fails. Error responses may include:\n- fallback_booking_url: When the availability fetch fails (e.g., all platforms errored), this field contains a booking URL extracted from the error response. Direct the user to this URL so they can book externally despite the availability check failing.",
+        "- Don't name the reservation platform when presenting times or links; just say there's availability and give the times or the link. The OpenTable confirmation disclaimer is the only exception.\n- If the restaurant is booked at the time they wanted, offer to check other times."
+      ]
+    },
+    "9905a855-9447-4e1b-9da0-ff2a27c77540": {
+      "success": true,
+      "data": {
+        "available_reservations": [],
+        "platform_info": {},
+        "has_availability": false
+      },
+      "message": "Reservation availability retrieved successfully",
+      "model_guidance": [
+        "Success response with availability data containing:\n    - available_reservations: list of slots, each {time, raw_time, raw_date, platform, type_id?, reservation_attributes?, requires_credit_card?, booking_url?, booking_markdown_link?}\n    - has_availability: bool\n    - reservation_platform: str\n    - redirect_reason: str (present only for external-booking platforms)\n    - booking_url: str\n    - booking_markdown_link: str (preformatted \"[Open link](...)\" link for external booking — render verbatim; may also appear per-slot)\n    - platform_info: per-platform capability map (carries booking_method)\n    - slots_to_render_md: markdown of external booking links (rich surfaces only; not emitted on sms/imessage — render the times as plain text there)\n    - availability_last_updated: when the availability was last refreshed (present only when reported by the upstream check — cite it as how fresh the times are, e.g. \"as of a few minutes ago\")\n- reservation_platform: The human-readable name of the booking platform (e.g., \"Resy\", \"OpenTable\", \"SevenRooms\").\n- available_reservations: List of bookable reservation times from this live check — state them as open. Each entry includes a \"platform\" field (e.g., \"open_table\", \"sevenrooms\"), a \"time\" for display, a \"raw_time\" in HH:MM:SS format for the reservation_time argument, and a \"raw_date\" in YYYY-MM-DD format for the reservation_date argument to make_reservation.\n- platform_info: Per-platform capability map. A platform whose booking_method is \"api\" can be booked in-app via make_reservation; any other value means the booking must be completed on the provider's own site.\n- redirect_reason: Present ONLY when the restaurant requires external booking (e.g., credit card hold on OpenTable, or a redirect-only platform). When this field is present, convey the reason to the user and direct them to book externally.\n- booking_url: A platform-level booking URL from the merchant network. Use it to direct the user to book externally whenever in-app booking is unavailable. Also available as a fallback if a direct booking attempt via make_reservation fails.\n- IMPORTANT: A non-empty available_reservations list does NOT by itself mean the venue is bookable in-app.\n- IMPORTANT: Resy venues are redirect-only: never call make_reservation for them.\n- Book through make_reservation ONLY when platform_info reports booking_method \"api\" for that venue. Otherwise the member completes the booking on the provider's own site: when the result carries slots_to_render_md, every time you mention (all of them or a selection) is written as its slots_to_render_md line — the time with its link — never as a bare time; when it carries only booking_url, give the times and that link once. Convey redirect_reason when present.\n- Or error response if the API call fails. Error responses may include:\n- fallback_booking_url: When the availability fetch fails (e.g., all platforms errored), this field contains a booking URL extracted from the error response. Direct the user to this URL so they can book externally despite the availability check failing.",
+        "- Don't name the reservation platform when presenting times or links; just say there's availability and give the times or the link. The OpenTable confirmation disclaimer is the only exception.\n- If the restaurant is booked at the time they wanted, offer to check other times."
+      ]
+    }
+  }
+}

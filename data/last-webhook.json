@@ -1,0 +1,38 @@
+{
+  "accountEmail": "bilt-group-deals",
+  "content": "2 sounds good",
+  "is_outbound": false,
+  "status": "RECEIVED",
+  "error_code": null,
+  "error_message": null,
+  "error_key": null,
+  "error_reason": null,
+  "message_handle": "8F52CEB9-4F9F-523F-AF8A-5A5F63944EE7",
+  "date_sent": "2026-12-12T02:29:42.251Z",
+  "date_updated": "2026-12-12T02:29:42.303Z",
+  "from_number": "+18483345804",
+  "number": "+18483345804",
+  "to_number": "+16177108960",
+  "was_downgraded": null,
+  "plan": "free_api",
+  "media_url": "",
+  "message_type": "group",
+  "group_id": "sb_group_01599a21-f112-4ca5-bbc5-09e574f863d1",
+  "participants": [
+    "+17207224393",
+    "+18483345804",
+    "+16177108960"
+  ],
+  "send_style": "",
+  "opted_out": false,
+  "error_detail": null,
+  "sendblue_number": "+16177108960",
+  "service": "iMessage",
+  "group_display_name": "+17207224393, +18483345804, +16177108960",
+  "source": null,
+  "multipart": {
+    "id": "8F52CEB9-4F9F-523F-AF8A-5A5F63944EE7",
+    "index": 0,
+    "count": 1
+  }
+}

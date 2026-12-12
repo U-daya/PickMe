@@ -1,0 +1,52 @@
+// Sendblue iMessage: send to a group or a person, and parse inbound webhooks.
+import "dotenv/config";
+
+const BASE = process.env.SENDBLUE_BASE_URL ?? "https://api.sendblue.co";
+const headers = {
+  "Content-Type": "application/json",
+  "sb-api-key-id": process.env.SENDBLUE_API_KEY_ID ?? "",
+  "sb-api-secret-key": process.env.SENDBLUE_API_SECRET ?? "",
+};
+const FROM = process.env.SENDBLUE_FROM_NUMBER ?? "";
+
+export type Inbound = {
+  text: string;
+  from: string;
+  groupId?: string;
+  participants: string[];
+  handle?: string;
+  raw: any;
+};
+
+export function parseInbound(body: any): Inbound | null {
+  if (!body || body.is_outbound) return null; // ignore our own messages
+  if (!body.content) return null;
+  return {
+    text: String(body.content),
+    from: body.from_number ?? body.number,
+    groupId: body.group_id || undefined,
+    participants: body.participants ?? [],
+    handle: body.message_handle,
+    raw: body,
+  };
+}
+
+async function post(path: string, body: any) {
+  const res = await fetch(`${BASE}${path}`, { method: "POST", headers, body: JSON.stringify(body) });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(`Sendblue ${path} failed (${res.status}): ${JSON.stringify(json)}`);
+  return json;
+}
+
+export function sendToGroup(groupId: string, content: string) {
+  return post("/api/send-group-message", { group_id: groupId, content, from_number: FROM });
+}
+
+export function sendToPerson(number: string, content: string) {
+  return post("/api/send-message", { number, content, from_number: FROM });
+}
+
+// Reply in the same place the message came from.
+export function reply(msg: Inbound, content: string) {
+  return msg.groupId ? sendToGroup(msg.groupId, content) : sendToPerson(msg.from, content);
+}
