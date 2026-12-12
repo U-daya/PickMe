@@ -1,5 +1,6 @@
 // Public page at "/": what PickMe is, how it makes money, with live numbers. Same look as the dashboard.
 import { PRICING } from "./results.js";
+import { howCss, howHtml, howModule } from "./howit.js";
 
 export const landingHtml = /* html */ `<!doctype html>
 <html lang="en">
@@ -9,63 +10,75 @@ export const landingHtml = /* html */ `<!doctype html>
 <title>PickMe: restaurants compete for your group chat</title>
 <meta name="description" content="Ask your group chat for plans. Meatpacking restaurants send competing deals from real Bilt availability and outbid each other. Vote with a number and it's booked.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700;12..96,800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=Unbounded:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
-  :root { --ink: #22172F; --ink-2: #5B5068; --mist: #F5F3FA; --card: #FFFFFF; --line: #E4DFEE; --blue: #0A84FF; --gold: #F4B400; --sage: #2E8B6A; --grey-bubble: #E9E6F0; }
+  :root { --ink: #22172F; --ink-2: #5B5B66; --mist: #F2F2F7; --card: #FFFFFF; --line: #E5E5EA; --blue: #0A84FF; --gold: #F4B400; --sage: #2E8B6A; --grey-bubble: #E9E9EB;  --display: "Unbounded", "Sora", system-ui, sans-serif; }
+  ::selection { background: var(--gold); color: var(--ink); }
+  html { scrollbar-color: #C7C7CC var(--mist); }
+  :focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; border-radius: 6px; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--mist); color: var(--ink); font-family: "Bricolage Grotesque", system-ui, sans-serif; line-height: 1.5; }
+  body { margin: 0; background: var(--mist); color: var(--ink); font-family: "Sora", system-ui, sans-serif; line-height: 1.5; }
+  h1, h2, .brand, .display { font-family: var(--display); }
   a { color: var(--blue); }
   .wrap { max-width: 1100px; margin: 0 auto; padding: 0 28px; }
   nav { display: flex; justify-content: space-between; align-items: center; padding: 26px 0; gap: 16px; }
-  nav .r { display: flex; gap: 18px; font-weight: 500; }
+  nav { flex-wrap: wrap; }
+  nav .r { display: flex; flex-wrap: wrap; gap: 6px 18px; font-weight: 500; white-space: nowrap; }
   nav .r a { color: var(--ink); text-decoration: none; }
-  .brand { font-weight: 800; font-size: 20px; letter-spacing: -0.02em; }
-  .hero { display: grid; grid-template-columns: 1.1fr 1fr; gap: 48px; align-items: center; padding: 24px 0 70px; }
-  @media (max-width: 880px) { .hero { grid-template-columns: 1fr; } }
-  h1 { font-size: clamp(42px, 6.5vw, 78px); line-height: .98; letter-spacing: -0.045em; font-weight: 800; margin: 0 0 18px; }
+  .brand { font-weight: 800; font-size: 19px; letter-spacing: -0.01em; }
+  .hero { padding: 28px 0 76px; }
+  .hero-body { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: 56px; align-items: start; }
+  @media (max-width: 880px) { .hero-body { grid-template-columns: 1fr; gap: 36px; } }
+  h1 { font-size: clamp(34px, 5.2vw, 68px); line-height: 1.02; letter-spacing: -0.03em; font-weight: 800; margin: 0 0 36px; max-width: 16ch; text-wrap: balance; }
   .lede { font-size: 20px; color: var(--ink-2); max-width: 36ch; margin: 0 0 26px; }
-  .cta { display: inline-block; background: var(--ink); color: white; text-decoration: none; font-weight: 700; padding: 13px 20px; border-radius: 14px; margin: 0 10px 10px 0; }
+  .cta { display: inline-block; background: var(--ink); color: white; text-decoration: none; font-weight: 700; padding: 13px 20px; border-radius: 12px; margin: 0 10px 10px 0; }
+  .cta:hover { background: #3A2D4A; } .cta.quiet:hover { background: var(--card); }
   .cta.quiet { background: transparent; color: var(--ink); border: 1px solid var(--line); }
-  .phone { background: var(--card); border: 1px solid var(--line); border-radius: 34px; padding: 22px 18px; display: flex; flex-direction: column; gap: 8px; max-width: 400px; justify-self: center; width: 100%; }
+  .phone { background: var(--card); border: 1px solid var(--line); border-radius: 34px; padding: 26px 22px 30px; display: flex; flex-direction: column; gap: 9px; width: 100%; min-height: 520px; }
   .phone .who { text-align: center; font-size: 13px; color: var(--ink-2); margin-bottom: 6px; }
-  .b { max-width: 84%; padding: 9px 13px; border-radius: 18px; font-size: 15px; line-height: 1.35; opacity: 0; }
-  .b.me { align-self: flex-end; background: var(--blue); color: white; border-bottom-right-radius: 5px; }
+  .b { max-width: 82%; padding: 10px 14px; border-radius: 18px; font-size: 16px; line-height: 1.38; opacity: 0; }
+  .b.me { align-self: flex-end; background: #0A6CDB; color: white; border-bottom-right-radius: 5px; }
   .b.them { align-self: flex-start; background: var(--grey-bubble); border-bottom-left-radius: 5px; }
   .b.win { align-self: center; background: var(--gold); font-weight: 700; text-align: center; }
   .b small { display: block; opacity: .75; font-size: 12px; }
   @media (prefers-reduced-motion: no-preference) { .b { animation: pop .4s ease-out forwards; } }
   @media (prefers-reduced-motion: reduce) { .b { opacity: 1; } }
   @keyframes pop { from { opacity: 0; transform: translateY(6px) scale(.97) } to { opacity: 1; transform: none } }
-  section { padding: 60px 0; border-top: 1px solid var(--line); }
-  h2 { font-size: clamp(28px, 3.5vw, 38px); letter-spacing: -0.03em; margin: 0 0 10px; line-height: 1.1; }
+  section:not(.how3d) { padding: 60px 0; border-top: 1px solid var(--line); }
+  h2 { font-size: clamp(24px, 2.8vw, 32px); letter-spacing: -0.02em; margin: 0 0 12px; line-height: 1.15; font-weight: 700; }
   .intro { color: var(--ink-2); max-width: 60ch; margin: 0 0 28px; font-size: 18px; }
   .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 26px; list-style: none; padding: 0; margin: 0; counter-reset: s; }
   @media (max-width: 880px) { .steps { grid-template-columns: 1fr 1fr; } }
   @media (max-width: 560px) { .steps { grid-template-columns: 1fr; } }
-  .steps li { counter-increment: s; }
-  .steps li::before { content: counter(s); display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--ink); color: white; font-weight: 700; margin-bottom: 10px; }
+  .steps li { counter-increment: s; border-top: 2px solid var(--ink); padding-top: 14px; }
+  .steps h3::before { content: counter(s) ". "; color: var(--blue); }
   .steps h3, .grid h3 { margin: 0 0 6px; font-size: 20px; letter-spacing: -0.02em; }
   .steps p, .grid p { margin: 0; color: var(--ink-2); }
-  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 48px; }
   @media (max-width: 880px) { .grid { grid-template-columns: 1fr; } }
-  .grid > div { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 22px; }
+  .grid > div { border-top: 1px solid var(--line); padding: 20px 0 22px; }
+  .grid > div p { max-width: 48ch; }
+  .grid > div:nth-child(2) { order: -1; grid-column: 1 / -1; border-top: 2px solid var(--ink); padding: 26px 0 30px; }
+  .grid > div:nth-child(2) h3 { font-family: var(--display); font-size: clamp(22px, 2.6vw, 28px); letter-spacing: -0.02em; margin-bottom: 10px; }
+  .grid > div:nth-child(2) p { font-size: 19px; max-width: 58ch; }
   .grid code { background: var(--mist); border-radius: 8px; padding: 1px 6px; font-family: inherit; font-weight: 500; }
-  .plans { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 820px; }
-  @media (max-width: 700px) { .plans { grid-template-columns: 1fr; } }
-  .plan { background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 26px; }
-  .plan.pro { background: var(--ink); color: white; border-color: var(--ink); }
-  .plan .price { font-size: 44px; font-weight: 800; letter-spacing: -0.03em; margin: 6px 0 0; }
-  .plan .per { font-size: 18px; margin: 0 0 14px; }
-  .plan ul { margin: 0; padding-left: 20px; }
-  .plan li { margin: 4px 0; }
-  .plan.pro .muted { color: #CFC8DB; }
+  .plans { width: 100%; max-width: 820px; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; font-size: 16px; }
+  .plans th, .plans td { text-align: left; padding: 13px 18px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .plans tr:last-child td { border-bottom: 0; }
+  .plans thead th { font-size: 15px; font-weight: 700; background: var(--mist); }
+  .plans th[scope=row] { font-weight: 500; color: var(--ink); width: 50%; }
+  .plans td { width: 25%; }
+  .plans .price td { font-family: var(--display); font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+  .plans .price td span { font-size: 15px; font-weight: 500; color: var(--ink-2); letter-spacing: 0; }
+  .plans .no { color: var(--ink-2); }
   .muted { color: var(--ink-2); }
   .faq { display: grid; grid-template-columns: 1fr 1fr; gap: 26px 40px; }
   @media (max-width: 880px) { .faq { grid-template-columns: 1fr; } }
   .faq h3 { margin: 0 0 6px; font-size: 19px; }
   .faq p { margin: 0; color: var(--ink-2); }
-  .live { font-size: 22px; letter-spacing: -0.02em; margin: 18px 0 0; }
-  .live strong { font-size: 40px; font-weight: 800; letter-spacing: -0.03em; }
+  .live { font-size: 17px; color: var(--ink-2); margin: 22px 0 0; }
+  .live strong { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+${howCss}
   footer { padding: 30px 0 50px; color: var(--ink-2); font-size: 15px; border-top: 1px solid var(--line); }
 </style>
 </head>
@@ -74,8 +87,9 @@ export const landingHtml = /* html */ `<!doctype html>
   <nav><span class="brand">PickMe</span><span class="r"><a href="#how">How it works</a><a href="#pricing">For restaurants</a><a href="/dashboard">Dashboard</a></span></nav>
 
   <div class="hero">
+    <h1>Restaurants compete for your group chat.</h1>
+    <div class="hero-body">
     <div>
-      <h1>Restaurants compete for your group chat.</h1>
       <p class="lede">Text "dinner tuesday, 6 of us" in your iMessage group. Meatpacking restaurants check their real open tables on Bilt, then outbid each other with discounts and Bilt points. Vote with a number. It's booked.</p>
       <a class="cta" href="/dashboard">See the restaurant side</a><a class="cta quiet" href="/live">Watch a live auction</a>
       <p class="live" id="live"></p>
@@ -91,18 +105,12 @@ export const landingHtml = /* html */ `<!doctype html>
       <div class="b me" style="animation-delay:4.9s">1!!</div>
       <div class="b win" style="animation-delay:5.6s">Booked: Serafina, Tue 7:30 PM, 6 people. 25% off.</div>
     </div>
+    </div>
   </div>
 
-  <section id="how">
-    <h2>How it works</h2>
-    <p class="intro">PickMe is just another contact in the group chat you already have. No app to download.</p>
-    <ol class="steps">
-      <li><h3>Ask the group</h3><p>"dinner tuesday, 6 of us", "drinks friday for 4", or "spin saturday, 3 of us".</p></li>
-      <li><h3>Restaurants offer</h3><p>Each restaurant's agent checks its real open tables on Bilt and sends its owner's deal, matched to what your group likes.</p></li>
-      <li><h3>Agents outbid each other</h3><p>They see rival offers and raise their discount or Bilt points, round by round, never past the limits each owner set.</p></li>
-      <li><h3>Vote and go</h3><p>Everyone replies with a number. Majority wins, PickMe books it through Bilt, and reminds you on the day.</p></li>
-    </ol>
-  </section>
+  </div>
+${howHtml}
+  <div class="wrap">
 
   <section>
     <h2>What's inside</h2>
@@ -120,12 +128,20 @@ export const landingHtml = /* html */ `<!doctype html>
   <section id="pricing">
     <h2>For restaurants: pay only when it works</h2>
     <p class="intro">Diners never pay. Restaurants fill tables on their slow nights and only pay when their agent wins a group. Every fee is a seat that would have been empty.</p>
-    <div class="plans">
-      <div class="plan"><p class="muted">${PRICING.starter.name}</p><p class="price">Free</p><p class="per">$${PRICING.starter.perDiner} per diner when you win</p>
-        <ul><li>Your agent bids with discounts</li><li>Real Bilt availability, no double booking</li><li>Nightly group limits</li></ul></div>
-      <div class="plan pro"><p class="muted">${PRICING.pro.name}, on Whop</p><p class="price">$${PRICING.pro.monthly}<span style="font-size:18px">/month</span></p><p class="per">$${PRICING.pro.perDiner} per diner when you win</p>
-        <ul><li>Bid with Bilt points as well as discounts</li><li>Slow-night mode</li><li>Agent learns your menu from your website</li><li>Results: seats filled, revenue, ratings</li></ul></div>
-    </div>
+    <table class="plans">
+      <thead><tr><th scope="col"><span class="muted">Plan</span></th><th scope="col">${PRICING.starter.name}</th><th scope="col">${PRICING.pro.name}, on Whop</th></tr></thead>
+      <tbody>
+        <tr class="price"><th scope="row">Price</th><td>Free</td><td>$${PRICING.pro.monthly}<span>/month</span></td></tr>
+        <tr><th scope="row">Per diner when you win</th><td>$${PRICING.starter.perDiner}</td><td>$${PRICING.pro.perDiner}</td></tr>
+        <tr><th scope="row">Your agent bids with discounts</th><td>Yes</td><td>Yes</td></tr>
+        <tr><th scope="row">Real Bilt availability, no double booking</th><td>Yes</td><td>Yes</td></tr>
+        <tr><th scope="row">Nightly group limits</th><td>Yes</td><td>Yes</td></tr>
+        <tr><th scope="row">Bid with Bilt points as well as discounts</th><td class="no">No</td><td>Yes</td></tr>
+        <tr><th scope="row">Slow-night mode</th><td class="no">No</td><td>Yes</td></tr>
+        <tr><th scope="row">Agent learns your menu from your website</th><td class="no">No</td><td>Yes</td></tr>
+        <tr><th scope="row">Results: seats filled, revenue, ratings</th><td class="no">No</td><td>Yes</td></tr>
+      </tbody>
+    </table>
     <p class="muted" style="margin-top:18px">A group of 6 on a Tuesday is about $450 at a Meatpacking restaurant. On Pro, PickMe's fee for that table is $6.</p>
   </section>
 
@@ -141,10 +157,14 @@ export const landingHtml = /* html */ `<!doctype html>
 
   <footer>Built by Udaya Raja at EEG/Hack @ Bilt, December 2026.</footer>
 </div>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">${howModule}</script>
 <script>
 fetch("/public/stats").then(r => r.json()).then(s => {
   if (!s || (!s.offers && !s.wins)) return;
-  document.getElementById("live").innerHTML = "<strong>" + s.offers + "</strong> offers sent and <strong>" + s.wins + "</strong> groups booked so far.";
+  document.getElementById("live").innerHTML = "<strong>" + s.offers + "</strong> " + (s.offers === 1 ? "offer" : "offers") + " sent and <strong>" + s.wins + "</strong> " + (s.wins === 1 ? "group" : "groups") + " booked so far.";
 }).catch(() => {});
 </script>
 </body>

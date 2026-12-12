@@ -26,6 +26,12 @@ Paste this whole file into a new chat so Claude has the full context.
 - **Landing page**: features, business model (Starter free + $2 per diner; Pro $29.99/month on Whop + $1 per diner), FAQ.
 - Final board message now includes a stat like "3 restaurants, 3 raises, 5 seconds".
 
+## Design pass (Saturday 1 to 2pm)
+- Fonts are now Unbounded (headlines) and Sora (everything else), on the site and in the image cards. Run `npm install` (package.json swapped the Bricolage font package for @fontsource/sora and @fontsource/unbounded).
+- Home page "How it works" is a scroll-driven 3D section (`src/howit.ts`): a lacquered triangular pyramid in three.js, one face per step, background color and a giant word change per step, bubble rides a thin circle. GSAP and three.js load from jsDelivr. Reduced motion, no WebGL or a blocked CDN fall back to a plain list.
+- Design check: `.agents/skills/impeccable` (detector hooked up in `.impeccable/` and `.codex/hooks.json`).
+- Not tested on a real phone yet. Scroll through it on your phone after deploying.
+
 ## The project
 - **PickMe**: "Restaurants compete for your group chat." Solo project by Udaya Raja at EEG/Hack @ Bilt (NYC, Dec 11 to 13, 2026). Submission due Sunday Dec 13, 8:00am ET (aim for 7:30am).
 - A friend group texts "dinner tuesday, 6 of us?" in an iMessage group. Meatpacking restaurants' agents check real open tables through the Bilt Member MCP, send offers, then **bid against each other automatically** (within each owner's maximum discount). The group votes with a number (true majority wins) and PickMe books through Bilt.

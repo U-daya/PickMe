@@ -7,26 +7,30 @@ export const liveHtml = /* html */ `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PickMe live auction</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700;12..96,800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=Unbounded:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
-  :root { --ink: #22172F; --ink-2: #CFC8DB; --row: #33284A; --blue: #0A84FF; --gold: #F4B400; --sage: #4CC38A; }
+  :root { --ink: #22172F; --ink-2: #CFC8DB; --row: #33284A; --blue: #0A84FF; --gold: #F4B400; --sage: #4CC38A;  --display: "Unbounded", "Sora", system-ui, sans-serif; }
   * { box-sizing: border-box; }
-  body { margin: 0; min-height: 100vh; background: var(--ink); color: white; font-family: "Bricolage Grotesque", system-ui, sans-serif; }
+  ::selection { background: var(--gold); color: var(--ink); }
+  html { scrollbar-color: #4A3D63 var(--ink); }
+  :focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+  body { margin: 0; min-height: 100vh; background: var(--ink); color: white; font-family: "Sora", system-ui, sans-serif; }
+  h1, h2, .brand, .display { font-family: var(--display); }
   .wrap { max-width: 1100px; margin: 0 auto; padding: 40px 36px; }
   .top { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
-  .brand { font-weight: 800; font-size: 22px; }
+  .brand { font-weight: 800; font-size: 19px; }
   .status { border-radius: 999px; padding: 8px 16px; font-weight: 700; background: var(--row); }
   .status.bidding { background: var(--blue); }
   .status.voting { background: var(--gold); color: var(--ink); }
   .status.booked { background: var(--sage); color: var(--ink); }
-  h1 { font-size: clamp(30px, 4.5vw, 54px); letter-spacing: -0.035em; line-height: 1.05; margin: 28px 0 6px; font-weight: 800; }
+  h1 { font-size: clamp(26px, 3.6vw, 44px); letter-spacing: -0.02em; line-height: 1.1; margin: 28px 0 6px; font-weight: 800; }
   .sub { color: var(--ink-2); margin: 0 0 28px; font-size: 18px; }
   .rows { display: grid; gap: 16px; }
-  .row { background: var(--row); border-radius: 26px; padding: 20px 24px; position: relative; overflow: hidden; transition: background .3s; }
+  .row { background: var(--row); border-radius: 16px; padding: 20px 24px; position: relative; overflow: hidden; transition: background .3s; }
   .row.lead { background: #43355F; }
   .row.win { background: var(--gold); color: var(--ink); }
   .head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; position: relative; }
-  .name { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+  .name { font-size: 24px; font-weight: 700; letter-spacing: -0.01em; }
   .name small { font-weight: 500; font-size: 15px; opacity: .75; margin-left: 8px; }
   .deal { font-size: 26px; font-weight: 800; white-space: nowrap; }
   .bar { height: 14px; border-radius: 999px; background: rgba(255,255,255,.12); margin: 14px 0 10px; position: relative; }
@@ -44,7 +48,10 @@ export const liveHtml = /* html */ `<!doctype html>
   @media (prefers-reduced-motion: no-preference) { .row.bump { animation: bump .6s ease-out; } }
   @keyframes bump { 0% { transform: scale(1) } 30% { transform: scale(1.02) } 100% { transform: scale(1) } }
   .empty { color: var(--ink-2); font-size: 20px; padding: 60px 0; }
-  .foot { color: var(--ink-2); margin-top: 26px; font-size: 15px; }
+  .foot { display: flex; flex-wrap: wrap; gap: 8px 28px; color: var(--ink-2); margin: 14px 0 0; padding: 0 24px; font-size: 14px; }
+  .foot span { display: inline-flex; align-items: center; gap: 10px; }
+  .sw-bar { width: 28px; height: 8px; border-radius: 999px; background: var(--blue); flex-shrink: 0; }
+  .sw-mark { width: 3px; height: 16px; border-radius: 2px; background: rgba(255,255,255,.5); flex-shrink: 0; }
 </style>
 </head>
 <body>
@@ -87,7 +94,7 @@ async function tick() {
         '<span>' + esc(b.reason || "+ " + b.perk) + '</span>' + (tally(b.n) ? '<span class="votes">' + tally(b.n) + ' vote' + (tally(b.n) === 1 ? "" : "s") + '</span>' : '') + '</div></div>';
     }).join("") : '<p class="empty">Restaurants are checking their open tables on Bilt...</p>';
     s.bids.forEach(b => lastVals[b.n] = b.value);
-    document.getElementById("foot").textContent = "Bar length is the deal's total value to the group: the discount plus about 2% for every extra 1x of Bilt points. The white mark is where each restaurant started.";
+    document.getElementById("foot").innerHTML = '<span><i class="sw-bar"></i>Bar length is the deal&#39;s total value to the group: the discount plus about 2% for every extra 1x of Bilt points.</span><span><i class="sw-mark"></i>The white mark is where each restaurant started.</span>';
   } catch (e) {}
 }
 tick(); setInterval(tick, 1000);

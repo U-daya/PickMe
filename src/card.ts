@@ -5,7 +5,7 @@ import satori from "satori";
 import { Resvg, initWasm } from "@resvg/resvg-wasm";
 import fs from "node:fs";
 import { createRequire } from "node:module";
-import { FONT_500, FONT_800 } from "./card-fonts.js";
+import { SORA_500, SORA_800, UNBOUNDED_800 } from "./card-fonts.js";
 import { getJSON, setJSON } from "./store.js";
 
 export type CardData =
@@ -13,7 +13,7 @@ export type CardData =
   | { kind: "board"; dayName: string; party: number; rows: { n: number; name: string; discount: number; points: number; perk: string; raised: boolean }[]; stat: string }
   | { kind: "booked"; name: string; time: string; dayName: string; party: number; discount: number; perk: string; points: number; address: string; demo: boolean };
 
-const C = { ink: "#22172F", ink2: "#5B5068", mist: "#F5F3FA", card: "#FFFFFF", line: "#E4DFEE", blue: "#0A84FF", gold: "#F4B400", sage: "#2E8B6A" };
+const C = { ink: "#22172F", ink2: "#5B5B66", mist: "#F2F2F7", card: "#FFFFFF", line: "#E5E5EA", blue: "#0A84FF", gold: "#F4B400", sage: "#2E8B6A" };
 const W = 1080, H = 810;
 
 // Tiny helper so the card reads like markup without JSX
@@ -35,57 +35,62 @@ function loadWasm() {
   return wasmReady;
 }
 
-const brand = () => h("div", { alignItems: "center", gap: 12, fontSize: 30, fontWeight: 800, color: C.ink }, "PickMe");
+const U = "Unbounded";
+const brand = () => h("div", { alignItems: "center", gap: 12, fontSize: 26, fontWeight: 800, color: C.ink, fontFamily: U }, "PickMe");
 const chip = (text: string, bg: string, color: string) => h("div", { background: bg, color, borderRadius: 999, padding: "8px 18px", fontSize: 24, fontWeight: 500 }, text);
 
+const OFFER_H = 700; // offer cards are a little shorter, so there's no empty band in the middle
 function offerCard(d: Extract<CardData, { kind: "offer" }>) {
-  return h("div", { width: W, height: H, background: C.mist, padding: 56, flexDirection: "column", fontFamily: "Bricolage" },
+  return h("div", { width: W, height: OFFER_H, background: C.mist, padding: 56, flexDirection: "column", fontFamily: "Sora" },
     h("div", { justifyContent: "space-between", alignItems: "center" }, brand(), chip(`${d.dayName} ${d.time} for ${d.party}`, C.card, C.ink2)),
-    h("div", { flexDirection: "column", background: C.card, borderRadius: 40, padding: 48, marginTop: 36, flexGrow: 1, border: `2px solid ${C.line}` },
+    h("div", { flexDirection: "column", gap: 40, background: C.card, borderRadius: 28, padding: 48, marginTop: 32, flexGrow: 1, border: `2px solid ${C.line}` },
+      h("div", { flexDirection: "column" },
       h("div", { alignItems: "center", gap: 18 },
         h("div", { width: 64, height: 64, borderRadius: 32, background: C.ink, color: "white", fontSize: 32, fontWeight: 800, alignItems: "center", justifyContent: "center" }, `${d.n}`),
         h("div", { flexDirection: "column" },
-          h("div", { fontSize: 52, fontWeight: 800, color: C.ink, letterSpacing: -1.5 }, d.name),
+          h("div", { fontSize: 44, fontWeight: 800, color: C.ink, letterSpacing: -1, fontFamily: U }, d.name),
           h("div", { fontSize: 26, color: C.ink2 }, d.short))),
-      d.pitch ? h("div", { fontSize: 30, color: C.ink, marginTop: 26, lineHeight: 1.25 }, d.pitch) : null,
-      h("div", { alignItems: "flex-end", gap: 26, marginTop: "auto" },
-        h("div", { fontSize: 150, fontWeight: 800, color: C.blue, letterSpacing: -6, lineHeight: 0.9 }, `${d.discount}%`),
+      d.pitch ? h("div", { fontSize: 34, color: C.ink, marginTop: 28, lineHeight: 1.25, maxWidth: 860 }, d.pitch) : null),
+      h("div", { flexDirection: "column" },
+      h("div", { alignItems: "flex-end", gap: 26 },
+        h("div", { fontSize: 150, fontWeight: 800, color: C.blue, letterSpacing: -5, lineHeight: 0.9, fontFamily: U }, `${d.discount}%`),
         h("div", { flexDirection: "column", paddingBottom: 8 },
           h("div", { fontSize: 40, fontWeight: 800, color: C.ink }, "off the bill"),
           h("div", { fontSize: 28, color: C.ink2, maxWidth: 520 }, `+ ${d.perk}`))),
-      h("div", { gap: 12, marginTop: 26, flexWrap: "wrap" },
+      h("div", { gap: 12, marginTop: 28, flexWrap: "wrap" },
         chip(`${d.points}x Bilt points`, C.gold, C.ink),
-        ...(d.good ?? []).slice(0, 2).map((g) => chip(g, "#E3F4EC", C.sage)))));
+        ...(d.good ?? []).slice(0, 2).map((g) => chip(g, "#E3F4EC", C.sage))))));
 }
 
 function boardCard(d: Extract<CardData, { kind: "board" }>) {
-  return h("div", { width: W, height: H, background: C.ink, padding: 56, flexDirection: "column", fontFamily: "Bricolage", color: "white" },
+  return h("div", { width: W, height: H, background: C.ink, padding: 56, flexDirection: "column", fontFamily: "Sora", color: "white" },
     h("div", { justifyContent: "space-between", alignItems: "center" },
-      h("div", { fontSize: 30, fontWeight: 800 }, "PickMe"),
+      h("div", { fontSize: 26, fontWeight: 800, fontFamily: U }, "PickMe"),
       h("div", { fontSize: 26, color: "#CFC8DB" }, `${d.dayName} for ${d.party}`)),
-    h("div", { fontSize: 64, fontWeight: 800, letterSpacing: -2, marginTop: 24 }, "Final offers"),
+    h("div", { fontSize: 54, fontWeight: 800, letterSpacing: -1.5, marginTop: 24, fontFamily: U }, "Final offers"),
     h("div", { flexDirection: "column", gap: 18, marginTop: 28, flexGrow: 1 },
-      ...d.rows.slice(0, 4).map((r, i) => h("div", { background: i === 0 ? C.gold : "#33284A", color: i === 0 ? C.ink : "white", borderRadius: 28, padding: "22px 30px", alignItems: "center", justifyContent: "space-between" },
+      ...d.rows.slice(0, 4).map((r, i) => h("div", { background: i === 0 ? C.gold : "#33284A", color: i === 0 ? C.ink : "white", borderRadius: 20, padding: "22px 30px", alignItems: "center", justifyContent: "space-between" },
         h("div", { alignItems: "center", gap: 20 },
           h("div", { fontSize: 34, fontWeight: 800, width: 50 }, `#${r.n}`),
           h("div", { flexDirection: "column" },
             h("div", { fontSize: 36, fontWeight: 800 }, r.name),
             h("div", { fontSize: 22, opacity: 0.8 }, `+ ${r.perk}`))),
         h("div", { flexDirection: "column", alignItems: "flex-end" },
-          h("div", { fontSize: 44, fontWeight: 800 }, `${r.discount}% off`),
+          h("div", { fontSize: 38, fontWeight: 800, fontFamily: U }, `${r.discount}% off`),
           h("div", { fontSize: 22, opacity: 0.85 }, `${r.points}x points${r.raised ? ", raised" : ""}`))))),
     h("div", { justifyContent: "space-between", fontSize: 26, color: "#CFC8DB", marginTop: 20 },
       h("div", {}, d.stat), h("div", { color: "white", fontWeight: 800 }, "Reply with a number to vote")));
 }
 
 function bookedCard(d: Extract<CardData, { kind: "booked" }>) {
-  return h("div", { width: W, height: H, background: C.gold, padding: 56, flexDirection: "column", fontFamily: "Bricolage", color: C.ink },
-    h("div", { justifyContent: "space-between", alignItems: "center" }, h("div", { fontSize: 30, fontWeight: 800 }, "PickMe"), chip(d.demo ? "Demo booking" : "Booked through Bilt", C.ink, "white")),
-    h("div", { fontSize: 120, fontWeight: 800, letterSpacing: -5, marginTop: 40, lineHeight: 0.95 }, "You're booked."),
-    h("div", { fontSize: 58, fontWeight: 800, marginTop: 30 }, d.name),
-    h("div", { fontSize: 36, marginTop: 6 }, `${d.dayName} ${d.time}, table for ${d.party}`),
-    h("div", { fontSize: 28, marginTop: 4, opacity: 0.8 }, d.address),
-    h("div", { gap: 14, marginTop: "auto", flexWrap: "wrap" },
+  return h("div", { width: W, height: H, background: C.gold, padding: 56, flexDirection: "column", justifyContent: "space-between", fontFamily: "Sora", color: C.ink },
+    h("div", { justifyContent: "space-between", alignItems: "center" }, h("div", { fontSize: 26, fontWeight: 800, fontFamily: U }, "PickMe"), chip(d.demo ? "Demo booking" : "Booked through Bilt", C.ink, "white")),
+    h("div", { flexDirection: "column" },
+      h("div", { fontSize: 112, fontWeight: 800, letterSpacing: -4, lineHeight: 1, fontFamily: U }, "You're booked."),
+      h("div", { fontSize: 56, fontWeight: 800, marginTop: 40, fontFamily: U }, d.name),
+      h("div", { fontSize: 38, marginTop: 8 }, `${d.dayName} ${d.time}, table for ${d.party}`),
+      h("div", { fontSize: 30, marginTop: 6, color: "#5A4400" }, d.address)),
+    h("div", { gap: 14, flexWrap: "wrap" },
       chip(`${d.discount}% off`, C.ink, "white"), chip(d.perk, C.card, C.ink), chip(`${d.points}x Bilt points`, C.card, C.ink)));
 }
 
@@ -93,9 +98,11 @@ export async function renderCard(d: CardData): Promise<Uint8Array> {
   await loadWasm();
   const tree = d.kind === "offer" ? offerCard(d) : d.kind === "board" ? boardCard(d) : bookedCard(d);
   const font = (b64: string) => Buffer.from(b64, "base64");
-  const svg = await satori(tree, { width: W, height: H, fonts: [
-    { name: "Bricolage", data: font(FONT_500), weight: 500, style: "normal" },
-    { name: "Bricolage", data: font(FONT_800), weight: 800, style: "normal" },
+  const height = d.kind === "offer" ? OFFER_H : H;
+  const svg = await satori(tree, { width: W, height, fonts: [
+    { name: "Sora", data: font(SORA_500), weight: 500, style: "normal" },
+    { name: "Sora", data: font(SORA_800), weight: 800, style: "normal" },
+    { name: "Unbounded", data: font(UNBOUNDED_800), weight: 800, style: "normal" },
   ] });
   return new Resvg(svg, { fitTo: { mode: "width", value: W } }).render().asPng();
 }

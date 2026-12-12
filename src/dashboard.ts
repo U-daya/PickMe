@@ -6,29 +6,30 @@ export const dashboardHtml = /* html */ `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PickMe for restaurants</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700;12..96,800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=Unbounded:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
   :root {
-    --ink: #22172F; --ink-2: #5B5068; --mist: #F5F3FA; --card: #FFFFFF; --line: #E4DFEE;
-    --blue: #0A84FF; --gold: #F4B400; --sage: #2E8B6A; --grey-bubble: #E9E6F0;
-  }
+    --ink: #22172F; --ink-2: #5B5B66; --mist: #F2F2F7; --card: #FFFFFF; --line: #E5E5EA;
+    --blue: #0A84FF; --gold: #F4B400; --sage: #2E8B6A; --grey-bubble: #E9E9EB;
+   --display: "Unbounded", "Sora", system-ui, sans-serif; }
+  ::selection { background: var(--gold); color: var(--ink); }
+  html, .feed, .tablewrap { scrollbar-color: #C7C7CC transparent; scrollbar-width: thin; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--mist); color: var(--ink); font-family: "Bricolage Grotesque", system-ui, sans-serif; font-size: 16px; line-height: 1.5; }
+  body { margin: 0; background: var(--mist); color: var(--ink); font-family: "Sora", system-ui, sans-serif; font-size: 16px; line-height: 1.5; }
+  h1, h2, .brand, .display { font-family: var(--display); }
   a { color: var(--blue); }
-  header { padding: 40px 32px 24px; max-width: 1200px; margin: 0 auto; display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap; }
-  .brand { font-weight: 800; font-size: 20px; letter-spacing: -0.02em; display: flex; align-items: center; gap: 10px; }
-  .hand { font-size: 26px; display: inline-block; transform-origin: 70% 90%; }
-  @media (prefers-reduced-motion: no-preference) { .hand { animation: wave 2.4s ease-in-out 1; } }
-  @keyframes wave { 0%,100% { transform: rotate(0) } 20% { transform: rotate(-14deg) } 40% { transform: rotate(12deg) } 60% { transform: rotate(-8deg) } }
-  h1 { font-size: clamp(34px, 5vw, 56px); line-height: 1.02; letter-spacing: -0.035em; font-weight: 800; margin: 18px 0 8px; max-width: 14ch; }
+  header { padding: 32px 32px 24px; max-width: 1200px; margin: 0 auto; display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap; }
+  .brand { font-weight: 800; font-size: 18px; letter-spacing: -0.01em; display: flex; align-items: center; gap: 10px; }
+  .mark { width: 26px; height: 26px; flex-shrink: 0; }
+  h1 { font-size: clamp(21px, 2.2vw, 26px); line-height: 1.2; letter-spacing: -0.01em; font-weight: 800; margin: 14px 0 6px; max-width: 32ch; }
   .lede { color: var(--ink-2); max-width: 52ch; margin: 0; }
   .mode { font-size: 14px; color: var(--ink-2); background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; white-space: nowrap; }
   .mode b { color: var(--ink); }
   main { max-width: 1200px; margin: 0 auto; padding: 0 32px 64px; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 32px; align-items: start; }
   @media (max-width: 900px) { main { grid-template-columns: 1fr; } header, main { padding-left: 18px; padding-right: 18px; } }
-  h2 { font-size: 22px; letter-spacing: -0.02em; margin: 0 0 14px; font-weight: 700; }
+  h2 { font-size: 19px; letter-spacing: -0.01em; margin: 0 0 14px; font-weight: 700; }
 
-  .resto { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 22px; margin-bottom: 16px; }
+  .resto { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 22px; margin-bottom: 16px; }
   .resto.off { background: transparent; }
   .row { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
   .name { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; margin: 0; }
@@ -49,12 +50,12 @@ export const dashboardHtml = /* html */ `<!doctype html>
   summary { cursor: pointer; color: var(--blue); font-weight: 500; width: fit-content; }
   form.edit { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px 14px; margin-top: 14px; }
   label { font-size: 14px; color: var(--ink-2); display: grid; gap: 4px; }
-  input[type=text], input[type=number], input[type=email] { font: inherit; color: var(--ink); padding: 9px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--mist); width: 100%; }
+  input[type=text], input[type=number], input[type=email] { font: inherit; color: var(--ink); padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--mist); width: 100%; }
   .wide { grid-column: 1 / -1; }
   .days { display: flex; flex-wrap: wrap; gap: 6px; }
   .day { appearance: none; font: inherit; font-size: 14px; border: 1px solid var(--line); background: var(--card); color: var(--ink-2); border-radius: 999px; padding: 4px 11px; cursor: pointer; }
   .day[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: white; }
-  .btn { appearance: none; font: inherit; font-weight: 700; border: 0; border-radius: 12px; padding: 10px 16px; cursor: pointer; background: var(--ink); color: white; }
+  .btn { appearance: none; font: inherit; font-weight: 700; border: 0; border-radius: 10px; padding: 10px 16px; cursor: pointer; background: var(--ink); color: white; }
   .btn.quiet { background: transparent; color: var(--ink); border: 1px solid var(--line); }
   .btn.whop { background: #FA4616; }
   .join { margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
@@ -68,7 +69,7 @@ export const dashboardHtml = /* html */ `<!doctype html>
   .add input { flex: 1; }
 
   .feed-wrap { position: sticky; top: 20px; }
-  .feed { background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 18px; height: min(70vh, 640px); overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+  .feed { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; height: min(70vh, 640px); overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
   .bubble { max-width: 85%; padding: 10px 14px; border-radius: 20px; font-size: 15px; line-height: 1.4; }
   .bubble time { display: block; font-size: 12px; opacity: .7; margin-top: 2px; }
   .b-request { align-self: flex-start; background: var(--grey-bubble); border-bottom-left-radius: 6px; }
@@ -87,27 +88,29 @@ export const dashboardHtml = /* html */ `<!doctype html>
   .toast.show { opacity: 1; }
   .err { color: #B3261E; font-size: 14px; }
   .links { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-  .links a { font-size: 14px; font-weight: 700; text-decoration: none; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; color: var(--ink); }
+  .links { gap: 20px; }
+  .links a { font-size: 15px; font-weight: 500; color: var(--ink); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
+  .links a:hover { text-decoration-color: var(--ink); }
   select { font: inherit; color: var(--ink); padding: 9px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--mist); }
   .results { max-width: 1200px; margin: 0 auto 36px; padding: 0 32px; }
   @media (max-width: 900px) { .results { padding: 0 18px; } }
-  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
-  .tile { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 16px 18px; }
-  .tile b { display: block; font-size: 32px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
-  .tile span { color: var(--ink-2); font-size: 14px; }
-  .tablewrap { background: var(--card); border: 1px solid var(--line); border-radius: 20px; overflow-x: auto; }
+  .tiles { display: flex; flex-wrap: wrap; gap: 6px 26px; margin: 0 0 14px; font-size: 16px; color: var(--ink-2); }
+  .tile b { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; margin-right: 4px; }
+  .tablewrap { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow-x: auto; padding: 4px 6px; }
   table { border-collapse: collapse; width: 100%; font-size: 15px; }
-  th, td { text-align: left; padding: 11px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; font-size: 14px; }
-  th { font-size: 13px; color: var(--ink-2); font-weight: 500; }
+  th, td { text-align: left; padding: 11px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; font-size: 14px; }
+  th { font-size: 13px; color: var(--ink-2); font-weight: 500; white-space: normal; vertical-align: bottom; line-height: 1.25; }
+  th:first-child, td:first-child { position: sticky; left: 0; background: var(--card); padding-left: 12px; }
+  td:last-child, th:last-child { padding-right: 12px; }
   td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   tr:last-child td { border-bottom: 0; }
   .note { color: var(--ink-2); font-size: 13px; margin: 8px 2px 0; }
   .bookings { display: grid; gap: 10px; margin-top: 16px; }
-  .bk { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 15px; }
+  .bk { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 15px; }
   .bk .acts { display: flex; gap: 8px; }
   .bk .btn { padding: 7px 12px; font-size: 14px; }
   .bk small { color: var(--ink-2); display: block; }
-  .live-card { background: var(--ink); color: white; border-radius: 20px; padding: 16px 18px; margin-bottom: 14px; }
+  .live-card { background: var(--ink); color: white; border-radius: 14px; padding: 16px 18px; margin-bottom: 14px; }
   .live-card a { color: var(--gold); font-weight: 700; }
   .live-card p { margin: 4px 0 0; font-size: 15px; color: #CFC8DB; }
   .live-card .lead { color: white; font-weight: 700; }
@@ -116,7 +119,7 @@ export const dashboardHtml = /* html */ `<!doctype html>
 <body>
 <header>
   <div>
-    <div class="brand"><span class="hand" aria-hidden="true">🙋</span> PickMe for restaurants</div>
+    <div class="brand"><svg class="mark" viewBox="0 0 26 26" aria-hidden="true"><path d="M5 3h16a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3h-8l-6 5v-5H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z" fill="#22172F"/><circle cx="17.5" cy="11" r="3" fill="#F4B400"/></svg> PickMe for restaurants</div>
     <h1>Win the group chat on your slow nights.</h1>
     <p class="lede">When friends ask for plans, your agent checks your real open tables on Bilt and sends your deal straight into their iMessage group. It bids against nearby restaurants with discounts or Bilt points, bids hardest on your slow nights, and never goes past your limits.</p>
   </div>
@@ -189,7 +192,7 @@ function dealSentence(m) {
 function statsLine(m) {
   const s = m.stats || { offers: 0, wins: 0 };
   const whopLine = m.whop && m.whop.status ? (m.whop.status === "active" ? "Paid through Whop" : "Whop membership ended") : "Not on a Whop membership yet";
-  return s.offers + " offers sent, " + s.wins + " groups won. " + whopLine + ".";
+  return s.offers + (s.offers === 1 ? " offer sent, " : " offers sent, ") + s.wins + (s.wins === 1 ? " group won. " : " groups won. ") + whopLine + ".";
 }
 
 // Live numbers without redrawing the cards (so a deal being edited isn't wiped)
@@ -254,7 +257,7 @@ function renderResults(r) {
   if (!r) return;
   const t = r.total;
   document.getElementById("tiles").innerHTML = [
-    [t.groups, "groups booked"], [t.seats, "seats filled"], [t.slowSeats, "seats on slow nights"], [money(t.revenue), "estimated revenue"], [money(t.fees), "PickMe fees"],
+    [t.groups, t.groups === 1 ? "group booked" : "groups booked"], [t.seats, t.seats === 1 ? "seat filled" : "seats filled"], [t.slowSeats, t.slowSeats === 1 ? "seat on slow nights" : "seats on slow nights"], [money(t.revenue), "estimated revenue"], [money(t.fees), "PickMe fees"],
   ].map(x => '<div class="tile"><b>' + x[0] + '</b><span>' + x[1] + '</span></div>').join("");
   document.getElementById("resultRows").innerHTML = r.rows.map(x =>
     '<tr><td><strong>' + esc(x.name) + '</strong></td><td>' + esc(x.plan) + '</td><td class="num">' + x.offers + '</td><td class="num">' + x.wins + '</td><td class="num">' + x.winRate + '%</td>' +
