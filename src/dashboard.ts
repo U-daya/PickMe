@@ -810,7 +810,7 @@ function addHtml() { return '<div class="sec"><h2>Add another place</h2><form cl
 function headPlace(m) {
   const paid = m.whop && m.whop.status === "active";
   return '<button class="switch" type="button" data-act="toggle" aria-pressed="' + m.active + '"><span class="knob"></span>' + (m.active ? "Agent on" : "Agent off") + '</button>' +
-    (paid ? '<span class="paid">Paid on Whop</span>' : '<button class="btn red" type="button" data-act="join">Turn on with Whop</button>');
+    (paid ? '<span class="paid">Paid on Whop</span>' : '<button class="btn red" type="button" data-act="join">' + (m.active ? "Subscribe on Whop" : "Turn on with Whop") + '</button>');
 }
 function moneyHtml(row, bookings) {
   return '<h2 class="big">What it brought in</h2>' +
@@ -862,19 +862,36 @@ function renderPlace() {
 const NET = { nodes: [], byName: {}, areas: [], key: "", raf: 0, t: 0, w: 0, h: 0, hubs: {}, pulses: [] };
 function seeded(seed) { let x = 0; for (let i = 0; i < seed.length; i++) x = (x * 31 + seed.charCodeAt(i)) | 0; return () => { x = (x * 1103515245 + 12345) | 0; return ((x >>> 0) % 100000) / 100000; }; }
 function netBuild() {
-  const list = [...state.merchants].sort((a, b) => (b.active - a.active)).slice(0, 360);
+  // Every place has a fixed spot on the sphere (from a hash of its id), so places never jump when the set shown changes
+  const allKey = state.merchants.length + ":" + (state.merchants[0] ? state.merchants[0].id : "");
+  if (NET.allKey !== allKey) {
+    const golden = Math.PI * (3 - Math.sqrt(5)), N = state.merchants.length;
+    NET.spot = {};
+    state.merchants.map(m => [m, seeded(m.id + "pos")()]).sort((a, b) => a[1] - b[1]).forEach(([m], i) => {
+      const y = 1 - (i + 0.5) / N * 2, r = Math.sqrt(1 - y * y), th = golden * i, d = 0.95 + seeded(m.id)() * 0.06;
+      NET.spot[m.id] = { x: Math.cos(th) * r * d, y: y * d, z: Math.sin(th) * r * d };
+    });
+    NET.allKey = allKey;
+  }
+  // Show 360 places, but always every place that is in a group (live, earlier tonight, or in the log),
+  // so each group's golden pass has its places to connect to
+  const inGroup = new Set();
+  groups().forEach(a => (a.bids || []).forEach(b => inGroup.add(b.name)));
+  if (live && live.bids) live.bids.forEach(b => inGroup.add(b.name));
+  const offers = state.events.filter(e => e.type === "offer" || e.type === "win");
+  if (offers.length) state.merchants.forEach(m => { if (offers.some(e => e.text.indexOf(m.name) === 0)) inGroup.add(m.name); });
+  const must = state.merchants.filter(m => inGroup.has(m.name));
+  const rest = state.merchants.filter(m => !inGroup.has(m.name)).sort((a, b) => (b.active - a.active)).slice(0, Math.max(0, 360 - must.length));
+  const list = must.concat(rest);
   const key = list.map(m => m.id).join();
   if (key === NET.key) { list.forEach(m => { const n = NET.byName[m.name]; if (n) n.on = m.active; }); return; }
   NET.key = key; NET.nodes = []; NET.byName = {};
-  // Spread places evenly over the sphere, in an order set by a hash of their id
-  const golden = Math.PI * (3 - Math.sqrt(5)), N = list.length;
-  const order = list.map(m => [m, seeded(m.id + "pos")()]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
-  order.forEach((m, i) => {
-    const y = 1 - (i + 0.5) / N * 2, r = Math.sqrt(1 - y * y), th = golden * i, d = 0.95 + seeded(m.id)() * 0.06;
-    const n = { name: m.name, area: m.area || "", on: m.active, ph: seeded(m.id + "ph")(), x: Math.cos(th) * r * d, y: y * d, z: Math.sin(th) * r * d };
+  list.forEach(m => {
+    const sp = NET.spot[m.id] || { x: 0, y: 1, z: 0 };
+    const n = { name: m.name, area: m.area || "", on: m.active, ph: seeded(m.id + "ph")(), x: sp.x, y: sp.y, z: sp.z };
     NET.nodes.push(n); NET.byName[m.name] = n;
   });
-  NET.areas = [...new Set(list.map(m => m.area).filter(Boolean))];
+  NET.areas = [...new Set(state.merchants.map(m => m.area).filter(Boolean))];
 }
 function netSync(A) {
   netBuild();
