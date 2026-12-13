@@ -152,6 +152,29 @@ ${fontCss}
   .dot { width: 7px; height: 7px; border-radius: 50%; background: #3A3A3E; display: inline-block; margin-right: 8px; vertical-align: middle; }
   .dot.on { background: var(--red); }
 
+  #swarm { display: block; width: 100%; height: 440px; }
+  /* The pull */
+  .arena { position: relative; height: 340px; margin: 4px 0 6px; }
+  .ring { position: absolute; left: 12%; right: 12%; top: 14%; bottom: 14%; border: 1px dashed var(--line); border-radius: 50%; }
+  .place { position: absolute; transform: translate(-50%, -50%); background: var(--soft); border: 1px solid var(--line); border-radius: 12px; padding: 9px 14px; min-width: 150px; text-align: center; transition: border-color .3s, background .3s, opacity .3s; }
+  .place .nm { display: block; font-weight: 800; font-size: 14px; white-space: nowrap; }
+  .place .deal2 { display: block; font: 500 20px "DM Mono", monospace; margin: 2px 0; }
+  .place small { display: block; color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .place.me { border-color: var(--gold); } .place.me .nm, .place.me .deal2 { color: var(--gold); }
+  .place.lead { background: #222225; border-width: 2px; }
+  .place.out { opacity: .4; }
+  .group { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 4px; transition: left 1.4s cubic-bezier(.2,.8,.2,1), top 1.4s cubic-bezier(.2,.8,.2,1); z-index: 2; }
+  .group .dots { display: grid; grid-template-columns: repeat(4, 12px); gap: 5px; justify-content: center; }
+  .group .dots i { width: 12px; height: 12px; border-radius: 50%; background: var(--paper); }
+  .group small { font-size: 12px; font-weight: 700; color: var(--paper); }
+  .group.booked .dots i { background: var(--gold); }
+  @media (prefers-reduced-motion: no-preference) {
+    .group .dots i { animation: jig 2.4s ease-in-out infinite; animation-delay: var(--d); }
+    .place.bump { animation: bump 1s ease-out; }
+  }
+  @media (prefers-reduced-motion: reduce) { .group { transition: none; } }
+  @keyframes jig { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(1px, -2px); } }
+  @media (max-width: 700px) { .arena { height: 300px; } .place { min-width: 0; padding: 6px 8px; } .place .deal2 { font-size: 15px; } }
   /* Race */
   .racehead { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 0 0 10px; font-size: 13px; color: var(--muted); }
   .racehead b { font-size: 16px; color: var(--paper); }
@@ -327,8 +350,8 @@ function leader(A) {
 }
 const STATUS = { collecting: "Collecting offers", bidding: "Bidding", voting: "Group is voting", booked: "Booked", idle: "No offers" };
 
-// The live auction as a race: one lane per place. Bars slide forward when an agent raises,
-// so judges can see the bidding without reading numbers. Lanes are kept between polls so the bars glide.
+// The live auction as "the pull": places sit around the group of friends, and the group drifts toward
+// the best deal as agents raise. Elements are kept between polls so the movement glides.
 let raceA = null;
 const fmtDeal = (b) => (b.discount ? b.discount + "%" : "") + (b.discount && b.points ? " + " : "") + (b.points ? b.points + "x" : "");
 function elapsed(A) {
@@ -340,61 +363,71 @@ function elapsed(A) {
 function renderRace(box, A, mineView) {
   raceA = A;
   if (!A || !A.bids || !A.bids.length) {
-    const msg = A && A.status && !admin && A.in === false ? "A group is asking, but your place wasn't a fit this time." : "No group is asking right now. When one does, the race starts here.";
+    const msg = A && A.status && !admin && A.in === false ? "A group is asking, but your place wasn't a fit this time." : "No group is asking right now. When one does, watch the group get pulled toward the best deal.";
     box.dataset.id = ""; setHtml(box, '<div class="racehead"><b>Right now</b></div><p class="empty">' + msg + '</p>');
     return;
   }
+  // The pull: places sit around the group; the group of friends drifts toward the best deal
   if (box.dataset.id !== A.id) {
     delete box.dataset.h;
     box.innerHTML = '<div class="racehead"><b id="raceTitle"></b><span><span id="raceStatus"></span> <span class="timer" id="raceTimer"></span></span></div>' +
-      (admin && A.ask ? '<p class="ask">"' + esc(A.ask) + '"</p>' : "") + '<div class="lanes" id="lanes"></div><div id="raceVerdict"></div>';
-    box.dataset.id = A.id; box.dataset.scale = "0";
+      (admin && A.ask ? '<p class="ask">"' + esc(A.ask) + '"</p>' : "") +
+      '<div class="arena" id="arena"><div class="ring"></div><div class="group" id="group" style="left:50%;top:50%"><div class="dots" id="gdots"></div><small id="glabel"></small></div></div><div id="raceVerdict"></div>';
+    box.dataset.id = A.id;
   }
   const m = cur(), r = m && mineView ? m.rules : null;
   const me = A.bids.find(b => b.me);
-  const myMax = r && me ? Math.max(r.maxDiscountPct ?? r.discountPct, me.discount) + 2 * (Math.max(r.maxPointsMultiplier ?? r.pointsMultiplier, me.points) - 1) : 0;
-  // The scale only grows during an auction, so bars never shrink when someone else raises
-  const scale = Math.max(+box.dataset.scale || 0, ...A.bids.map(b => b.value * 1.15), myMax * 1.08, 20);
-  box.dataset.scale = scale;
   const lead = leader(A);
   $("raceTitle").textContent = "Group of " + A.party + (A.dayName ? ", " + A.dayName : "");
   $("raceStatus").textContent = (STATUS[A.status] || A.status) + (A.raises ? ", " + plural(A.raises, "raise", "raises") : "");
   $("raceTimer").textContent = elapsed(A);
-  const lanes = $("lanes");
-  [...A.bids].sort((a, b) => a.n - b.n).forEach(b => {
-    let el = document.getElementById("lane-" + b.n);
-    if (!el) {
-      el = document.createElement("div"); el.id = "lane-" + b.n; el.className = "lane";
-      el.innerHTML = '<div class="ln"><span class="nm"></span><small></small></div><div class="trk"><div class="fill" style="width:0"><span class="lbl"></span></div></div>';
-      lanes.appendChild(el);
-    }
-    const name = b.me && !admin ? "You" : b.name;
-    el.querySelector(".nm").innerHTML = esc(name) + (lead && b.n === lead.n ? ' <em class="best">' + (A.status === "booked" ? "won" : "best") + '</em>' : "");
-    el.querySelector("small").textContent = b.last === "passed" ? "dropped out" : b.last === "raised" ? "just raised" : b.last === "held" ? "holding" : (b.short || "opened");
-    el.classList.toggle("me", !!b.me); el.classList.toggle("out", b.last === "passed");
-    const fill = el.querySelector(".fill");
-    fill.style.width = Math.min(100, (b.value / scale) * 100) + "%";
-    el.querySelector(".lbl").textContent = fmtDeal(b);
+  const arena = $("arena"), bids = [...A.bids].sort((a, b) => a.n - b.n), n = bids.length;
+  // Places around an oval, first one top left
+  const pos = {};
+  bids.forEach((b, i) => { const a = (-135 + i * 360 / n) * Math.PI / 180; pos[b.n] = { x: 50 + 38 * Math.cos(a), y: 50 + 36 * Math.sin(a) }; });
+  bids.forEach(b => {
+    let el = document.getElementById("pl-" + b.n);
+    if (!el) { el = document.createElement("div"); el.id = "pl-" + b.n; el.className = "place"; el.innerHTML = '<span class="nm"></span><b class="deal2"></b><small></small>'; arena.appendChild(el); }
+    el.style.left = pos[b.n].x + "%"; el.style.top = pos[b.n].y + "%";
+    const isLead = lead && b.n === lead.n;
+    el.classList.toggle("me", !!b.me); el.classList.toggle("lead", !!isLead); el.classList.toggle("out", b.last === "passed");
+    el.querySelector(".nm").innerHTML = esc(b.me && !admin ? "You" : b.name) + (isLead ? ' <em class="best">' + (A.status === "booked" ? "won" : "best") + '</em>' : "");
+    el.querySelector(".deal2").textContent = fmtDeal(b);
+    const maxTxt = b.me && r ? "max " + [r.maxDiscountPct ?? r.discountPct].map(x => x + "%")[0] + " + " + (r.maxPointsMultiplier ?? r.pointsMultiplier) + "x" : "";
+    el.querySelector("small").textContent = b.last === "passed" ? "dropped out" : b.last === "raised" ? "just raised" + (maxTxt ? ", " + maxTxt : "") : b.last === "held" ? "holding" + (maxTxt ? ", " + maxTxt : "") : maxTxt || "opened";
     if (el.dataset.v && +el.dataset.v !== b.value && !CALM) { el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump"); }
     el.dataset.v = b.value;
-    let cap = el.querySelector(".cap");
-    if (b.me && myMax) {
-      if (!cap) { cap = document.createElement("i"); cap.className = "cap"; cap.innerHTML = "<span>your max</span>"; el.querySelector(".trk").appendChild(cap); }
-      cap.style.left = Math.min(100, (myMax / scale) * 100) + "%";
-    } else if (cap) cap.remove();
   });
+  // Where the group sits: pulled toward each place by how good its deal is, hardest toward the best.
+  // Booked: it lands next to the winner.
+  let gx = 50, gy = 50;
+  const live = bids.filter(b => b.last !== "passed");
+  if (A.status === "booked" && lead) { gx = 50 + (pos[lead.n].x - 50) * 0.62; gy = 50 + (pos[lead.n].y - 50) * 0.62; }
+  else if (live.length) {
+    const lo = Math.min(...live.map(b => b.value));
+    let sw = 0, sx = 0, sy = 0;
+    live.forEach(b => { const w = Math.pow(b.value - lo + 1, 3); sw += w; sx += w * pos[b.n].x; sy += w * pos[b.n].y; });
+    const top = Math.max(...live.map(b => b.value)), spread = top - lo;
+    const k = Math.min(0.62, 0.3 + spread * 0.06); // a clear leader pulls harder
+    gx = 50 + (sx / sw - 50) * k; gy = 50 + (sy / sw - 50) * k;
+  }
+  const g = $("group"); g.style.left = gx + "%"; g.style.top = gy + "%";
+  g.classList.toggle("booked", A.status === "booked");
+  const party = Math.min(12, Math.max(2, A.party || 4));
+  if ($("gdots").childElementCount !== party) $("gdots").innerHTML = Array.from({ length: party }, (_, i) => '<i style="--d:' + (i * 0.17).toFixed(2) + 's"></i>').join("");
+  $("glabel").textContent = A.status === "booked" ? "booked" : "the group";
   // One plain line: who's ahead and what your agent can still do
   let v = "";
   if (mineView && me) {
     const ahead = lead && me.n === lead.n;
     const roomD = r ? Math.max(0, (r.maxDiscountPct ?? r.discountPct) - me.discount) : 0, roomP = r ? Math.max(0, (r.maxPointsMultiplier ?? r.pointsMultiplier) - me.points) : 0;
     const room = roomD || roomP ? "Your agent can still go to " + [roomD ? (me.discount + roomD) + "%" : "", roomP ? (me.points + roomP) + "x" : ""].filter(Boolean).join(" and ") + "." : "Your agent is at your max.";
-    const rival = lead && !ahead ? (admin ? lead.name : lead.name) : "";
-    if (A.status === "booked") v = ahead ? '<p class="verdict ahead">You won this group.</p>' : '<p class="verdict behind">' + esc(rival) + ' won this group.</p>';
+    const rival = lead && !ahead ? lead.name : "";
+    if (A.status === "booked") v = ahead ? '<p class="verdict ahead">The group picked you.</p>' : '<p class="verdict behind">The group picked ' + esc(rival) + '.</p>';
     else if (A.status === "voting") v = '<p class="verdict ' + (ahead ? "ahead" : "behind") + '">' + (ahead ? "You have the best deal. The group is voting." : esc(rival) + " has the best deal. The group is voting.") + '</p>';
-    else v = ahead ? '<p class="verdict ahead">You have the best deal.<small>' + room + '</small></p>'
-      : '<p class="verdict behind">' + esc(rival) + ' is ahead: ' + fmtDeal(lead) + ' vs your ' + fmtDeal(me) + '.<small>' + (me.last === "passed" ? "Your agent dropped out." : room) + '</small></p>';
-  } else if (lead) v = '<p class="verdict ahead">' + esc(lead.name) + (A.status === "booked" ? " won." : " has the best deal.") + '</p>';
+    else v = ahead ? '<p class="verdict ahead">The group is leaning your way.<small>' + room + '</small></p>'
+      : '<p class="verdict behind">The group is leaning to ' + esc(rival) + ': ' + fmtDeal(lead) + ' vs your ' + fmtDeal(me) + '.<small>' + (me.last === "passed" ? "Your agent dropped out." : room) + '</small></p>';
+  } else if (lead) v = '<p class="verdict ahead">' + (A.status === "booked" ? "The group picked " + esc(lead.name) + "." : "The group is leaning to " + esc(lead.name) + ".") + '</p>';
   setHtml($("raceVerdict"), v);
 }
 setInterval(() => { const t = $("raceTimer"); if (t && raceA) t.textContent = elapsed(raceA); }, 1000);
@@ -540,6 +573,121 @@ function renderPlace() {
   lastWins = row.wins;
 }
 
+/* ---------- The swarm (admin market view) ----------
+   Every place is a dot drifting in the swarm. When a group asks, the places competing for it break out
+   and orbit the group in the middle; the best deal orbits closest. A raise sends out a ripple. A place
+   that drops out falls back into the swarm. On booking, the winner joins the group. Canvas, one loop. */
+const SW = { parts: [], byName: {}, ripples: [], live: null, raf: 0, t: 0, w: 0, h: 0, lastVals: {}, group: { x: 0, y: 0 } };
+function rand(seed) { let x = 0; for (let i = 0; i < seed.length; i++) x = (x * 31 + seed.charCodeAt(i)) | 0; return () => { x = (x * 1103515245 + 12345) | 0; return ((x >>> 0) % 10000) / 10000; }; }
+function swarmSync(merchants, A) {
+  const keep = {};
+  merchants.slice(0, 1500).forEach(m => {
+    let p = SW.byName[m.name];
+    if (!p) {
+      const r = rand(m.id), a = r() * Math.PI * 2, d = 0.36 + r() * 0.64;
+      p = { name: m.name, ha: a, hd: d, ph: r() * 6.28, sp: 0.3 + r() * 0.7, x: null, y: null, on: false, bid: null };
+      SW.parts.push(p); SW.byName[m.name] = p;
+    }
+    p.on = m.active; keep[m.name] = 1;
+  });
+  SW.parts = SW.parts.filter(p => keep[p.name]); 
+  SW.parts.forEach(p => { p.bid = null; });
+  SW.live = A && A.bids && A.bids.length ? A : null;
+  if (SW.live) {
+    const lead = leader(A);
+    const ranked = [...A.bids].filter(b => b.last !== "passed").sort((a, b) => b.value - a.value);
+    A.bids.forEach(b => {
+      let p = SW.byName[b.name];
+      if (!p) { p = { name: b.name, ha: 0, hd: 0.8, ph: 0, sp: 0.5, x: null, y: null, on: true }; SW.parts.push(p); SW.byName[b.name] = p; }
+      const rank = ranked.indexOf(b);
+      p.bid = { b, rank, lead: lead && lead.n === b.n, out: b.last === "passed", slot: b.n };
+      const k = A.id + b.n;
+      if (SW.lastVals[k] != null && SW.lastVals[k] !== b.value && p.x != null) SW.ripples.push({ x: p.x, y: p.y, t: 0, gold: true });
+      SW.lastVals[k] = b.value;
+    });
+  }
+}
+function swarmStart(canvas) {
+  const ctx = canvas.getContext("2d");
+  const size = () => { const r = canvas.getBoundingClientRect(), d = window.devicePixelRatio || 1; SW.w = r.width; SW.h = r.height; canvas.width = r.width * d; canvas.height = r.height * d; ctx.setTransform(d, 0, 0, d, 0, 0); };
+  size(); window.addEventListener("resize", size);
+  cancelAnimationFrame(SW.raf);
+  const frame = () => {
+    if (!document.body.contains(canvas)) return;
+    SW.t += CALM ? 0 : 1 / 60;
+    draw(ctx); SW.raf = requestAnimationFrame(frame);
+  };
+  frame();
+}
+function draw(ctx) {
+  const { w, h, t } = SW, cx = w / 2, cy = h / 2, A = SW.live;
+  ctx.clearRect(0, 0, w, h);
+  const ease = CALM ? 1 : 0.05;
+  // Where the group sits: a little toward the best deal, or next to the winner once booked
+  let gx = cx, gy = cy;
+  const leadP = A ? SW.parts.find(p => p.bid && p.bid.lead) : null;
+  if (leadP && leadP.x != null) { const k = A.status === "booked" ? 0.55 : 0.18; gx = cx + (leadP.x - cx) * k; gy = cy + (leadP.y - cy) * k; }
+  if (!SW.group.x) { SW.group.x = gx; SW.group.y = gy; }
+  else { SW.group.x += (gx - SW.group.x) * ease; SW.group.y += (gy - SW.group.y) * ease; }
+  const nBid = A ? A.bids.length : 0;
+  // Background swarm first, bidders on top
+  const bidders = [];
+  SW.parts.forEach(p => {
+    let tx, ty;
+    if (p.bid && !p.bid.out && A) {
+      const base = (p.bid.slot / Math.max(1, nBid)) * Math.PI * 2 + t * 0.12;
+      const rad = Math.min(w, h) * (0.17 + p.bid.rank * 0.05) * (A.status === "booked" && p.bid.lead ? 0.35 : 1);
+      tx = SW.group.x + Math.cos(base) * rad * 1.35; ty = SW.group.y + Math.sin(base) * rad;
+    } else {
+      const a = p.ha + t * 0.02 * p.sp, wob = Math.sin(t * p.sp + p.ph) * 0.03;
+      tx = cx + Math.cos(a) * (p.hd + wob) * w * 0.47; ty = cy + Math.sin(a) * (p.hd + wob) * h * 0.45;
+    }
+    if (p.x == null) { p.x = tx; p.y = ty; }
+    p.x += (tx - p.x) * (p.bid && !p.bid.out ? ease * 1.4 : ease * 0.6); p.y += (ty - p.y) * (p.bid && !p.bid.out ? ease * 1.4 : ease * 0.6);
+    if (p.bid && !p.bid.out) { bidders.push(p); return; }
+    ctx.fillStyle = p.bid && p.bid.out ? "rgba(217,59,36,.35)" : p.on ? "rgba(217,59,36,.75)" : "rgba(154,149,140,.28)";
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.on ? 2.2 : 1.6, 0, 6.283); ctx.fill();
+  });
+  // Ripples from raises
+  SW.ripples = SW.ripples.filter(r => r.t < 1);
+  SW.ripples.forEach(r => { r.t += CALM ? 1 : 0.02; ctx.strokeStyle = "rgba(255,194,26," + (1 - r.t) + ")"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(r.x, r.y, 10 + r.t * 60, 0, 6.283); ctx.stroke(); });
+  // The group of friends
+  if (A) {
+    const party = Math.min(12, Math.max(2, A.party || 4)), booked = A.status === "booked";
+    for (let i = 0; i < party; i++) {
+      const a = (i / party) * 6.283 + t * 0.4, rr = party > 6 ? 13 : 9;
+      ctx.fillStyle = booked ? "#FFC21A" : "#F5F1E8";
+      ctx.beginPath(); ctx.arc(SW.group.x + Math.cos(a) * rr + Math.sin(t * 2 + i) * 1.2, SW.group.y + Math.sin(a) * rr, 4.5, 0, 6.283); ctx.fill();
+    }
+    ctx.fillStyle = "#F5F1E8"; ctx.font = "700 12px 'Inter Tight', sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("group of " + A.party, SW.group.x, SW.group.y + (party > 6 ? 34 : 28));
+  }
+  // Bidders: bigger dots with name and offer
+  bidders.forEach(p => {
+    const b = p.bid.b, lead = p.bid.lead;
+    ctx.fillStyle = lead ? "#FFC21A" : "#D93B24";
+    ctx.beginPath(); ctx.arc(p.x, p.y, lead ? 9 : 7, 0, 6.283); ctx.fill();
+    if (lead) { ctx.strokeStyle = "rgba(255,194,26,.35)"; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(p.x, p.y, 15 + Math.sin(t * 3) * 2, 0, 6.283); ctx.stroke(); }
+    const right = p.x < w - 170, x = right ? p.x + 16 : p.x - 16;
+    ctx.textAlign = right ? "left" : "right";
+    ctx.fillStyle = lead ? "#FFC21A" : "#F5F1E8"; ctx.font = "800 13px 'Inter Tight', sans-serif"; ctx.fillText(b.name.length > 24 ? b.name.slice(0, 23) + "..." : b.name, x, p.y - 2);
+    ctx.fillStyle = lead ? "#FFC21A" : "#9A958C"; ctx.font = "500 13px 'DM Mono', monospace"; ctx.fillText(fmtDeal(b) + (b.last === "raised" ? "  ▲" : ""), x, p.y + 14);
+  });
+  if (!A) { ctx.fillStyle = "#9A958C"; ctx.font = "600 14px 'Inter Tight', sans-serif"; ctx.textAlign = "center"; ctx.fillText("Waiting for a group to ask. The competing places will break out of the swarm.", cx, cy); }
+}
+function renderSwarm(A) {
+  const box = $("swarmBox");
+  if (!box.querySelector("canvas")) { box.innerHTML = '<div class="racehead"><b id="swTitle"></b><span><span id="swStatus"></span> <span class="timer" id="raceTimer"></span></span></div><canvas id="swarm" aria-label="Every place as a dot; the places bidding for the current group circle it"></canvas><div id="swVerdict"></div>'; swarmStart($("swarm")); }
+  raceA = A;
+  swarmSync(state.merchants, A);
+  const on = state.merchants.filter(m => m.active).length;
+  $("swTitle").textContent = state.merchants.length.toLocaleString("en-US") + " places, " + on + " agents on" + (A && A.bids ? ", " + A.bids.filter(b => b.last !== "passed").length + " bidding" : "");
+  $("swStatus").textContent = A && A.bids ? (STATUS[A.status] || A.status) + ", group of " + A.party + (A.raises ? ", " + plural(A.raises, "raise", "raises") : "") : "";
+  $("raceTimer").textContent = elapsed(A);
+  const lead = leader(A);
+  setHtml($("swVerdict"), A && lead ? '<p class="verdict ahead">' + (A.status === "booked" ? "The group picked " + esc(lead.name) + "." : esc(lead.name) + " is pulling the group with " + fmtDeal(lead) + ".") + '</p>' + (A.ask ? '<p class="ask" style="margin-top:4px">"' + esc(A.ask) + '"</p>' : "") : "");
+}
+
 /* ---------- Market view (admin) ---------- */
 function renderMarket() {
   $("strip").hidden = page === "audit"; setHtml($("headAct"), "");
@@ -569,8 +717,8 @@ function renderMarket() {
   const board = top.length ? '<table><thead><tr><th>Place</th><th class="n">Offers</th><th class="n">Won</th><th class="n">Win rate</th><th class="n">Seats</th><th class="n">Money</th><th class="n">Close losses</th></tr></thead><tbody>' +
     top.map(x => '<tr class="click" data-pick="' + x.id + '"><td><strong>' + esc(x.name) + '</strong></td><td class="n">' + x.offers + '</td><td class="n">' + x.wins + '</td><td class="n">' + x.winRate + '%</td><td class="n">' + x.seats + '</td><td class="n">' + money(x.revenue) + '</td><td class="n" style="color:' + (close[x.id] ? "var(--gold)" : "var(--muted)") + '">' + (close[x.id] || 0) + '</td></tr>').join("") + '</tbody></table><p class="hint" style="margin-top:6px">Close losses: lost by 3 points or less. Those places should raise their max.</p>'
     : '<p class="empty">No offers yet. Tag @PickMe in a group chat to start.</p>';
-  if (!$("raceBox")) $("colM").innerHTML = '<h2 class="big">Right now</h2><div class="race" id="raceBox"></div><div class="sec" id="mBoard"></div><div class="sec" id="mGroups"></div>';
-  renderRace($("raceBox"), live, false);
+  if (!$("swarmBox")) $("colM").innerHTML = '<h2 class="big">The market, live</h2><div id="swarmBox"></div><div class="sec" id="mBoard"></div><div class="sec" id="mGroups"></div>';
+  renderSwarm(live);
   setHtml($("mBoard"), '<h2>Top places</h2>' + board); setHtml($("mGroups"), '<h2>Groups</h2>' + bookingsHtml(market ? market.bookings : [], true));
   setHtml($("colR"), thinkingHtml(live, false) + feedHtml(state.events, "Every agent’s reasoning"));
 }
