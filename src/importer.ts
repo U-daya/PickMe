@@ -13,7 +13,8 @@ const DINING = ["restaurants", "bars", "cocktail bar", "wine bar", "brunch", "it
 const FITNESS = ["spin", "barre", "yoga", "pilates", "boxing", "hiit"];
 type Job = { area: string; cat: "DINING" | "FITNESS"; q: string };
 const JOBS: Job[] = AREAS.flatMap((area) => [...DINING.map((q) => ({ area, cat: "DINING" as const, q })), ...FITNESS.map((q) => ({ area, cat: "FITNESS" as const, q }))]);
-const PER_CLICK = 45;
+const PER_CLICK = 12; // keeps each click well under Netlify's request timeout
+const AT_ONCE = 3;
 
 const PERKS = ["a free appetizer for the table", "dessert on the house", "a round of drinks", "a free bottle of wine", "chef's tasting bites", "free mocktails", "priority seating", "a welcome glass of bubbly"];
 const STUDIO_PERKS = ["free shoe rental", "free smoothies after class", "a free guest pass", "free towel and water", "a free next class", "free mat rental"];
@@ -57,18 +58,12 @@ function payload(res: any): any {
   try { return JSON.parse(text); } catch { return {}; }
 }
 
-export async function importPlaces(): Promise<{ added: number; restaurants: number; studios: number; searches: number; done: boolean }> {
+export async function importPlaces(): Promise<{ added: number; restaurants: number; studios: number; searches: number; done: boolean; progress: number }> {
   const list = await listMerchants();
   const have = new Set(list.map((m) => m.id));
   let cursor = await getJSON<number>("import_cursor", 0);
   let added = 0, searches = 0;
-  while (cursor < JOBS.length && searches < PER_CLICK) {
-    const job = JOBS[cursor++]; searches++;
-    let found: any[] = [];
-    try {
-      const p = payload(await callTool("omnisearch", { query: job.q, location_name: `${job.area}, New York`, categories: [job.cat], page_size: 25 }));
-      found = p?.data?.merchants ?? [];
-    } catch (e: any) { console.error("[import]", job.area, job.q, e.message); continue; }
+  const add = (job: Job, found: any[]) => {
     for (const m of found) {
       const id = m.merchant_catalog_id;
       if (!id || have.has(id)) continue;
@@ -83,10 +78,22 @@ export async function importPlaces(): Promise<{ added: number; restaurants: numb
       });
       added++;
     }
+  };
+  while (cursor < JOBS.length && searches < PER_CLICK) {
+    const batch = JOBS.slice(cursor, cursor + AT_ONCE);
+    cursor += batch.length; searches += batch.length;
+    const results = await Promise.all(batch.map(async (job) => {
+      try { return payload(await callTool("omnisearch", { query: job.q, location_name: `${job.area}, New York`, categories: [job.cat], page_size: 25 }))?.data?.merchants ?? []; }
+      catch (e: any) { console.error("[import]", job.area, job.q, e.message); return []; }
+    }));
+    batch.forEach((job, k) => add(job, results[k]));
+    // Save after every round, so a slow click never loses work
+    await setJSON("import_cursor", cursor);
+    await saveMerchants(list);
   }
   await setJSON("import_cursor", cursor);
   await saveMerchants(list);
   const studios = list.filter((m) => m.kind === "studio").length;
   await logEvent({ type: "info", text: `Added ${added} Bilt places. ${list.length - studios} restaurants and bars, ${studios} studios.` });
-  return { added, restaurants: list.length - studios, studios, searches, done: cursor >= JOBS.length };
+  return { added, restaurants: list.length - studios, studios, searches, done: cursor >= JOBS.length, progress: Math.round((100 * cursor) / JOBS.length) };
 }

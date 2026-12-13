@@ -468,8 +468,8 @@ function closeCheckout() { document.getElementById("pay").classList.remove("show
 document.addEventListener("click", (e) => { if (e.target && e.target.id === "moreBtn") { showAll = !showAll; renderRestos(); } });
 document.getElementById("importBtn").addEventListener("click", async () => {
   const b = document.getElementById("importBtn"), n = document.getElementById("importNote");
-  b.disabled = true; n.textContent = "Searching Bilt... this takes about a minute.";
-  try { const r = await api("/api/import", { method: "POST", body: "{}" }); n.textContent = "+" + r.added + " · " + r.restaurants + " restaurants and bars · " + r.studios + " studios" + (r.done ? " · all areas done" : ""); await load(true); }
+  b.disabled = true; n.textContent = "Searching Bilt...";
+  try { const r = await api("/api/import", { method: "POST", body: "{}" }); n.textContent = "+" + r.added + " · " + r.restaurants + " restaurants and bars · " + r.studios + " studios · " + (r.done ? "all areas done" : r.progress + "% of areas searched"); await load(true); }
   catch (e) { n.textContent = e.message; }
   b.disabled = false;
 });
