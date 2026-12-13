@@ -256,7 +256,7 @@ export async function handle(msg: Inbound): Promise<unknown> {
 // They only text PickMe (nobody in the real chat sees their messages); PickMe's replies go to the real chat.
 export async function simulateFriends(): Promise<{ ok: boolean; did: string }> {
   const chat = await pairedChat();
-  if (!chat) return { ok: false, did: "Pair a chat first" };
+  if (!chat) return { ok: false, did: "Pair a chat first: text @PickMe pair in your group, then type the code in Customer" };
   const s = await getJSON<Session | null>(`session_${chat.key}`, null);
   if (!s) return { ok: false, did: "Tag @PickMe in the chat first" };
   let n = 0;

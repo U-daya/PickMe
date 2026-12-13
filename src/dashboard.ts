@@ -340,6 +340,10 @@ ${dockCss}
   .cols.focus #colL, .cols.focus #colR { display: none; }
   .cols.focus #colM { border-right: 0; max-width: 1200px; margin: 0 auto; width: 100%; }
   .cols.focus #net { height: 58vh; }
+  .simfriends { position: fixed; z-index: 91; left: calc(50% + 254px); bottom: max(25px, calc(env(safe-area-inset-bottom) + 7px)); appearance: none; border: 0; border-radius: 4px; background: var(--gold); color: var(--ink); padding: 11px 14px; font: 500 12px "DM Mono", monospace; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; box-shadow: 0 12px 30px -12px rgba(0,0,0,.55); }
+  .simfriends:hover { background: #FFD24D; }
+  .simfriends:disabled { opacity: .6; cursor: wait; }
+  @media (max-width: 1099px) { .simfriends { left: auto; right: 14px; bottom: 86px; } }
   .cu { position: relative; height: 58vh; min-height: 440px; border: 1px solid var(--line); border-radius: 10px; background: #0E0E0F; overflow: hidden; }
   .cu svg { position: absolute; inset: 0; width: 100%; height: 100%; }
   .cu line { stroke: #3A3A3E; stroke-width: 1.5; vector-effect: non-scaling-stroke; transition: stroke .4s; }
@@ -455,6 +459,7 @@ ${dockCss}
   </div>
 </div>
 ${dockHtml}
+<button type="button" class="simfriends admin-only" id="pairFriends" hidden>Simulate friends</button>
 
 <script>
 const DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
@@ -1222,7 +1227,7 @@ function mirrorHtml(M) {
   return h || '<p style="color:#8E8E93;font-size:13px;text-align:center;margin-top:40px">Paired. New messages show up here.</p>';
 }
 function pairBox() {
-  if (MIR && MIR.paired) return '<div class="cv-pair"><span>Live from your phone</span><button type="button" class="btn gold" id="pairFriends">Simulate friends</button><button type="button" class="btn ghost" id="pairStop">Stop</button></div>';
+  if (MIR && MIR.paired) return '<div class="cv-pair"><span>Live from your phone</span><button type="button" class="btn ghost" id="pairStop">Stop</button></div>';
   return '<div class="cv-pair"><span>Text &quot;@PickMe pair&quot; in your group, then type the code</span><input id="pairCode" inputmode="numeric" maxlength="4" placeholder="0000" autocomplete="off"><button type="button" class="btn gold" id="pairGo">Pair</button></div>';
 }
 function renderCustomer() {
