@@ -511,7 +511,7 @@ function countTo(el, to, fmt) {
 /* ---------- Shared pieces ---------- */
 const cur = () => state.merchants.find(m => m.id === selectedId);
 const L = () => {
-  if (!admin) return mine && mine.live;
+  if (!admin || (view !== "market" && mine && mine.live && mine.live.in)) return mine && mine.live;
   if (view === "market" || !live || !live.bids) return live;
   const m = cur(); if (!m) return live;
   return { ...live, in: live.bids.some(b => b.name === m.name), bids: live.bids.map(b => ({ ...b, me: b.name === m.name })) };

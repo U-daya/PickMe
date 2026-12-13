@@ -159,7 +159,8 @@ app.get("/api/mine", async (c) => {
   const names = new Set(mine.map((m) => m.name));
   const ids = new Set(mine.map((m) => m.id));
   const r = await results();
-  const live = await getLive();
+  // The latest group this place bid for (it may not be the newest group overall)
+  const live = (await getAuctions()).find((a) => a.bids.some((b) => names.has(b.name))) ?? (await getLive());
   let liveOut: any = null;
   if (live) {
     const inIt = live.bids.some((b) => names.has(b.name));
