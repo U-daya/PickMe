@@ -81,7 +81,7 @@ ${fontCss}
   summary { cursor: pointer; color: var(--paper); font-weight: 700; width: fit-content; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
   form.edit { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px 14px; margin-top: 14px; }
   label { font-size: 13px; color: var(--muted); display: grid; gap: 4px; }
-  input[type=text], input[type=number], input[type=email], select { font: inherit; font-size: 15px; color: var(--paper); padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: #1B1B1E; width: 100%; }
+  input[type=text], input[type=search], input[type=number], input[type=email], select { font: inherit; font-size: 15px; color: var(--paper); padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: #1B1B1E; width: 100%; }
   input::placeholder { color: #8C877E; }
   .wide { grid-column: 1 / -1; }
   .days { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -145,51 +145,87 @@ ${fontCss}
   .btn.ghost { background: transparent; color: var(--paper); border: 1px solid var(--line); }
   .me { font-size: 13px; color: var(--muted); }
   .me a { color: var(--paper); }
+  .cc { display: grid; gap: 14px; padding: 14px 18px; }
+  .cc-top { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; padding: 0; max-width: none; margin: 0; }
+  .cc-top .brand { white-space: nowrap; }
+  .cc-top .tiles { margin: 0; gap: 4px 22px; }
+  .cc-top .links { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px; min-height: 0; display: flex; flex-direction: column; }
+  .panel h2 { font-size: 24px; margin: 0 0 10px; }
+  .panel .sub-h { margin-top: 18px; }
+  .cc-detail .resto { border: 0; background: transparent; padding: 0; margin: 0; }
+  .cc-detail .resto .name { font-size: 40px; }
+  .cc-detail .chip b { font-size: 36px; }
+  #placeSearch { width: 100%; margin: 0 0 10px; }
+  .import { margin: 0 0 10px; gap: 10px; }
+  .import .note { font-size: 12px; }
+  .btn.small { padding: 8px 12px; font-size: 14px; }
+  .plist { flex: 1; overflow-y: auto; min-height: 120px; margin: 0 -6px; padding: 0 6px; }
+  .prow { appearance: none; width: 100%; display: flex; align-items: center; gap: 10px; background: transparent; border: 0; border-radius: 10px; padding: 8px 10px; color: var(--paper); font: inherit; text-align: left; cursor: pointer; }
+  .prow:hover { background: #1B1B1E; }
+  .prow.on { background: var(--gold); color: var(--ink); }
+  .prow .pn { flex: 1; min-width: 0; font-weight: 700; font-size: 14px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .prow .pn small { display: block; font-weight: 500; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+  .prow.on .pn small { color: rgba(11,11,12,.7); }
+  .prow b { font-family: "Anton", sans-serif; font-weight: 400; font-size: 18px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #3A3A3E; flex-shrink: 0; font-style: normal; }
+  .dot.live { background: var(--open); }
+  .prow.on .dot.live { background: var(--ink); }
+  .cc-places .add { display: flex; gap: 8px; margin-top: 10px; }
+  .cc-places .add input { flex: 1; min-width: 0; }
+  .cc-board .tablewrap { border-top: 0; padding: 0; }
+  .cc-board > *, .cc-detail > * { flex-shrink: 0; } /* panels scroll; their content keeps its height */
+  .cc-board th, .cc-board td { padding: 8px 6px; font-size: 14px; }
+  .cc-live .feed { flex: 1; min-height: 160px; max-height: none; }
+  @media (min-width: 1100px) {
+    body { padding-bottom: 0; height: 100vh; overflow: hidden; }
+    .cc { height: calc(100vh - 84px); grid-template-columns: 300px minmax(0, 1fr) 400px; grid-template-rows: auto minmax(0, 1.1fr) minmax(0, 1fr);
+      grid-template-areas: "top top top" "places detail live" "places board live"; }
+    body.owner .cc { grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "top top top" "places detail live"; }
+    .cc-top { grid-area: top; } .cc-places { grid-area: places; } .cc-detail { grid-area: detail; overflow-y: auto; }
+    .cc-board { grid-area: board; overflow-y: auto; } .cc-live { grid-area: live; overflow: hidden; } .cc-live .feed { overflow-y: auto; }
+  }
 ${dockCss}
 </style>
 </head>
 <body>
-<header>
-  <div>
-    <div class="brand">PickMe <small>FOR RESTAURANTS</small></div>
-    <h1>Fill your slow nights.</h1>
- </div>
-  <div class="links"><a class="admin-only" href="#results-h">Results</a><a class="admin-only" href="/live" target="_blank" rel="noopener">Big-screen auction</a><a href="/">Home</a><span class="mode" id="mode">Loading</span><span class="me" id="me"></span></div>
-</header>
+<div class="cc" id="cc">
+  <header class="cc-top">
+    <div class="brand">PickMe <small>CONTROL CENTER</small></div>
+    <div class="tiles admin-only" id="tiles"></div>
+    <div class="links"><a class="admin-only" href="/live" target="_blank" rel="noopener">Big screen</a><a href="/">Home</a><span class="mode" id="mode">Loading</span><span class="me" id="me"></span><button class="linkish admin-only" type="button" id="resetBtn">Reset</button></div>
+  </header>
 
-<section class="results admin-only" aria-labelledby="results-h">
-  <h2 id="results-h">Results</h2>
-  <div class="tiles" id="tiles"></div>
-  <div class="tablewrap"><table>
-    <thead><tr><th>Top places</th><th class="num">Offers</th><th class="num">Won</th><th class="num">Seats</th><th class="num">Revenue</th><th class="num">Rating</th></tr></thead>
-    <tbody id="resultRows"></tbody>
-  </table></div>
-  <p class="note" id="resultNote"></p>
-  <div class="bookings" id="bookings"></div>
-</section>
-
-<main>
-  <section aria-labelledby="restos-h">
+  <section class="panel cc-places" aria-labelledby="restos-h">
     <h2 id="restos-h">Places <span class="count" id="restoCount"></span></h2>
-    <div class="import admin-only"><button class="btn" type="button" id="importBtn">Add more Bilt places</button><span class="note" id="importNote"></span></div>
-    <div id="restos"></div>
-    <div class="resto off">
-      <p class="name" style="font-size:18px">Add your restaurant</p>
-      <form class="add" id="addForm">
-        <input type="text" id="addName" placeholder="Your restaurant's name on Bilt" aria-label="Restaurant name" required>
-        <button class="btn" type="submit">Add restaurant</button>
-      </form>
-      <p class="err" id="addErr" role="alert"></p>
-    </div>
+    <input type="search" id="placeSearch" placeholder="Search name, area, food" aria-label="Search places">
+    <div class="import admin-only"><button class="btn small" type="button" id="importBtn">+ Bilt places</button><span class="note" id="importNote"></span></div>
+    <div class="plist" id="plist"></div>
+    <form class="add" id="addForm">
+      <input type="text" id="addName" placeholder="Add your restaurant (name on Bilt)" aria-label="Restaurant name" required>
+      <button class="btn small" type="submit">Add</button>
+    </form>
+    <p class="err" id="addErr" role="alert"></p>
   </section>
 
-  <section class="feed-wrap" aria-labelledby="feed-h">
+  <section class="panel cc-detail" aria-label="Selected place"><div id="restos"></div></section>
+
+  <section class="panel cc-board admin-only" aria-labelledby="results-h">
+    <h2 id="results-h">Top places</h2>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Place</th><th class="num">Offers</th><th class="num">Won</th><th class="num">Seats</th><th class="num">Revenue</th><th class="num">Rating</th></tr></thead>
+      <tbody id="resultRows"></tbody>
+    </table></div>
+    <p class="note" id="resultNote" hidden></p>
+    <div class="bookings" id="bookings"></div>
+  </section>
+
+  <section class="panel cc-live" aria-labelledby="feed-h">
     <h2 id="feed-h">Live</h2>
     <div id="liveCard" class="admin-only"></div>
     <div class="feed" id="feed" aria-live="polite"></div>
   </section>
-</main>
-<footer class="foot admin-only"><button class="linkish" type="button" id="resetBtn">Reset demo data</button></footer>
+</div>
 <div class="toast" id="toast" role="status"></div>
 <div class="signin" id="signin" role="dialog" aria-modal="true" aria-labelledby="signin-h">
   <div class="signin-card">
@@ -257,13 +293,24 @@ function refreshStats() {
   });
 }
 
-let showAll = false;
+let selectedId = null, query = "";
+const chipOf = (m) => m.kind === "studio" ? m.rules.pointsMultiplier + "x" : m.rules.discountPct + "%";
 function renderRestos() {
-  const el = document.getElementById("restos");
   const on = state.merchants.filter(m => m.active).length;
-  document.getElementById("restoCount").textContent = state.merchants.length > 1 ? state.merchants.length + " · " + on + " live" : "";
-  const list = showAll ? state.merchants : state.merchants.slice(0, 12);
-  el.innerHTML = list.map(m => {
+  const studios = state.merchants.filter(m => m.kind === "studio").length;
+  document.getElementById("restoCount").textContent = state.merchants.length > 1 ? state.merchants.length + (studios ? " · " + studios + " studios" : "") + " · " + on + " live" : "";
+  if (!selectedId || !state.merchants.some(m => m.id === selectedId)) selectedId = (state.merchants.find(m => m.stats && m.stats.offers) || state.merchants[0] || {}).id || null;
+  const q = query.trim().toLowerCase();
+  const list = state.merchants.filter(m => !q || (m.name + " " + (m.area || "") + " " + m.short + " " + (m.tags || []).join(" ") + (m.kind === "studio" ? " studio" : "")).toLowerCase().includes(q));
+  document.getElementById("plist").innerHTML = list.slice(0, 250).map(m =>
+    '<button type="button" class="prow' + (m.id === selectedId ? " on" : "") + '" data-pick="' + m.id + '"><i class="dot' + (m.active ? " live" : "") + '"></i>' +
+    '<span class="pn">' + esc(m.name) + '<small>' + esc(m.area || (m.kind === "studio" ? "Studio" : m.short)) + '</small></span><b>' + chipOf(m) + '</b></button>').join("") +
+    (list.length > 250 ? '<p class="note">' + (list.length - 250) + ' more. Search to find them.</p>' : list.length ? "" : '<p class="note">No match.</p>');
+  const sel = state.merchants.find(m => m.id === selectedId);
+  document.getElementById("restos").innerHTML = sel ? cardHtml(sel) : '<p class="note">No places yet. Add one on the left.</p>';
+}
+function cardHtml(m) {
+  {
     const r = m.rules;
     const paid = m.whop && m.whop.status === "active";
     const chipsHtml = (m.kind === "studio"
@@ -297,7 +344,7 @@ function renderRestos() {
         '<div class="wide"><button class="btn" type="submit">Save</button></div>' +
       '</form></details>' +
     '</article>';
-  }).join("") + (state.merchants.length > 12 ? '<button class="btn ghost more" type="button" id="moreBtn">' + (showAll ? "Show fewer" : "Show all " + state.merchants.length) + '</button>' : "");
+  }
 }
 
 function renderFeed() {
@@ -327,7 +374,7 @@ function renderResults(r) {
     '<tr><td><strong>' + esc(x.name) + '</strong></td><td class="num">' + x.offers + '</td><td class="num">' + x.wins + '</td><td class="num">' + x.seats + '</td>' +
     '<td class="num">' + money(x.revenue) + '</td><td class="num">' + (x.rating == null ? "·" : x.rating + "★") + '</td></tr>').join("") : '<tr><td colspan="6" class="note">No offers yet.</td></tr>';
   document.getElementById("resultNote").textContent = "";
-  document.getElementById("bookings").innerHTML = r.bookings.length ? '<h2 style="margin:8px 0 0">Upcoming and recent groups</h2>' + r.bookings.map(b =>
+  document.getElementById("bookings").innerHTML = r.bookings.length ? '<h2 class="sub-h">Groups</h2>' + r.bookings.map(b =>
     '<div class="bk" data-bk="' + b.id + '"><div><strong>' + esc(b.merchantName) + '</strong>, ' + esc(b.dayName) + ' ' + esc(b.time) + ', ' + b.party + ' people, ' + b.discountPct + '% off + ' + b.pointsMultiplier + 'x points' +
     '<small>' + (b.how === "bilt" ? "Booked through Bilt" : b.how === "resy" ? "Resy link sent" : "Demo booking") + (b.reminderAt ? ", reminder sent" : "") + (b.rating ? ", rated " + b.rating + "/5" : b.ratingAskedAt ? ", rating asked" : "") + (b.notes.length ? ". " + esc(b.notes.join(". ")) : "") + '</small></div>' +
     '<div class="acts"><button class="btn quiet" data-act="remind">Send day-of reminder</button><button class="btn quiet" data-act="rate">Ask for rating</button></div></div>').join("") : "";
@@ -355,7 +402,7 @@ async function load(full) {
     renderFeed(); renderMode();
     document.getElementById("signin").classList.remove("show");
     document.getElementById("me").innerHTML = state.me && state.me.email ? esc(state.me.name || state.me.email) + ' &middot; <a href="/auth/logout">Sign out</a>' : "";
-    if (state.me && !state.me.admin) document.querySelectorAll(".admin-only").forEach(el => el.hidden = true);
+    if (state.me && !state.me.admin) { document.querySelectorAll(".admin-only").forEach(el => el.hidden = true); document.body.classList.add("owner"); }
     api("/api/results").then(renderResults).catch(() => {});
     api("/api/live").then(renderLive).catch(() => {});
   } catch (e) {
@@ -465,7 +512,8 @@ async function openCheckout(plan, merchantId, email) {
   }
 }
 function closeCheckout() { document.getElementById("pay").classList.remove("show"); document.getElementById("whop-checkout").innerHTML = ""; }
-document.addEventListener("click", (e) => { if (e.target && e.target.id === "moreBtn") { showAll = !showAll; renderRestos(); } });
+document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("[data-pick]"); if (b) { selectedId = b.dataset.pick; renderRestos(); } });
+document.getElementById("placeSearch").addEventListener("input", (e) => { query = e.target.value; renderRestos(); });
 document.getElementById("importBtn").addEventListener("click", async () => {
   const b = document.getElementById("importBtn"), n = document.getElementById("importNote");
   b.disabled = true; n.textContent = "Searching Bilt...";
