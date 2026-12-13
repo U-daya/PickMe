@@ -1,17 +1,26 @@
 # PickMe handoff (start here in a new chat)
 
-Upload this file to a new chat, or say: "Read docs/HANDOFF.md in my bilt-group-deals folder and continue from NEXT STEPS."
+Upload this file to a new chat, or say: "Read docs/HANDOFF.md in my bilt-group-deals folder and continue from section 11, What's left."
 
-Last updated: Saturday Dec 12, 2026, 11:05 PM ET.
-Deadline: Devpost submission **Sunday Dec 13, 8:00 AM ET** (aim for 7:30 AM). Udaya is coding until about midnight.
+**Last updated:** Sunday Dec 13, 2026, 3:10 AM ET.
+**Deadline:** Devpost submission **Sunday Dec 13, 8:00 AM ET**. Aim for 7:30 AM.
+**State in one line:** everything is built and committed. GitHub (`main` and `fomo-redesign`) and the live site have almost all of it; the newest commits need one more deploy and push (section 2). What's left is testing, filming and submitting.
 
 ---
 
 ## 1. What PickMe is
 
-PickMe is an iMessage bot for friend groups. Someone tags it in the group ("@PickMe italian dinner thursday, 6 of us"). PickMe filters 1,000+ real Bilt places down to the ones that fit, asks one question if needed ("Where?"), then the top 4 places' **agents send offers and outbid each other** (discount, Bilt points, perks), always within each owner's limits. The group votes with a number and PickMe books through Bilt. Restaurants, bars and fitness studios pay on Whop to turn their agent on, and manage it from a dashboard. Built solo by Udaya Raja at EEG/Hack @ Bilt (NYC, Dec 11 to 13, 2026).
+PickMe is an iMessage bot for friend groups.
 
-Tracks: Bilt, Whop, String, Netlify (plus Grand Prize).
+1. Someone tags it in the group: `@PickMe italian dinner thursday, 4 of us`.
+2. PickMe narrows 1,000+ real Bilt places to the ones that fit. It asks "How many of you?" or "Where?" when it needs to.
+3. The top 4 places' AI agents outbid each other with discounts, Bilt points and perks, never past each owner's limit.
+4. The group votes with one number. PickMe books through Bilt and sends a golden "You're in" ticket.
+5. It also works for bars (drinks) and fitness studios (spin, yoga, pilates, barre, boxing, HIIT).
+
+Places pay on Whop to turn their agent on and manage it from a dashboard. Built solo by Udaya Raja at EEG/Hack @ Bilt, NYC, Dec 11 to 13, 2026.
+
+**Tracks:** Bilt, Whop, String, Netlify, plus Grand Prize.
 
 ---
 
@@ -20,65 +29,88 @@ Tracks: Bilt, Whop, String, Netlify (plus Grand Prize).
 | Thing | Where |
 |---|---|
 | Code (laptop) | `C:\Users\udaya\OneDrive\Documents\bilt-group-deals` |
-| GitHub | `U-daya/PickMe` (private until submission) |
-| Branch | **`fomo-redesign`** (all work). `main` = older version. `design-3d` = old pyramid design. |
-| Live site | https://pickme-bilt.netlify.app (Netlify project `pickme-bilt`, Netlify Server, scales to zero) |
-| Dashboard | https://pickme-bilt.netlify.app/dashboard (Sign in with Whop, or the dashboard key) |
-| Big-screen auction | https://pickme-bilt.netlify.app/live |
+| GitHub | `U-daya/PickMe` (make it **public** before submitting) |
+| Branches | `fomo-redesign` (all work) and `main` (same as `fomo-redesign` up to c1b6da7). `design-3d` is an old design |
+| Live site | https://pickme-bilt.netlify.app |
+| Dashboard | https://pickme-bilt.netlify.app/dashboard (Sign in with Whop as admin, or open once with `?key=` and the dashboard key) |
 | Server logs | https://app.netlify.com/projects/pickme-bilt/server?panel=logs |
-| Deploy | `netlify deploy --prod` from the laptop folder (VS Code terminal). GitHub is NOT linked to Netlify. |
-| Secrets | Laptop `.env` and Netlify env vars. Never commit. Never paste in chat. |
+| Video script | Claude Doc "PickMe demo video script": https://claude.ai/artifact/1QLCoju3Dk6F7uCkv7esVm |
+| README pictures | `docs/readme/*.png` (made from an HTML page in Claude's workspace) |
+| Secrets | Laptop `.env` and Netlify env vars. Never commit, never paste in chat |
 
-**Git state:** everything tonight is committed on `fomo-redesign` (see section 9 for the list). **Nothing is pushed to GitHub yet.**
-**Deploy state:** the live site is still around commit `d6fcb54`. **None of tonight's dashboard work is live.** Deploy before testing for real.
+**Deploy:** `netlify deploy --prod` from the laptop folder (VS Code terminal). GitHub is **not** linked to Netlify, so pushing does not deploy.
+
+**Push both branches:**
+```
+git push origin fomo-redesign
+git push origin fomo-redesign:main
+```
+
+**Newest commits not yet on GitHub or live (as of 3:10 AM):** Overview with the Places pop-up and the sphere drag fix (`9ae4888`), the README rewrite (`3cf6e3b`), the README services table (`e7e02ce`) and this handoff. Run the deploy and both pushes once.
 
 ---
 
-## 3. Udaya's rules (follow these in every output)
+## 3. Udaya's rules (follow in every output)
 
 **Writing**
-- Simple, plain words. Reads like Udaya wrote it. No em dashes. Nothing that reads as AI.
-- Minimal text everywhere (site, chat messages, dashboard). Headings and visuals over paragraphs.
+- Simple, plain words, like Udaya wrote it. **No em dashes.** Nothing that reads as AI.
+- Minimal text everywhere: site, chat messages, dashboard.
 - Spell out abbreviations. Tables for plans and results.
 
 **Design**
-- Colors only: red `#D93B24` (darker `#BF2F1A`, use for text-on-red, it passes contrast), near-black `#0B0B0C`, paper `#F5F1E8`, gold `#FFC21A`. (iMessage blue/gray only inside chat bubbles.)
-- Fonts only: Anton (headlines), Inter Tight (text), DM Mono (numbers/labels). Self-hosted from `/fonts/`.
-- No gradients (except the golden ticket), no glass blur, no purple, no emoji icons, no "AI" boxes.
-- No real place names on visitor pages (home page). No numbers on the golden ticket.
+- Colors: red `#D93B24` (darker `#BF2F1A`), near-black `#0B0B0C`, paper `#F5F1E8`, gold `#FFC21A`, muted grey `#9A958C`. iMessage blue and grey only inside chat bubbles.
+- Fonts: Anton (headlines), Inter Tight (text), DM Mono (numbers, labels). Self-hosted from `/fonts/`.
+- No gradients (except golden tickets), no glass blur, no purple, no emoji icons, no "AI" boxes.
+- **No rounded pills.** Labels are small uppercase DM Mono with a square marker. Active tabs get a gold underline.
+- No real place names on the home page. No numbers on the golden ticket.
 - iMessage parts must look exactly like iMessage.
-- "Click here to try PickMe" bar pinned bottom middle on every page.
-- Run the design checker after design changes: `sh .agents/skills/impeccable/scripts/impeccable detect --json <folder>` (save the page HTML into a folder first). The old ticker "marquee" warning is gone because the ticker was removed.
+- The "Click here to try PickMe" bar stays pinned bottom middle on every page.
 
-**Process (important, learned tonight)**
-- **For design/UI work: ask clarifying questions and give options IN WORDS first, before sketching or building anything.** Udaya said this directly. Then show 2 to 4 options. Build only after he picks.
-- When showing visual options, render them on the real page with test data and send stills or GIFs.
-- Never merge to `main` or deploy without asking. Commit on `fomo-redesign`.
-- Never run a normal `npm install` from Claude's Linux VM inside the Windows folder (breaks esbuild). Udaya runs `npm install` on the laptop. (Claude can copy the repo to its own workspace and test there.)
+**Process**
+- **For design or UI work: give options in words first (a short multiple-choice question), build only after he picks.** He often answers in his own words; follow what he wrote.
+- When he says "keep it as before", revert just that part.
+- Show stills only when useful. Don't spam screenshots.
+- Commit on `fomo-redesign`. Ask before merging to `main` or deploying (he approved pushing to `main` once tonight).
+- Never run `npm install` from Claude's Linux VM inside the Windows folder (breaks esbuild). Claude works in its own copy at `$HOME/work/pm`, then copies files into the project.
 - Don't call Bilt from a second machine while Netlify is live (shared sign-in can break).
-- Udaya prefers being asked over guessing. When a request is vague ("make it realistic", "it should be separate"), ask one short multiple-choice question.
+- Never put the Bilt PDF (it has a client secret) in the repo or the video.
 
 ---
 
-## 4. How the chat works (group flow, unchanged tonight)
+## 4. The chat flow
 
 ```
-Friends chat normally             → PickMe stays quiet (no tag)
-@PickMe italian dinner thursday, 6 of us
-PickMe: 14 italian spots fit. Where?
-        1 West Village · 2 Chelsea · 3 Williamsburg · 4 Anywhere (best rated)
-Someone: 2                          → top 4 in Chelsea with real open tables send offer cards
-PickMe: They're bidding...          → raises happen quietly (shown on /live and dashboard)
+Friends chat normally                     -> PickMe stays quiet (no tag)
+@PickMe korean dinner monday              -> "How many of you?"
+3                                         -> 3 people (a bare number answers the question)
+PickMe: 14 korean spots fit. Where?
+        1  Williamsburg
+        2  Chelsea
+        3  SoHo
+        4  Anywhere (best rated)
+2                                         -> checks real tables in Chelsea
+PickMe: 38 checked -> 14 fit -> 4 open
+        Reply yes and the top 4 fight for you.
+yes                                       -> offer cards arrive, then "They're bidding..."
 PickMe: [final offers card] Final. Vote: reply 1, 2, 3 or 4
-Votes:  +1 Serafina Meatpacking (1/2)
-PickMe: [golden ticket card] You're in. Serafina Meatpacking, Thu 7:30 PM.
+2 / 2                                     -> "+1 Place (1/2)", then booked
+PickMe: [golden ticket] You're in. Place, Mon 7:30 PM.
 ```
-- If an area is named or few places fit: no "Where?", instead "101 checked → 80 fit → 5 open. Reply yes and the top 4 fight for you."
-- Workouts: "@PickMe spin saturday, 3 of us" → studios bid with Bilt points + perks.
-- Other messages: "pickme I'm vegetarian" (preferences), "running late", "we're 5", "where are we going", rating 1 to 5 the next day, "cancel".
-- Typing bubble: Sendblue refuses it in group chats, so groups get "They're bidding..." instead.
 
-Filters (in order): open that day → group size → kind of place → group's no-gos → cuisine → area → nightly cap → real tables on Bilt (12 best checked, 4 at a time) → top 4 compete.
+| Text | Result |
+|---|---|
+| `@PickMe ...plan...` | New plan. Rules read it, Gemini fills gaps ("me and 2 friends" = 3) |
+| `3`, `4 of us`, `we're 3` | Group size, never a vote |
+| `@PickMe friday instead`, `make it 8`, `later`, `lunch`, `in soho` | Searches again with the change |
+| `yes` / `no` | Start or drop the bidding |
+| `2` / `book 2` | Vote / book now |
+| `pickme I'm vegetarian, no sushi` | Group preferences |
+| `running late`, `we're 5`, `where are we going?`, `cancel`, rating 1 to 5 | Day-of help |
+| `@PickMe pair` / `@PickMe unpair` | Live mirror on the dashboard (4-digit code, good for 30 min) |
+
+- Nothing open near the time asked: PickMe checks the rest of that day and says "Nothing around 7:30 PM. These are open other times." Nothing all day: "Another time or day?", and a reply like "friday" searches again.
+- Unclear tagged replies go to Gemini (`readReply`): vote, size, area, yes, no, change or chatter.
+- Sendblue refuses typing bubbles in groups, so groups get "They're bidding...".
 
 ---
 
@@ -86,175 +118,140 @@ Filters (in order): open that day → group size → kind of place → group's n
 
 | | Real? |
 |---|---|
-| ~1,000+ places across 20 NYC neighborhoods | **Real**, from Bilt omnisearch (dashboard "Add Bilt places", admin only) |
-| Open tables / class spots | **Real**, checked live on Bilt |
-| Bookings | **Real** when `BOOKING_MODE=live` (demo mode otherwise) |
-| Agent reasoning | **Real** (Gemini decides each move, clamped to owner limits) |
-| Each place's deal (discount, perk, points, slow nights, limits) | **Made up** (seeded per place). Say this in the video. |
+| 1,000+ places across NYC neighborhoods | **Real**, from Bilt omnisearch ("Add Bilt places" in the Places pop-up, admin only) |
+| Open tables and class spots | **Real**, checked live on Bilt |
+| Bookings | **Real** only when `BOOKING_MODE=live`. Otherwise demo bookings (the ticket says DEMO) |
+| Agent reasoning | **Real** (Gemini, clamped to owner limits in code) |
+| Place facts (dishes, prices, vibe) | **Real** when read from the place's website with String |
+| Deal settings (discount, perk, points, slow nights, limits) | **Sample numbers.** Say so in the video |
 
 ---
 
-## 6. Whop (done and working; payment test still to do)
+## 6. Services and settings
 
-| Piece | Status |
+| Service | Used for | Key settings |
+|---|---|---|
+| Sendblue | iMessage in and out | `SENDBLUE_API_KEY_ID`, `SENDBLUE_API_SECRET`, `SENDBLUE_FROM_NUMBER` |
+| Bilt Member MCP | `omnisearch`, `get_reservation_availability`, `make_reservation`, `get_classes_at_location` | `BILT_*`, `BILT_REFRESH_TOKEN` (lasts about 5 days) |
+| Gemini | Understanding + agents (default) | `GEMINI_API_KEY`, optional `GEMINI_MODEL` |
+| Claude | Backup AI, or main with `AI_PROVIDER=claude` | `ANTHROPIC_API_KEY`. Udaya applied for $25 EEGhacks credits at 3 AM; they arrive in 1 to 2 business days, so **not before the deadline**. Keep Gemini as main |
+| String | Reads each place's website | `STRING_API_KEY` |
+| Whop | Checkout, Sign in with Whop, webhooks | `WHOP_PLAN_ID=plan_rQtCIL1JQJLNe`, `WHOP_CLIENT_ID=app_7xf6MXjeefw4gJ`, `WHOP_CLIENT_SECRET`, `WHOP_WEBHOOK_SECRET`, `WHOP_ADMIN_EMAILS=123udayaraja@gmail.com` |
+| Netlify | Hosting (Netlify Server) + Netlify Blobs storage | project `pickme-bilt` |
+| Other | | `DASHBOARD_KEY`, `SESSION_SECRET`, `BOOKING_MODE` (`live` or dry), `AI=off` (rules only), `PUBLIC_URL` |
+
+Get the dashboard key on the laptop with `netlify env:get DASHBOARD_KEY`.
+
+---
+
+## 7. The dashboard (`src/dashboard.ts`)
+
+**Header (same in every view, one line):** paddle logo (the P of PICKME is a bidding paddle), page title in grey (Overview or the place name), Dashboard / Audit log tabs, "Live auction" (only while one runs), then a boxed **Demo view** switch (PickMe, Restaurant owner, Customer), booking mode (gold square = demo, green = live), Home, Reset demo (red).
+
+| View | What's there |
 |---|---|
-| Product | "PickMe for restaurants", $29.99/month, plan `plan_rQtCIL1JQJLNe` (`WHOP_PLAN_ID`) |
-| OAuth app | "PickMe", client ID `app_7xf6MXjeefw4gJ`, redirect `https://pickme-bilt.netlify.app/auth/whop/callback` |
-| Netlify env | `WHOP_PLAN_ID`, `WHOP_CLIENT_ID`, `WHOP_CLIENT_SECRET`, `WHOP_ADMIN_EMAILS=123udayaraja@gmail.com`, `SESSION_SECRET`, `PUBLIC_URL` |
-| Webhook | `/webhooks/whop`, "Payments and memberships" events |
-| Sign in with Whop | Tested. Admin sees everything. Owner sees only places where `whop.email` = their email. |
-| Embedded checkout | Opens inside the dashboard ("Turn on with Whop"). **Final payment test not done yet** (Udaya wants it last). |
-| Owner rule | Owners can't switch an unpaid agent on (402). Only a Whop payment or an admin can. |
+| **PickMe (Overview)** | Stats strip. Group tabs row with a **Places (N)** pop-up button, **Simulate a busy night** and **Clear**. The **3D sphere** fills the centre: a hovering ball of pulsing red embers (three.js) with each place as a light, a golden pass per group, and bid lines. Drag to turn it (up turns up). Right column: every agent's reasoning |
+| **A group's tab** | Full width. A **close-up**: the golden pass hovering over red embers, its places around it, bids flowing along the lines, the winner moving in and turning gold. Below it, **bars replaying** the negotiation (Replay button, time slider in m:ss) |
+| **Restaurant owner** | Follows the open group's leading place. Agent on/off and "Turn on with Whop" in a bar under the header. Left: the deal and its settings. Right: "What your agent is thinking" (the pull view) and every move with reasons. **Rivals always show as Rival A, B, C, even for the admin.** No money column (removed on purpose) |
+| **Customer** | Red screen: a phone with the group chat (live when paired, rebuilt from data otherwise) and the golden ticket. Pairing box: type the 4-digit code from `@PickMe pair` |
+
+**Demo tools (admin only):**
+- **Simulate friends** (gold button next to the try bar, every screen): made-up friends answer whatever PickMe is waiting for in the paired chat (size, area, yes, then enough votes to book). Their messages only show on the dashboard phone; PickMe's replies go to the real chat.
+- **Simulate a busy night:** 8 made-up groups across the real places, tagged SIMULATED. No Bilt calls, no AI, no bookings, no texts. **Don't press it during a real chat test**: it takes over the live auction. Film it last.
+- **Reset demo:** clears groups, events and bookings for a clean start.
+- `/live` (old big screen) is removed and redirects to the home page.
 
 ---
 
-## 7. Bilt track notes
+## 8. Code map
 
-Judged on: real Bilt member problem, how much works end to end, would they build it. Bonus: gaps in MCP/Checkout → `docs/BILT-FEEDBACK.md`. Add: no ratings/reviews/price level in the Member MCP; Checkout is one merchant only, guest mode (friends can't prepay their share). Don't put the Bilt PDF (has a client secret) in the repo or video.
-
----
-
-## 8. The dashboard (rebuilt tonight, `src/dashboard.ts`)
-
-### What it is for (decided)
-**Mainly for judges watching the demo.** In 5 seconds they should get: what the agent is thinking, the money it brought in, and the deal and how to change it. Two or three sections, not everything at once. Laptop/big screen only (the phone only matters for the iMessages).
-
-### Owner view (a restaurant signed in with Whop; admin can open any place from Market)
-- **Top bar:** PickMe, place name, **Dashboard | Audit log** tabs, agent on/off switch, "Paid on Whop" or a red "Turn on with Whop" button, live dot ("Live auction" / "Quiet"), booking mode, sign out.
-- **How it works strip** (new owners, dismissible): 1 Set your deal, 2 Friends ask @PickMe, 3 Your agent bids for you never past your max, 4 The group books on Bilt.
-- **Left: Your deal.** Bullets (Who, Opens with, Can go up to, Tries hardest, Perk), then "Change it": discount start → max, points start → max (− / + steppers), perk, slow nights. "More settings" folds away raise-with, smallest group, groups per night, open nights, menu (String "Teach agent"), add place.
-  - Edits are **instant**: the bullet updates before the server answers, the changed line flashes, "Saved" shows, a toast offers **Undo**; if saving fails it rolls back.
-- **Middle: What your agent is thinking.** "The pull": the competing places sit around an oval and the group of friends (dots) drifts toward the best deal with momentum. Rivals are unnamed for owners ("Rival A"). Under it: one line ("The group is leaning to Rival A: 22% + 4x vs your 19% + 4x. Your agent can still go to 24% and 5x."), "Your agent is deciding" with moving dots, then the agent's reasoning feed (newest first, new lines type in).
-- **Right: What it brought in.** Seats filled (slow-night seats), money from groups, what you kept after discounts and the PickMe fee, groups coming in.
-- **Audit log tab:** every event, newest first, filters (Group requests, Offers and raises, Bookings, Setting changes, Other), search. Setting changes are logged ("Owner changed Max discount 22% to 24%"). Owners only see their own places; rival names are replaced with "a rival".
-
-### Admin view (dashboard key or admin Whop email)
-- **Market tab:** strip of totals (groups booked, seats, slow-night seats, money to restaurants, our fees, paying on Whop, close losses), places list (search, "Add Bilt places", add by name; click a place to open its owner view, "Market" button to go back).
-- **"Deals, live" sphere (canvas, latest design):** restaurants are separate lights spread evenly on a slowly turning 3D sphere (never linked to each other). **Each group asking for plans is "your golden pass": a thick 3D rounded-rectangle card** (PICKME, card chip, "PARTY OF 6", day and time). The places bidding for a group connect to its pass with lines: stronger offer = brighter/thicker, a raise sends a gold pulse up the line and out to the rivals, a drop-out's line goes dashed, the winner's line turns gold. While bidding the pass is antique gold; **when booked it turns bright gold, a sheen sweeps across it, and the winner's name prints on it.** The live group sits at the core; earlier groups sit around it, smaller and dimmer. Live bidders are labeled with name + offer.
-- **"Agents negotiating, live trace":** sequence trace with one lane for PickMe and one per competing agent (lane names pinned). Every row is a real logged message with real time and time since the previous row: request, each offer, each raise broadcast to rivals, each hold/drop-out with its reason, the booking. Footer: messages, raises, dropped out, average time between agent moves.
-- Top places table (offers, won, win rate, seats, money, close losses) and Groups list with "Reminder" / "Ask rating" buttons.
-
-### Design decisions made tonight (don't re-propose rejected ones)
-| Tried | Verdict |
+| File | Job |
 |---|---|
-| Control Center tiles (Idea B) | Rejected: "I don't like tiles" |
-| Ticker tape across the top | Rejected |
-| Marketing-style big headline page | Rejected: "this is a dashboard, not a website" |
-| Deal written as one sentence | Rejected → bullet points |
-| Bars race | Replaced by the pull (owner) |
-| Floating orbs / swarm | Rejected: wanted agent-to-agent communication |
-| Speech-bubble agent network | "Looks animated" → wanted realistic |
-| Network-to-hub picture | Replaced by the sphere |
-| Links between restaurants | Rejected: "they're different places" |
-| Cubes, tickets, crystals, coins, orbs | Rejected |
-| Table with chairs, constellation people, silhouette, chat bubble, cloche | Rejected (group object must be one solid object, nothing circling it, not round like the nodes, and work for any place, not just restaurants) |
-| **3D rounded-rectangle "golden pass"** | **Current choice** |
+| `src/app.ts` | All routes: webhooks, dashboard APIs, `/api/mine` (owner-safe), `/api/audit`, `/api/auctions`, `/api/sim/*`, `/api/mirror/*` |
+| `src/bot.ts` | The chat: questions, replan, bidding rounds, votes, booking, day-of help, `simulateFriends` |
+| `src/parse.ts` | Rules: `parsePlan`, `partyFrom`, `changesIn`, `dayFrom` |
+| `src/understand.ts` | Gemini: `understandPlan`, `readReply` |
+| `src/offers.ts` | `rankPlaces`, `areaChoices`, `checkTables` (has a whole-day option) |
+| `src/negotiate.ts` | Agents: raise, hold, pass within limits |
+| `src/live.ts` | Live auction + history of the last 20 groups |
+| `src/simulate.ts` | Simulate a busy night |
+| `src/mirror.ts` | Pairing code and live mirror (hashed phones, Friend 1, 2, 3, last 80 messages) |
+| `src/events.ts` | Event log (500 lines, tagged by group) |
+| `src/string.ts` | Reads place websites with String |
+| `src/ui.ts` | Fonts, try bar, the paddle logo (`logoSvg`, `logoHtml`) |
+| `src/landing.ts`, `src/home3d.ts` | Home page and its 3D golden ticket |
+| `src/whop*.ts` | Whop checkout, sign-in, webhooks |
+| `src/card.ts` | Image cards in the chat |
+| `scripts/test-offline.ts` | `npm run test:offline`, fake Bilt + Sendblue, no AI. **12 checks pass** |
+| `scripts/test-ai.ts` | Run on the laptop: how Gemini (or Claude with `AI_PROVIDER=claude`) reads sample messages |
 
-### Backend added tonight
-| What | Where |
-|---|---|
-| `GET /api/mine` (owner-safe live auction with rivals unnamed, own rows/bookings/losses/events; admin can pass `?id=`) | `src/app.ts` |
-| `GET /api/audit` (full event log; owners filtered + rival names hidden; admin all or `?id=`) | `src/app.ts` |
-| Rule changes logged as `change` events | `src/app.ts` PATCH `/api/merchants/:id` |
-| **Bug fix:** saving one rule used to reset max discount / max points (old values were lost). Fixed with `prev = x.rules`. | `src/app.ts` |
-| Losses saved per losing bidder (gap to winner, at its limit, held back on a non-slow night) | `src/losses.ts`, called in `bot.ts` booking; cleared on reset |
-| Results rows now include `discountGiven` and `kept` | `src/results.ts` |
-| Event log keeps 500 (was 60); `/api/state` returns the latest 80 | `src/events.ts`, `src/app.ts` |
-
-### Gotcha for whoever edits dashboard.ts
-The whole page is inside a TypeScript template string. **The browser script cannot use backticks, `${`, or backslashes** (they get eaten: `\d` becomes `d`, `\(` becomes `(`). Use `[0-9]`, `[+]`, `[(]` in regexes, and real characters instead of escapes. After editing, check the script parses:
-`npx tsx -e 'import("./src/dashboard.ts").then(m=>{[...m.dashboardHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)].forEach((x,i)=>{try{new Function(x[1]);console.log(i,"ok")}catch(e){console.log(i,"ERR",e.message)}})})'`
-
-### How it was tested
-Claude copied the repo to its cloud workspace, ran `npm run test:offline` (10 checks pass), started the server with `STORAGE=file DASHBOARD_KEY=k123 PORT=8787 AI=off TEST_FAKE_BILT=1 npx tsx src/server.ts`, seeded a fake live auction in `data/store/live_auction.json` plus events, and drove it with Playwright (owner = signed `pm_session` cookie for `owner@test.com`). Test data uses fake names ("Place 42"); the live site has the real places.
+**Editing `dashboard.ts`:** the whole page is a TypeScript template string. The browser script must not contain backticks, `${` or backslashes (use `[0-9]`, `[+]`, `[(]` in regexes). After each edit, check both scripts parse:
+```
+npx tsx -e 'import("./src/dashboard.ts").then(m=>{[...m.dashboardHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)].forEach((x,i)=>{try{new Function(x[1]);console.log(i,"ok")}catch(e){console.log(i,"ERR",e.message)}})})'
+```
+The 3D canvas is opaque on purpose: added-up glow on a see-through canvas turned white on Udaya's graphics card.
 
 ---
 
-## 9. Commits tonight (all on `fomo-redesign`, not pushed)
+## 9. Tonight's commits (after 11 PM), newest first
 
 | Commit | What |
 |---|---|
-| `694740f` | Tiles + ticker version (superseded) + owner-safe `/api/mine` |
-| `b9aaf0b` | Judges' layout (deal / thinking / money), losses, max-reset bug fix |
-| `690f665` | Race, bullets, deciding dots, audit log tab, setting changes logged, rival names hidden |
-| `8b2a965` | The pull (owner), swarm (admin, superseded) |
-| `271a57c` | Instant edits + Undo, reconnecting state, how-it-works strip, agent talk (superseded) |
-| `7dfa818` | Network + live trace |
-| `394c62e` | Deal sphere with cubes (superseded) |
-| (next) | Golden pass + this handoff |
-| `f0b929e` | Demo view switch (PickMe / Restaurant owner / Customer), group tabs, full-screen negotiation, customer phone mock |
-| `fd1eddf` | Bid graph (superseded) |
-| `09d89b7` | Bars replaying live (negotiation), sphere: no center pass, drag to rotate |
-| `07ed9e2` | "Simulate a busy night" (8 made-up groups, tagged SIMULATED, Clear removes them) |
-| `bcd2411` | Smarter understanding with Gemini (see section 13) |
-| `cb6ffb3` | Live phone mirror with pairing code; options on their own lines in texts |
+| `e7e02ce` | README: every service and what it does; String and Netlify in the picture |
+| `9ae4888` | Overview: sphere in the centre, Places pop-up, drag direction fixed |
+| `3cf6e3b` | README rewritten around four pictures |
+| `c1b6da7` | Paddle logo (D shape, no number), grey page title |
+| `39abf44` | One-line header in every view, owner bar under it, no "Quiet", no "out" on sphere labels |
+| `a14d2bb` | Header groups and dividers |
+| `b7792d5`, `7ada558` | Rivals stay hidden; move list falls back to the live state |
+| `c98813c` | Fix white 3D background |
+| `333ec70`, `31e2df6` | Red-only embers; close-up embers, hover, pulse; owner money column removed |
+| `98c96bb` | 3D ember sphere |
+| `ff3f7ec` | Winner shown right when a dropped place is picked; replay time m:ss; commas |
+| `514881f` | Owner view shows the latest group that place bid in |
+| `a4c25a1`, `3ef0d81` | Simulate friends |
+| `0bd5c39` | No pills: mono labels, gold underlines |
+| `59c7d92` | `/live` removed |
+| `fb20772` | Group close-up |
+| `cb6ffb3` | Live mirror + pairing; options on their own lines in texts |
+| `bcd2411` | Smarter understanding (How many of you, changes, other times) |
+| `07ed9e2` | Simulate a busy night |
+| `09d89b7`, `fd1eddf`, `f0b929e` | Bars replay, sphere drag, Demo view switch |
 
-`.git` contains `stale*-lock` files that Claude moved aside (it can't delete in this folder). They are safe to delete.
-
----
-
-## 10. Code map
-
-| File | What |
-|---|---|
-| `src/app.ts` | All routes (webhooks, dashboard API incl. `/api/mine`, `/api/audit`, auth, fonts, cards, import) |
-| `src/bot.ts` | Chat brain: tag check, "Where?", offers, auction, votes, booking, follow-ups, studios |
-| `src/offers.ts` | `rankPlaces`, `areaChoices`, `checkTables`, offer text |
-| `src/negotiate.ts` | Agent bidding decisions (AI, clamped to owner limits), `dealValue`, `limits` |
-| `src/losses.ts` | Why a place lost a group (new) |
-| `src/live.ts`, `src/livepage.ts` | Live auction state + big-screen page |
-| `src/results.ts` | Per-place results and pricing |
-| `src/events.ts` | Event log (500) |
-| `src/dashboard.ts` | The dashboard (section 8) |
-| `src/whop.ts`, `src/whopauth.ts`, `src/whopreturn.ts` | Whop webhook, Sign in with Whop, checkout return |
-| `src/card.ts` | Image cards (offer, final board, golden ticket) |
-| `src/landing.ts`, `src/home3d.ts`, `src/ui.ts` | Home page, 3D golden ticket, fonts + try bar |
-| `scripts/test-offline.ts` | `npm run test:offline` (fake Bilt + Sendblue, no AI). 12 checks pass. |
-| `scripts/test-ai.ts` | Run on the laptop: shows how Gemini reads sample messages (Claude's VM can't reach Google) |
-| `src/understand.ts` | Gemini reader: fills gaps in tagged requests, reads unclear tagged replies |
-| `src/simulate.ts` | "Simulate a busy night" (no Bilt, AI, bookings or texts) |
-| `src/mirror.ts` | Pairing code + live phone mirror |
+`.git` has many `stale*-lock` files Claude moved aside (it can't delete in OneDrive). Safe to delete.
 
 ---
 
-## 11. NEXT STEPS (in order)
+## 10. Demo video
 
-1. **Deploy** (ask Udaya first; he runs it): `netlify deploy --prod` from VS Code. Nothing from tonight is live yet.
-2. **Real end-to-end test** in the iMessage group, with the dashboard open (owner view and admin Market):
-   - `@PickMe italian dinner thursday, 6 of us` → answer "Where?" → vote
-   - `@PickMe drinks in williamsburg friday, 4 of us` → `yes` → vote
-   - `@PickMe spin saturday, 3 of us` → `yes` → vote
-   - Check: the golden pass appears, lines connect, pulses on raises, gold on booking; trace rows match; owner's pull + reasoning + Undo work.
-3. Also test: `@PickMe korean dinner monday` (no size) → "How many of you?" → `3`; then `@PickMe make it tuesday`; then `4 of us`. And `@PickMe pair` → type the code in Customer view → chat shows live → `@PickMe unpair`.
-   Run `npx tsx scripts/test-ai.ts` on the laptop to check Gemini reads things right.
-4. Maybe: owner view could also show the trace (rivals unnamed). Udaya hasn't answered.
-5. **Whop payment test (last):** incognito → owner account → add a Meatpacking place → "Turn on with Whop" → pay with free trial → agent turns on. Record it for the video. Cancel the test membership before Dec 19.
-6. `git push -u origin fomo-redesign` (merge to main only when Udaya says).
-7. Video (3 min): iMessage flow → dashboard (sphere + trace, owner view) → "1,000+ real Bilt places, deals are sample settings" → Whop sign-in + checkout + unlock → who pays / how much / how we find restaurants → Bilt "what's missing" slide. Use `BOOKING_MODE=live` only while filming, then cancel.
-8. Devpost write-up covering all four tracks.
-9. Before submitting: rotate every key pasted in chat (Sendblue, Gemini, String, Whop webhook secret, Whop client secret, SESSION_SECRET), confirm no keys in git, make the repo public, cancel the test Whop trial.
+Use the Claude Doc "PickMe demo video script". It's a 3-minute business pitch with **Do** lines (what to click) and the lines to say, in 8 scenes: problem, idea, live demo, booking, tech, business model, at scale, close.
+
+**Before recording:** deploy, open the dashboard, press Reset demo, text `@PickMe pair` and type the code under Customer.
+
+**Real Bilt booking on camera (optional):** `netlify env:set BOOKING_MODE live`, deploy, film with a group of 2, then text `cancel`, set `BOOKING_MODE dry`, deploy again. Places that book through Resy send a link instead.
 
 ---
 
-## 12. Known issues / gotchas
+## 11. What's left (in order)
 
-- Netlify project must stay **Public** (webhooks and card images).
-- Bilt token: laptop copy is expired. Don't refresh it locally while Netlify is live.
+1. [ ] `netlify deploy --prod`, then `git push origin fomo-redesign` and `git push origin fomo-redesign:main`.
+2. [ ] Quick check on the live site: sphere centred, Places pop-up, close-up on a group tab, owner view rivals hidden, Customer pairing, Simulate friends through to a booking. Then Reset demo.
+3. [ ] Film the video from the script doc. Film Simulate a busy night last.
+4. [ ] Whop payment test (Udaya wanted it last): incognito, owner account, "Turn on with Whop", free trial, agent turns on. Optional on camera.
+5. [ ] Devpost write-up covering Bilt, Whop, String, Netlify and Grand Prize. Not started. Use the README and the script.
+6. [ ] Add Bilt feedback to `docs/BILT-FEEDBACK.md`: no ratings, reviews or price level in the Member MCP; Checkout is one merchant, guest only (friends can't prepay their share).
+7. [ ] **Before submitting:** rotate every key pasted in chat (Sendblue, Gemini, String, Whop webhook secret, Whop client secret, `SESSION_SECRET`, dashboard key), redeploy, confirm no keys in git, make the repo public, cancel the test Whop trial.
+
+---
+
+## 12. Known issues and gotchas
+
+- The Netlify project must stay public (webhooks and card images).
+- Bilt refresh token lasts about 5 days. Don't refresh it locally while Netlify is live.
 - Whop sign-in only works on the main URL, not draft deploy URLs.
-- Owners need a Whop email NOT in `WHOP_ADMIN_EMAILS` to see the owner view.
-- Git from Claude's VM leaves lock files (it can't delete in OneDrive). If git says "File exists", delete `.git/index.lock`.
-- OneDrive syncing `node_modules` causes "Delete these items?" prompts (e.g. 211 Sora font files from another project). Choose Keep. Long term, move code out of OneDrive.
-- The "Where?" question only shows when more than 8 places fit and no area was named.
-
-- **Don't press "Simulate a busy night" during a real iMessage test.** It takes over the live auction, and the real group stops updating on the dashboard.
-
----
-
-## 13. Added after 11 PM (Dec 12)
-
-- **Demo view switch** (top right, admin only, labeled "Demo view"): PickMe (sphere + group tabs; a tab opens that group's negotiation full screen as bars that replay), Restaurant owner (follows the open tab's leading place), Customer (phone with the group's thread + golden ticket on red).
-- **Sphere:** no special pass in the middle, all passes the same; drag with the mouse to turn it.
-- **Simulate a busy night:** gold button left of the tabs.
-- **Understanding:** PickMe asks "How many of you?" when the size is missing. "3 of us", "we're 3", "me and 2 friends" are sizes, never votes. Tagged changes ("@PickMe friday instead", "make it 8", "later", "lunch", "in soho") search again. "4 of us" works untagged. Gemini fills gaps in tagged requests and reads unclear tagged replies (vote, size, change, yes/no, chatter); rules run first and win. Nothing open near the time → checks the rest of the day; nothing at all → "Another time or day?" and a reply like "friday" searches again.
-- **Live mirror:** `@PickMe pair` → 4-digit code (30 min) → type it in Customer view. Friends show as Friend 1, 2, 3 (numbers hashed, phone numbers scrubbed from text), last 80 messages, only paired chats. Stop or `@PickMe unpair` deletes it.
-- **Texts:** options are on their own lines ("Where?" list), blank line before "Reply yes".
+- Owners need a Whop email that's not in `WHOP_ADMIN_EMAILS` to see the true owner view.
+- If git says "File exists": delete `.git/index.lock` (and `.git/HEAD.lock`).
+- OneDrive may ask to delete files in `node_modules`: choose Keep. Long term, move the code out of OneDrive.
+- The event log keeps 500 lines; Simulate a busy night uses about 140. The owner move list falls back to the saved group state when its lines roll off.
+- Netlify Blobs writes are read-then-write. Two groups at the same second could drop an event line (rare, harmless).
+- The Customer phone without pairing is rebuilt from data, so wording can differ slightly from the real chat. Pairing shows the real messages.
