@@ -152,7 +152,7 @@ ${fontCss}
   .dot { width: 7px; height: 7px; border-radius: 50%; background: #3A3A3E; display: inline-block; margin-right: 8px; vertical-align: middle; }
   .dot.on { background: var(--red); }
 
-  #swarm { display: block; width: 100%; height: 440px; }
+  #swarm { display: block; width: 100%; height: 500px; }
   /* The pull */
   .arena { position: relative; height: 340px; margin: 4px 0 6px; }
   .ring { position: absolute; left: 12%; right: 12%; top: 14%; bottom: 14%; border: 1px dashed var(--line); border-radius: 50%; }
@@ -241,8 +241,20 @@ ${fontCss}
   .money small { color: var(--muted); font-size: 13px; display: block; margin-top: 4px; }
   .bk { padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
   .bk small { display: block; color: var(--muted); font-size: 12px; }
+  /* Product feel: saving, reconnecting, first load, how it works */
+  .saved { font: 700 12px "Inter Tight", sans-serif; color: var(--gold); text-transform: none; letter-spacing: 0; margin-left: 8px; opacity: 0; transition: opacity .2s; vertical-align: middle; }
+  .saved.on { opacity: 1; }
+  ul.deal li.chg { animation: chg 1.6s ease-out; }
+  .offline { color: var(--red) !important; border-color: var(--red) !important; }
+  .boot { color: var(--muted); font-size: 14px; display: flex; align-items: center; gap: 10px; }
+  .howto { display: flex; align-items: center; gap: 22px; padding: 10px 20px; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+  .howto b { color: var(--paper); font-weight: 700; }
+  .howto i { font-style: normal; display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--soft); color: var(--gold); font: 500 11px "DM Mono", monospace; margin-right: 6px; }
+  .howto button { margin-left: auto; }
   /* Toast and overlays */
-  .toast { position: fixed; bottom: 96px; left: 50%; transform: translateX(-50%); background: var(--paper); color: var(--ink); padding: 9px 16px; border-radius: 999px; font-weight: 700; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 95; }
+  .toast { position: fixed; bottom: 96px; left: 50%; transform: translateX(-50%); background: var(--paper); color: var(--ink); padding: 9px 16px; border-radius: 999px; font-weight: 700; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 95; display: flex; align-items: center; gap: 10px; }
+  .toast.act { pointer-events: auto; }
+  .toast button { appearance: none; border: 0; background: var(--ink); color: var(--paper); border-radius: 99px; padding: 3px 10px; font-weight: 800; font-size: 13px; cursor: pointer; }
   .toast.show { opacity: 1; }
   .signin, .pay { position: fixed; inset: 0; z-index: 120; display: none; place-items: center; background: rgba(11,11,12,.88); padding: 20px; }
   .signin.show, .pay.show { display: grid; }
@@ -274,11 +286,12 @@ ${dockCss}
     <button class="linkish admin-only" type="button" id="resetBtn" hidden>Reset demo</button>
   </div>
 </header>
+<div class="howto" id="howto" hidden><span><i>1</i><b>Set your deal</b> and your max</span><span><i>2</i>Friends ask <b>@PickMe</b> in their group chat</span><span><i>3</i>Your agent <b>bids for you</b>, never past your max</span><span><i>4</i>The group <b>books on Bilt</b></span><button class="linkish" type="button" id="howtoX">Got it</button></div>
 <div class="strip" id="strip"></div>
 <section class="audit" id="audit" hidden></section>
 <div class="cols" id="cols">
   <section class="col" id="colL"></section>
-  <section class="col" id="colM"></section>
+  <section class="col" id="colM"><p class="boot"><span class="dots"><i></i><i></i><i></i></span>Loading your dashboard</p></section>
   <section class="col" id="colR"></section>
 </div>
 
@@ -316,11 +329,22 @@ async function api(path, opts = {}) {
   return body;
 }
 const $ = (id) => document.getElementById(id);
-function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("show"); setTimeout(() => el.classList.remove("show"), 2200); }
+let toastTimer = 0;
+function toast(t, action) {
+  const el = $("toast"); el.innerHTML = esc(t) + (action ? ' <button type="button" id="toastAct">' + esc(action.label) + '</button>' : "");
+  el.classList.add("show"); el.classList.toggle("act", !!action);
+  if (action) $("toastAct").onclick = () => { el.classList.remove("show"); action.run(); };
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), action ? 5000 : 2200);
+}
 function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
 const money = (n) => "$" + Math.round(n || 0).toLocaleString("en-US");
 const plural = (n, a, b) => n + " " + (n === 1 ? a : b);
 const hhmm = (at) => new Date(at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }).replace(" AM", "a").replace(" PM", "p");
+function online(ok) {
+  const el = $("mode"); if (!el) return;
+  if (!ok) { el.classList.add("offline"); el.textContent = "Reconnecting..."; }
+  else if (el.classList.contains("offline")) { el.classList.remove("offline"); toast("Back online"); }
+}
 function setHtml(el, html) { if (el && el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; return true; } return false; }
 
 // Numbers count up to their new value
@@ -496,15 +520,15 @@ function dealBullets(m) {
   const maxD = r.maxDiscountPct ?? r.discountPct, maxP = r.maxPointsMultiplier ?? r.pointsMultiplier;
   const slow = (r.slowNights || []).filter(d => r.days.includes(d));
   return '<ul class="deal">' +
-    '<li><span>Who</span><b>Groups of ' + r.minParty + ' or more</b></li>' +
-    '<li><span>Opens with</span><b>' + (studio ? "" : r.discountPct + '% off + ') + r.pointsMultiplier + 'x Bilt points</b></li>' +
-    '<li><span>Can go up to</span><b class="g">' + (studio ? "" : maxD + '% off + ') + maxP + 'x</b></li>' +
-    '<li><span>Tries hardest</span>' + (slow.length ? '<b class="g">' + slow.join(", ") + '</b>' : "<b>No slow nights set</b>") + '</li>' +
-    '<li><span>Perk</span><b>' + esc(r.perk) + '</b></li></ul>';
+    '<li data-k="who"><span>Who</span><b>Groups of ' + r.minParty + ' or more</b></li>' +
+    '<li data-k="open"><span>Opens with</span><b>' + (studio ? "" : r.discountPct + '% off + ') + r.pointsMultiplier + 'x Bilt points</b></li>' +
+    '<li data-k="max"><span>Can go up to</span><b class="g">' + (studio ? "" : maxD + '% off + ') + maxP + 'x</b></li>' +
+    '<li data-k="slow"><span>Tries hardest</span>' + (slow.length ? '<b class="g">' + slow.join(", ") + '</b>' : "<b>No slow nights set</b>") + '</li>' +
+    '<li data-k="perk"><span>Perk</span><b>' + esc(r.perk) + '</b></li></ul>';
 }
 function rulesHtml(m) {
   const r = m.rules, studio = m.kind === "studio";
-  return '<h2 class="big">Your deal</h2>' + dealBullets(m) +
+  return '<h2 class="big">Your deal <span class="saved" id="saveState"></span></h2>' + dealBullets(m) +
     '<h2 class="chg-h">Change it</h2>' +
     (studio ? "" : '<div class="rule"><span>Discount<small>start, then the most it can go</small></span><div class="ctl2">' + stepper("discountPct", r.discountPct, "%") + '<span class="to">to</span>' + stepper("maxDiscountPct", r.maxDiscountPct ?? r.discountPct, "%", true) + '</div></div>') +
     '<div class="rule"><span>Bilt points<small>start, then the most it can go</small></span><div class="ctl2">' + stepper("pointsMultiplier", r.pointsMultiplier, "x") + '<span class="to">to</span>' + stepper("maxPointsMultiplier", r.maxPointsMultiplier ?? r.pointsMultiplier, "x", true) + '</div></div>' +
@@ -573,111 +597,140 @@ function renderPlace() {
   lastWins = row.wins;
 }
 
-/* ---------- The swarm (admin market view) ----------
-   Every place is a dot drifting in the swarm. When a group asks, the places competing for it break out
-   and orbit the group in the middle; the best deal orbits closest. A raise sends out a ripple. A place
-   that drops out falls back into the swarm. On booking, the winner joins the group. Canvas, one loop. */
-const SW = { parts: [], byName: {}, ripples: [], live: null, raf: 0, t: 0, w: 0, h: 0, lastVals: {}, group: { x: 0, y: 0 } };
+/* ---------- Agents talking (admin market view) ----------
+   Every place is a dim dot in the background. The agents competing for the current group sit around it,
+   joined by a faint channel. Each move is a message: a packet flies from the agent to every rival,
+   the rival lights up when it lands, and a bubble shows what the agent said. Canvas, one loop. */
+const SW = { parts: [], byName: {}, ripples: [], live: null, raf: 0, t: 0, w: 0, h: 0, sigs: {}, group: { x: 0, y: 0 }, packets: [], bubbles: {}, glow: {} };
 function rand(seed) { let x = 0; for (let i = 0; i < seed.length; i++) x = (x * 31 + seed.charCodeAt(i)) | 0; return () => { x = (x * 1103515245 + 12345) | 0; return ((x >>> 0) % 10000) / 10000; }; }
+// What an agent "says" to the others for its latest move
+function agentLine(b) {
+  const deal = fmtDeal(b), why = b.reason ? " " + b.reason.replace(/[.]+$/, "") + "." : "";
+  if (b.last === "raised") return "Raising to " + deal + "." + why;
+  if (b.last === "held") return "Holding at " + deal + "." + why;
+  if (b.last === "passed") return "I'm out at " + deal + "." + why;
+  return "Opening at " + deal + ".";
+}
+function say(name, text, delay) {
+  setTimeout(() => {
+    SW.bubbles[name] = { text, t: 0 };
+    // The message goes to every other agent still in the negotiation
+    (SW.live ? SW.live.bids : []).forEach(o => { if (o.name !== name && o.last !== "passed") SW.packets.push({ from: name, to: o.name, t: 0 }); });
+  }, delay || 0);
+}
 function swarmSync(merchants, A) {
   const keep = {};
   merchants.slice(0, 1500).forEach(m => {
     let p = SW.byName[m.name];
-    if (!p) {
-      const r = rand(m.id), a = r() * Math.PI * 2, d = 0.36 + r() * 0.64;
-      p = { name: m.name, ha: a, hd: d, ph: r() * 6.28, sp: 0.3 + r() * 0.7, x: null, y: null, on: false, bid: null };
-      SW.parts.push(p); SW.byName[m.name] = p;
-    }
+    if (!p) { const r = rand(m.id); p = { name: m.name, ha: r() * 6.283, hd: 0.4 + r() * 0.6, ph: r() * 6.28, sp: 0.3 + r() * 0.7, x: null, y: null, vx: 0, vy: 0 }; SW.parts.push(p); SW.byName[m.name] = p; }
     p.on = m.active; keep[m.name] = 1;
   });
-  SW.parts = SW.parts.filter(p => keep[p.name]); 
+  SW.parts = SW.parts.filter(p => keep[p.name] || p.bid);
   SW.parts.forEach(p => { p.bid = null; });
+  const fresh = A && SW.live && SW.live.id !== A.id;
   SW.live = A && A.bids && A.bids.length ? A : null;
-  if (SW.live) {
-    const lead = leader(A);
-    const ranked = [...A.bids].filter(b => b.last !== "passed").sort((a, b) => b.value - a.value);
-    A.bids.forEach(b => {
-      let p = SW.byName[b.name];
-      if (!p) { p = { name: b.name, ha: 0, hd: 0.8, ph: 0, sp: 0.5, x: null, y: null, on: true }; SW.parts.push(p); SW.byName[b.name] = p; }
-      const rank = ranked.indexOf(b);
-      p.bid = { b, rank, lead: lead && lead.n === b.n, out: b.last === "passed", slot: b.n };
-      const k = A.id + b.n;
-      if (SW.lastVals[k] != null && SW.lastVals[k] !== b.value && p.x != null) SW.ripples.push({ x: p.x, y: p.y, t: 0, gold: true });
-      SW.lastVals[k] = b.value;
-    });
-  }
+  if (fresh) { SW.bubbles = {}; SW.packets = []; }
+  if (!SW.live) return;
+  const lead = leader(A);
+  const ranked = [...A.bids].filter(b => b.last !== "passed").sort((a, b) => b.value - a.value);
+  A.bids.forEach((b, i) => {
+    let p = SW.byName[b.name];
+    if (!p) { p = { name: b.name, ha: 0, hd: 0.8, ph: 0, sp: 0.5, x: null, y: null, vx: 0, vy: 0, on: true }; SW.parts.push(p); SW.byName[b.name] = p; }
+    p.bid = { b, rank: ranked.indexOf(b), lead: lead && lead.n === b.n, out: b.last === "passed", slot: i };
+    const k = A.id + ":" + b.n, sig = b.value + "|" + b.last + "|" + (b.reason || "");
+    if (SW.sigs[k] !== sig) { say(b.name, agentLine(b), SW.sigs[k] == null ? i * 700 : 0); SW.sigs[k] = sig; }
+  });
 }
 function swarmStart(canvas) {
   const ctx = canvas.getContext("2d");
   const size = () => { const r = canvas.getBoundingClientRect(), d = window.devicePixelRatio || 1; SW.w = r.width; SW.h = r.height; canvas.width = r.width * d; canvas.height = r.height * d; ctx.setTransform(d, 0, 0, d, 0, 0); };
   size(); window.addEventListener("resize", size);
   cancelAnimationFrame(SW.raf);
-  const frame = () => {
-    if (!document.body.contains(canvas)) return;
-    SW.t += CALM ? 0 : 1 / 60;
-    draw(ctx); SW.raf = requestAnimationFrame(frame);
-  };
+  const frame = () => { if (!document.body.contains(canvas)) return; SW.t += 1 / 60; draw(ctx); SW.raf = requestAnimationFrame(frame); };
   frame();
 }
+function wrap(ctx, text, max) {
+  const words = text.split(" "), lines = []; let line = "";
+  words.forEach(w => { const t = line ? line + " " + w : w; if (ctx.measureText(t).width > max && line) { lines.push(line); line = w; } else line = t; });
+  if (line) lines.push(line);
+  if (lines.length > 3) { lines.length = 3; lines[2] = lines[2].replace(/[ ,.;:]*[^ ]*$/, "") + "..."; }
+  return lines;
+}
+function rrect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 function draw(ctx) {
   const { w, h, t } = SW, cx = w / 2, cy = h / 2, A = SW.live;
   ctx.clearRect(0, 0, w, h);
-  const ease = CALM ? 1 : 0.05;
-  // Where the group sits: a little toward the best deal, or next to the winner once booked
-  let gx = cx, gy = cy;
-  const leadP = A ? SW.parts.find(p => p.bid && p.bid.lead) : null;
-  if (leadP && leadP.x != null) { const k = A.status === "booked" ? 0.55 : 0.18; gx = cx + (leadP.x - cx) * k; gy = cy + (leadP.y - cy) * k; }
-  if (!SW.group.x) { SW.group.x = gx; SW.group.y = gy; }
-  else { SW.group.x += (gx - SW.group.x) * ease; SW.group.y += (gy - SW.group.y) * ease; }
-  const nBid = A ? A.bids.length : 0;
-  // Background swarm first, bidders on top
-  const bidders = [];
+  // The market in the background: every place as a still, dim dot
   SW.parts.forEach(p => {
-    let tx, ty;
-    if (p.bid && !p.bid.out && A) {
-      const base = (p.bid.slot / Math.max(1, nBid)) * Math.PI * 2 + t * 0.12;
-      const rad = Math.min(w, h) * (0.17 + p.bid.rank * 0.05) * (A.status === "booked" && p.bid.lead ? 0.35 : 1);
-      tx = SW.group.x + Math.cos(base) * rad * 1.35; ty = SW.group.y + Math.sin(base) * rad;
-    } else {
-      const a = p.ha + t * 0.02 * p.sp, wob = Math.sin(t * p.sp + p.ph) * 0.03;
-      tx = cx + Math.cos(a) * (p.hd + wob) * w * 0.47; ty = cy + Math.sin(a) * (p.hd + wob) * h * 0.45;
-    }
+    if (p.bid && !p.bid.out) return;
+    const tx = cx + Math.cos(p.ha) * p.hd * w * 0.48, ty = cy + Math.sin(p.ha) * p.hd * h * 0.46;
+    if (p.x == null || !p.bid) { p.x = p.x == null ? tx : p.x + (tx - p.x) * 0.05; p.y = p.y == null ? ty : p.y + (ty - p.y) * 0.05; }
+    ctx.fillStyle = p.on ? "rgba(217,59,36,.45)" : "rgba(154,149,140,.18)";
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.on ? 2 : 1.5, 0, 6.283); ctx.fill();
+  });
+  if (!A) { ctx.fillStyle = "#9A958C"; ctx.font = "600 14px 'Inter Tight', sans-serif"; ctx.textAlign = "center"; ctx.fillText("Waiting for a group to ask. The agents that compete will start talking here.", cx, cy); return; }
+  // Agents in the negotiation: fixed seats around the group, moving in with momentum
+  const bidders = SW.parts.filter(p => p.bid && !p.bid.out), n = A.bids.length;
+  SW.parts.filter(p => p.bid).forEach(p => {
+    const a = -Math.PI / 2 + (p.bid.slot / n) * Math.PI * 2;
+    let tx = cx + Math.cos(a) * w * 0.34, ty = cy + Math.sin(a) * h * 0.29;
+    if (p.bid.out) { tx = cx + Math.cos(a) * w * 0.4; ty = cy + Math.sin(a) * h * 0.36; }
     if (p.x == null) { p.x = tx; p.y = ty; }
-    p.x += (tx - p.x) * (p.bid && !p.bid.out ? ease * 1.4 : ease * 0.6); p.y += (ty - p.y) * (p.bid && !p.bid.out ? ease * 1.4 : ease * 0.6);
-    if (p.bid && !p.bid.out) { bidders.push(p); return; }
-    ctx.fillStyle = p.bid && p.bid.out ? "rgba(217,59,36,.35)" : p.on ? "rgba(217,59,36,.75)" : "rgba(154,149,140,.28)";
-    ctx.beginPath(); ctx.arc(p.x, p.y, p.on ? 2.2 : 1.6, 0, 6.283); ctx.fill();
+    if (CALM) { p.x = tx; p.y = ty; } else { p.vx = (p.vx + (tx - p.x) * 0.012) * 0.86; p.vy = (p.vy + (ty - p.y) * 0.012) * 0.86; p.x += p.vx; p.y += p.vy; }
   });
-  // Ripples from raises
-  SW.ripples = SW.ripples.filter(r => r.t < 1);
-  SW.ripples.forEach(r => { r.t += CALM ? 1 : 0.02; ctx.strokeStyle = "rgba(255,194,26," + (1 - r.t) + ")"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(r.x, r.y, 10 + r.t * 60, 0, 6.283); ctx.stroke(); });
-  // The group of friends
-  if (A) {
-    const party = Math.min(12, Math.max(2, A.party || 4)), booked = A.status === "booked";
-    for (let i = 0; i < party; i++) {
-      const a = (i / party) * 6.283 + t * 0.4, rr = party > 6 ? 13 : 9;
-      ctx.fillStyle = booked ? "#FFC21A" : "#F5F1E8";
-      ctx.beginPath(); ctx.arc(SW.group.x + Math.cos(a) * rr + Math.sin(t * 2 + i) * 1.2, SW.group.y + Math.sin(a) * rr, 4.5, 0, 6.283); ctx.fill();
-    }
-    ctx.fillStyle = "#F5F1E8"; ctx.font = "700 12px 'Inter Tight', sans-serif"; ctx.textAlign = "center";
-    ctx.fillText("group of " + A.party, SW.group.x, SW.group.y + (party > 6 ? 34 : 28));
-  }
-  // Bidders: bigger dots with name and offer
-  bidders.forEach(p => {
-    const b = p.bid.b, lead = p.bid.lead;
-    ctx.fillStyle = lead ? "#FFC21A" : "#D93B24";
-    ctx.beginPath(); ctx.arc(p.x, p.y, lead ? 9 : 7, 0, 6.283); ctx.fill();
-    if (lead) { ctx.strokeStyle = "rgba(255,194,26,.35)"; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(p.x, p.y, 15 + Math.sin(t * 3) * 2, 0, 6.283); ctx.stroke(); }
-    const right = p.x < w - 170, x = right ? p.x + 16 : p.x - 16;
-    ctx.textAlign = right ? "left" : "right";
-    ctx.fillStyle = lead ? "#FFC21A" : "#F5F1E8"; ctx.font = "800 13px 'Inter Tight', sans-serif"; ctx.fillText(b.name.length > 24 ? b.name.slice(0, 23) + "..." : b.name, x, p.y - 2);
-    ctx.fillStyle = lead ? "#FFC21A" : "#9A958C"; ctx.font = "500 13px 'DM Mono', monospace"; ctx.fillText(fmtDeal(b) + (b.last === "raised" ? "  ▲" : ""), x, p.y + 14);
+  // The channel: faint links between every pair of agents still talking
+  ctx.strokeStyle = "rgba(245,241,232,.08)"; ctx.lineWidth = 1;
+  for (let i = 0; i < bidders.length; i++) for (let j = i + 1; j < bidders.length; j++) { ctx.beginPath(); ctx.moveTo(bidders[i].x, bidders[i].y); ctx.lineTo(bidders[j].x, bidders[j].y); ctx.stroke(); }
+  // The group they're competing for, in the middle
+  const party = Math.min(12, Math.max(2, A.party || 4)), booked = A.status === "booked";
+  const lp = SW.parts.find(p => p.bid && p.bid.lead);
+  const gx = booked && lp ? cx + (lp.x - cx) * 0.45 : cx, gy = booked && lp ? cy + (lp.y - cy) * 0.45 : cy;
+  SW.group.x = SW.group.x ? SW.group.x + (gx - SW.group.x) * 0.04 : gx; SW.group.y = SW.group.y ? SW.group.y + (gy - SW.group.y) * 0.04 : gy;
+  for (let i = 0; i < party; i++) { const a = (i / party) * 6.283; ctx.fillStyle = booked ? "#FFC21A" : "#F5F1E8"; ctx.beginPath(); ctx.arc(SW.group.x + Math.cos(a) * 11, SW.group.y + Math.sin(a) * 11, 4.5, 0, 6.283); ctx.fill(); }
+  ctx.fillStyle = "#9A958C"; ctx.font = "700 12px 'Inter Tight', sans-serif"; ctx.textAlign = "center"; ctx.fillText(booked ? "booked" : "group of " + A.party, SW.group.x, SW.group.y + 30);
+  // Messages in flight: a packet travels from the agent that spoke to each rival
+  SW.packets = SW.packets.filter(m => m.t < 1);
+  SW.packets.forEach(m => {
+    const a = SW.byName[m.from], b = SW.byName[m.to]; if (!a || !b || a.x == null || b.x == null) { m.t = 1; return; }
+    m.t += CALM ? 1 : 0.018;
+    const e = m.t < .5 ? 2 * m.t * m.t : 1 - Math.pow(-2 * m.t + 2, 2) / 2;
+    const mx = (a.x + b.x) / 2 + (cy - (a.y + b.y) / 2) * 0.25, my = (a.y + b.y) / 2 + ((a.x + b.x) / 2 - cx) * 0.25;
+    ctx.strokeStyle = "rgba(255,194,26,.22)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.quadraticCurveTo(mx, my, b.x, b.y); ctx.stroke();
+    const px = (1 - e) * (1 - e) * a.x + 2 * (1 - e) * e * mx + e * e * b.x, py = (1 - e) * (1 - e) * a.y + 2 * (1 - e) * e * my + e * e * b.y;
+    ctx.fillStyle = "#FFC21A"; ctx.beginPath(); ctx.arc(px, py, 4, 0, 6.283); ctx.fill();
+    if (m.t >= 1) SW.glow[m.to] = 1;
   });
-  if (!A) { ctx.fillStyle = "#9A958C"; ctx.font = "600 14px 'Inter Tight', sans-serif"; ctx.textAlign = "center"; ctx.fillText("Waiting for a group to ask. The competing places will break out of the swarm.", cx, cy); }
+  // Agents
+  SW.parts.filter(p => p.bid).forEach(p => {
+    const b = p.bid.b, lead = p.bid.lead, out = p.bid.out, g = SW.glow[p.name] || 0;
+    if (g > 0) { ctx.strokeStyle = "rgba(255,194,26," + g * .8 + ")"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, 12 + (1 - g) * 14, 0, 6.283); ctx.stroke(); SW.glow[p.name] = Math.max(0, g - 0.03); }
+    ctx.globalAlpha = out ? .45 : 1;
+    ctx.fillStyle = lead ? "#FFC21A" : "#D93B24"; ctx.beginPath(); ctx.arc(p.x, p.y, lead ? 10 : 8, 0, 6.283); ctx.fill();
+    ctx.textAlign = "center"; ctx.fillStyle = lead ? "#FFC21A" : "#F5F1E8"; ctx.font = "800 13px 'Inter Tight', sans-serif";
+    const above = p.y > cy; const ny = above ? p.y + 26 : p.y - 30;
+    ctx.fillText(b.name.length > 26 ? b.name.slice(0, 25) + "..." : b.name, p.x, ny);
+    ctx.fillStyle = lead ? "#FFC21A" : "#9A958C"; ctx.font = "500 13px 'DM Mono', monospace"; ctx.fillText(fmtDeal(b) + (lead ? (booked ? "  won" : "  best") : out ? "  out" : ""), p.x, ny + 16);
+    ctx.globalAlpha = 1;
+  });
+  // Speech bubbles: what each agent last said to the others
+  SW.parts.filter(p => p.bid).forEach(p => {
+    const bub = SW.bubbles[p.name]; if (!bub) return;
+    bub.t += 1 / 60; const life = 7, a = bub.t < .3 ? bub.t / .3 : bub.t > life - 1 ? Math.max(0, life - bub.t) : 1;
+    if (a <= 0) return;
+    ctx.font = "500 12px 'Inter Tight', sans-serif";
+    const lines = wrap(ctx, bub.text, 210), bw = Math.max(...lines.map(l => ctx.measureText(l).width)) + 20, bh = lines.length * 16 + 12;
+    const above = p.y > cy;
+    let bx = p.x - bw / 2, by = above ? p.y + 52 : p.y - 50 - bh;
+    bx = Math.max(6, Math.min(w - bw - 6, bx)); by = Math.max(6, Math.min(h - bh - 6, by));
+    ctx.globalAlpha = a; ctx.fillStyle = "#1F1F22"; rrect(ctx, bx, by, bw, bh, 10); ctx.fill();
+    ctx.strokeStyle = p.bid.lead ? "rgba(255,194,26,.6)" : "rgba(245,241,232,.15)"; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = "#F5F1E8"; ctx.textAlign = "left"; lines.forEach((l, i) => ctx.fillText(l, bx + 10, by + 20 + i * 16));
+    ctx.globalAlpha = 1;
+  });
 }
 function renderSwarm(A) {
   const box = $("swarmBox");
-  if (!box.querySelector("canvas")) { box.innerHTML = '<div class="racehead"><b id="swTitle"></b><span><span id="swStatus"></span> <span class="timer" id="raceTimer"></span></span></div><canvas id="swarm" aria-label="Every place as a dot; the places bidding for the current group circle it"></canvas><div id="swVerdict"></div>'; swarmStart($("swarm")); }
+  if (!box.querySelector("canvas")) { box.innerHTML = '<div class="racehead"><b id="swTitle"></b><span><span id="swStatus"></span> <span class="timer" id="raceTimer"></span></span></div><canvas id="swarm" aria-label="The agents competing for the current group, and the messages they send each other"></canvas><div id="swVerdict"></div>'; swarmStart($("swarm")); }
   raceA = A;
   swarmSync(state.merchants, A);
   const on = state.merchants.filter(m => m.active).length;
@@ -717,7 +770,7 @@ function renderMarket() {
   const board = top.length ? '<table><thead><tr><th>Place</th><th class="n">Offers</th><th class="n">Won</th><th class="n">Win rate</th><th class="n">Seats</th><th class="n">Money</th><th class="n">Close losses</th></tr></thead><tbody>' +
     top.map(x => '<tr class="click" data-pick="' + x.id + '"><td><strong>' + esc(x.name) + '</strong></td><td class="n">' + x.offers + '</td><td class="n">' + x.wins + '</td><td class="n">' + x.winRate + '%</td><td class="n">' + x.seats + '</td><td class="n">' + money(x.revenue) + '</td><td class="n" style="color:' + (close[x.id] ? "var(--gold)" : "var(--muted)") + '">' + (close[x.id] || 0) + '</td></tr>').join("") + '</tbody></table><p class="hint" style="margin-top:6px">Close losses: lost by 3 points or less. Those places should raise their max.</p>'
     : '<p class="empty">No offers yet. Tag @PickMe in a group chat to start.</p>';
-  if (!$("swarmBox")) $("colM").innerHTML = '<h2 class="big">The market, live</h2><div id="swarmBox"></div><div class="sec" id="mBoard"></div><div class="sec" id="mGroups"></div>';
+  if (!$("swarmBox")) $("colM").innerHTML = '<h2 class="big">Agents negotiating, live</h2><div id="swarmBox"></div><div class="sec" id="mBoard"></div><div class="sec" id="mGroups"></div>';
   renderSwarm(live);
   setHtml($("mBoard"), '<h2>Top places</h2>' + board); setHtml($("mGroups"), '<h2>Groups</h2>' + bookingsHtml(market ? market.bookings : [], true));
   setHtml($("colR"), thinkingHtml(live, false) + feedHtml(state.events, "Every agent’s reasoning"));
@@ -784,7 +837,11 @@ function go(v, id) {
 }
 async function load() {
   try {
+    const keepRules = pending ? Object.fromEntries(state.merchants.map(x => [x.id, x.rules])) : null;
     state = await api("/api/state");
+    if (keepRules) state.merchants.forEach(x => { if (keepRules[x.id]) x.rules = keepRules[x.id]; });
+    online(true);
+    try { $("howto").hidden = !!localStorage.getItem("pickme_howto") || !!(state.me && state.me.admin); } catch (_) {}
     $("signin").classList.remove("show");
     admin = !!(state.me && state.me.admin);
     document.querySelectorAll(".admin-only").forEach(el => el.hidden = !admin);
@@ -801,15 +858,41 @@ async function load() {
     render();
   } catch (e) {
     if (/sign in|key/i.test(e.message)) { $("signin").classList.add("show"); return; }
+    if (/fetch|network|Failed|load/i.test(e.message)) { online(false); return; }
     $("mode").textContent = e.message;
   }
 }
 
 /* ---------- Changes ---------- */
-async function saveRules(patch, msg) {
+// Deal edits feel instant: the page updates before the server answers, the changed line flashes,
+// "Saved" confirms it, and Undo puts the old value back. If the save fails, it rolls back.
+let pending = 0;
+const BULLET = { minParty: "who", discountPct: "open", pointsMultiplier: "open", maxDiscountPct: "max", maxPointsMultiplier: "max", slowNights: "slow", days: "slow", perk: "perk" };
+function localRules(r, patch) {
+  const n = { ...r, ...patch };
+  const lim = { discountPct: [0, 50], maxDiscountPct: [0, 60], pointsMultiplier: [1, 10], maxPointsMultiplier: [1, 10], minParty: [2, 20], capPerNight: [1, 10] };
+  for (const k in lim) if (typeof n[k] === "number") n[k] = Math.min(lim[k][1], Math.max(lim[k][0], n[k]));
+  n.maxDiscountPct = Math.max(n.maxDiscountPct ?? n.discountPct, n.discountPct);
+  n.maxPointsMultiplier = Math.max(n.maxPointsMultiplier ?? n.pointsMultiplier, n.pointsMultiplier);
+  return n;
+}
+function saveState(t) { const el = $("saveState"); if (el) { el.textContent = t; el.className = "saved" + (t ? " on" : ""); } }
+async function saveRules(patch, msg, isUndo) {
   const m = cur(); if (!m) return;
-  try { const out = await api("/api/merchants/" + m.id, { method: "PATCH", body: JSON.stringify({ rules: patch }) }); Object.assign(m, out); toast(msg || "Saved"); render(); }
-  catch (e) { toast(e.message); }
+  const before = { ...m.rules };
+  m.rules = localRules(m.rules, patch);
+  pending++; render(); saveState("Saving");
+  const keys = [...new Set(Object.keys(patch).map(k => BULLET[k]).filter(Boolean))];
+  keys.forEach(k => { const li = document.querySelector('ul.deal li[data-k="' + k + '"]'); if (li && !CALM) { li.classList.remove("chg"); void li.offsetWidth; li.classList.add("chg"); } });
+  try {
+    const out = await api("/api/merchants/" + m.id, { method: "PATCH", body: JSON.stringify({ rules: patch }) });
+    pending--; Object.assign(m, out); saveState("Saved"); setTimeout(() => saveState(""), 1800);
+    const undo = {}; Object.keys(patch).forEach(k => undo[k] = before[k]);
+    toast(msg || "Saved", isUndo ? null : { label: "Undo", run: () => saveRules(undo, "Undone", true) });
+    render();
+  } catch (e) {
+    pending--; m.rules = before; render(); saveState(""); toast("Couldn't save: " + e.message);
+  }
 }
 document.addEventListener("click", async (ev) => {
   const el = ev.target;
@@ -879,6 +962,7 @@ $("resetBtn").addEventListener("click", async () => {
 });
 $("useKey").addEventListener("click", () => { const k = prompt("Dashboard key"); if (k) { key = k; try { localStorage.setItem("pickme_key", k); } catch (_) {} load(); } });
 $("payX").addEventListener("click", closeCheckout);
+$("howtoX").addEventListener("click", () => { $("howto").hidden = true; try { localStorage.setItem("pickme_howto", "1"); } catch (_) {} });
 if (new URLSearchParams(location.search).get("login") === "failed") setTimeout(() => toast("Whop sign-in didn't work. Try again."), 300);
 
 // Whop embedded checkout: the owner pays without leaving the page. The payment webhook turns the agent on.
