@@ -359,6 +359,11 @@ ${dockCss}
   .simctl { display: flex; margin-right: 6px; padding-right: 12px; border-right: 1px solid var(--line); gap: 8px; align-items: center; flex-shrink: 0; }
   .simnote { color: var(--gold); font-weight: 800; font-size: 13px; }
   .cols.focus { grid-template-columns: minmax(0, 1fr); }
+  .cols.mk { grid-template-columns: minmax(0, 1fr) 330px; }
+  .cols.mk #colL { display: none; position: fixed; top: 124px; left: 20px; width: 400px; max-height: calc(100vh - 220px); overflow-y: auto; z-index: 85; background: var(--ink); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 30px 80px rgba(0,0,0,.6); }
+  body.places-open .cols.mk #colL { display: block; }
+  .cols.mk #net { height: 68vh; min-height: 560px; }
+  .placesbtn[aria-expanded="true"] { background: var(--paper); color: var(--ink); }
   .cols.two { grid-template-columns: 360px minmax(0, 1fr); }
   .cols.two #colR { display: none; }
   .cols.two #colM { border-right: 0; }
@@ -870,7 +875,7 @@ function netStart(canvas) {
   let drag = null;
   canvas.style.cursor = "grab"; canvas.style.touchAction = "none";
   canvas.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, ry: NET.ry || 0, rx: NET.rx || 0 }; canvas.setPointerCapture(e.pointerId); canvas.style.cursor = "grabbing"; });
-  canvas.addEventListener("pointermove", (e) => { if (!drag) return; NET.ry = drag.ry + (e.clientX - drag.x) * 0.008; NET.rx = Math.max(-1.2, Math.min(1.2, drag.rx + (e.clientY - drag.y) * 0.008)); if (CALM) { net3Draw(); netDraw(ctx); } });
+  canvas.addEventListener("pointermove", (e) => { if (!drag) return; NET.ry = drag.ry + (e.clientX - drag.x) * 0.008; NET.rx = Math.max(-1.2, Math.min(1.2, drag.rx - (e.clientY - drag.y) * 0.008)); if (CALM) { net3Draw(); netDraw(ctx); } });
   const end = () => { drag = null; canvas.style.cursor = "grab"; };
   canvas.addEventListener("pointerup", end); canvas.addEventListener("pointercancel", end);
   cancelAnimationFrame(NET.raf);
@@ -1271,6 +1276,8 @@ function renderMarket() {
     : '<p class="empty">No offers yet. Tag @PickMe in a group chat to start.</p>';
   const G = groupA();
   $("cols").classList.toggle("focus", !!G);
+  $("cols").classList.toggle("mk", !G);
+  if (G) document.body.classList.remove("places-open");
   NET.focus = !!G;
   if (G) {
     if (!$("gTitle")) $("colM").innerHTML = '<div class="gtitle" id="gTitle"></div><div id="netBox"></div><h2 class="big" style="margin-top:22px">The negotiation</h2><div id="swarmBox"></div>';
@@ -1304,7 +1311,7 @@ function groupUntil(A) {
 function renderGtabs() {
   const el = $("gtabs"), show = admin && role === "pickme" && view === "market" && page !== "audit";
   el.hidden = !show; if (!show) return;
-  setHtml(el, '<span class="simctl">' + (AU && AU.sim && AU.sim.running ? '<span class="simnote">Simulating...</span>' : '<button type="button" class="btn gold" id="simStart">Simulate a busy night</button>') +
+  setHtml(el, '<span class="simctl"><button type="button" class="btn ghost placesbtn" id="placesBtn" aria-expanded="' + document.body.classList.contains("places-open") + '">Places (' + state.merchants.length.toLocaleString("en-US") + ')</button>' + (AU && AU.sim && AU.sim.running ? '<span class="simnote">Simulating...</span>' : '<button type="button" class="btn gold" id="simStart">Simulate a busy night</button>') +
     (AU && AU.sim && AU.sim.groups ? '<button type="button" class="btn ghost" id="simClear">Clear</button>' : "") + '</span>' +
     '<button type="button" class="gtab" data-group="" aria-selected="' + !groupId + '">All groups</button>' + groups().map(a => {
     const lead = leader(a), st = a.status === "booked" ? "won" : a.status === "idle" ? "" : "live";
@@ -1447,7 +1454,7 @@ function render() {
   document.querySelector(".tabs").hidden = custOn;
   if (custOn) { $("strip").hidden = true; $("gtabs").hidden = true; $("audit").hidden = true; $("backBtn").hidden = true; renderCustomer(); return; }
   renderGtabs();
-  if (!(admin && view === "market")) { $("cols").classList.remove("focus"); NET.focus = false; }
+  if (!(admin && view === "market")) { $("cols").classList.remove("focus", "mk"); NET.focus = false; document.body.classList.remove("places-open"); }
   $("cols").classList.toggle("two", !(admin && view === "market"));
   const A = L();
   const on = !!(A && A.bids && A.bids.length && A.status !== "booked" && A.status !== "idle");
@@ -1528,6 +1535,8 @@ document.addEventListener("click", async (ev) => {
   const fl = el.closest("[data-filter]"); if (fl) { auditFilter = fl.dataset.filter; return renderAudit(); }
   if (el.closest("#bPlay")) return playBars();
   if (el.closest("#simStart")) { const r = await api("/api/sim/start", { method: "POST", body: "{}" }).catch(e => ({ note: e.message })); toast(r.started ? "Simulating a busy night. Made-up groups, no real bookings." : (r.note || "Couldn't start")); groupId = null; return load(); }
+  if (el.closest("#placesBtn")) { const o = document.body.classList.toggle("places-open"); el.closest("#placesBtn").setAttribute("aria-expanded", o); if (o) { const q = $("placeSearch"); if (q) q.focus(); } return; }
+  if (document.body.classList.contains("places-open") && !el.closest("#colL")) { document.body.classList.remove("places-open"); const pb = $("placesBtn"); if (pb) pb.setAttribute("aria-expanded", "false"); }
   if (el.closest("#pairGo")) return pairNow();
   if (el.closest("#pairFriends")) { const b = el.closest("#pairFriends"); b.disabled = true; const r = await api("/api/mirror/friends", { method: "POST", body: "{}" }).catch(e => ({ did: e.message })); b.disabled = false; toast(r.did || "Done"); return load(); }
   if (el.closest("#pairStop")) { await api("/api/mirror/stop", { method: "POST", body: "{}" }).catch(() => null); MIR = null; toast("Stopped. That chat isn't shown or recorded anymore."); return load(); }
@@ -1573,7 +1582,7 @@ document.addEventListener("change", (ev) => { if (ev.target.id === "placeSel") g
 document.addEventListener("input", (ev) => { if (ev.target.id === "placeSearch") { query = ev.target.value; renderPlist(); } if (ev.target.id === "auditSearch") { auditQuery = ev.target.value; renderAudit(); } });
 document.addEventListener("keydown", (ev) => {
   if (ev.key === "Enter" && ev.target && ev.target.id === "pairCode") { ev.preventDefault(); pairNow(); return; }
-  if (ev.key === "Escape") closeCheckout();
+  if (ev.key === "Escape") { closeCheckout(); document.body.classList.remove("places-open"); const pb = $("placesBtn"); if (pb) pb.setAttribute("aria-expanded", "false"); }
   if (ev.key === "Enter" && ev.target.name === "perk") { ev.preventDefault(); ev.target.blur(); saveRules({ perk: ev.target.value }, "Perk saved"); }
 });
 document.addEventListener("focusout", (ev) => { const m = cur(); if (ev.target.name === "perk" && m && ev.target.value.trim() && ev.target.value !== m.rules.perk) saveRules({ perk: ev.target.value }, "Perk saved"); });
