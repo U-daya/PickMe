@@ -145,7 +145,7 @@ export async function handle(msg: Inbound) {
   if (session?.awaitingGo && !isNewPlan) {
     if (/^(yes|yess+|y|yeah|yea|yep|yup|sure|ok|okay|go|go ahead|do it|let'?s go|lets do it|bet|send it|👍)[!. ]*$/.test(goText)) {
       session.awaitingGo = false; await saveSession(msg, session);
-      return startBidding(msg, session);
+      return session.kind === "fitness" ? startStudioBidding(msg, session) : startBidding(msg, session);
     }
     if (/^(no|nah|nope|cancel|stop|never ?mind)[!. ]*$/.test(goText)) {
       session.awaitingGo = false; session.offers = []; await saveSession(msg, session);
@@ -337,26 +337,36 @@ async function bookOffer(msg: Inbound, session: Session, pick: number) {
 async function planWorkout(msg: Inbound, req: PlanRequest) {
   await logEvent({ type: "request", text: `Group asked: "${msg.text}" (${req.query}, ${req.dayName} ${req.date}, ${req.party} people)` });
   await reply(msg, "On it...");
-  let classes: FitClass[] = [];
-  try { classes = await findGroupClasses(req, `${req.query} class`); } catch (e: any) { console.error("[fitness]", e.message); }
-  if (!classes.length) return reply(msg, `Couldn't find a ${req.query} class on ${req.dayName} with ${req.party} open spots. Try another day or time?`);
+  let found: Awaited<ReturnType<typeof findGroupClasses>> = { classes: [], funnel: { total: 0, fit: 0, open: 0 } };
+  try { found = await findGroupClasses(req, `${req.query} class`); } catch (e: any) { console.error("[fitness]", e.message); }
+  const { classes, funnel } = found;
+  console.log(`[fitness] funnel ${JSON.stringify(funnel)}`);
+  if (!classes.length) return reply(msg, `No ${req.query} class with ${req.party} spots ${req.dayName}. Another day?`);
   const bot = (process.env.SENDBLUE_FROM_NUMBER ?? "").replace(/\D/g, "");
   const voters = msg.groupId ? msg.participants.filter((p) => p.replace(/\D/g, "") !== bot).length || 1 : 1;
-  // Each studio's agent makes an opening offer (points + its perk), then they bid like restaurants
+  // Each studio's agent makes an opening offer (points + its perk); they bid after the group says yes
   const offers = await classOffers(classes);
   const prefs = combine(await getPrefs(groupKey(msg)));
   const liveId = Math.random().toString(36).slice(2, 10);
   await setLive({ id: liveId, ask: msg.text, dayName: req.dayName, party: req.party, occasion: "workout", status: "collecting", round: 0, bids: [], raises: 0, startedAt: new Date().toISOString() });
-  await saveSession(msg, { kind: "fitness", req, offers, classes, prefs, createdAt: new Date().toISOString(), votes: {}, voters, liveId, raises: 0 });
+  await saveSession(msg, { kind: "fitness", req, offers, classes, prefs, createdAt: new Date().toISOString(), votes: {}, voters, liveId, raises: 0, awaitingGo: true });
+  await logEvent({ type: "info", text: `Checked ${funnel.total} studios: ${funnel.fit} do ${req.query}, ${funnel.open} have room` });
+  const head = funnel.total > classes.length ? `${funnel.total} studios → ${funnel.fit} do ${req.query} → ${funnel.open} have room` : `${classes.length} ${req.query} classes have room ${req.dayName}`;
+  return reply(msg, `${head}\nReply yes and the top ${classes.length} fight for you.`);
+}
+
+async function startStudioBidding(msg: Inbound, session: Session) {
+  const { req, offers, classes, liveId } = session;
+  if (!liveId || !classes) return;
   const willAuction = offers.length > 1 && process.env.AUTO_BID !== "off";
   for (const c of classes) {
     const o = offers.find((x) => x.n === c.n)!;
     await sleep(1200);
     await reply(msg, classText(c, req.party, { perk: o.perk, points: o.pointsMultiplier }));
-    await logEvent({ type: "offer", text: `${c.studio} offered ${c.name} at ${c.time}: ${o.pointsMultiplier}x Bilt points + ${o.perk}` });
+    await logEvent({ type: "offer", text: `${c.studio}: ${c.name} ${c.time}, ${o.pointsMultiplier}x + ${o.perk}` });
     await patchLive(liveId, (s) => { s.bids.push({ ...toBid(o), slow: isSlow(o, req) }); });
   }
-  if (!willAuction) { await patchLive(liveId, (s) => { s.status = "voting"; }); return reply(msg, "Reply with a number to vote."); }
+  if (!willAuction) { await patchLive(liveId, (s) => { s.status = "voting"; }); return reply(msg, "Reply a number to vote."); }
   return studioAuction(msg);
 }
 

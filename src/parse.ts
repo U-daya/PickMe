@@ -6,6 +6,7 @@ export type PlanRequest = {
   party: number;
   preferredTime: string; // "19:30"
   occasion: "dinner" | "lunch" | "brunch" | "drinks" | "workout";
+  area?: string; // a neighborhood they named, like "williamsburg"
   query?: string; // for workouts: "spin", "barre", "yoga"; for food: a cuisine like "italian" or "sushi"
 };
 
@@ -27,6 +28,13 @@ function addDays(y: number, m: number, d: number, n: number) {
   const dt = new Date(Date.UTC(y, m - 1, d + n));
   return dt.toISOString().slice(0, 10);
 }
+
+export const AREAS: Record<string, string> = {
+  "meatpacking": "Meatpacking", "west village": "West Village", "east village": "East Village", "greenwich village": "Greenwich Village", "the village": "Greenwich Village",
+  "chelsea": "Chelsea", "soho": "SoHo", "tribeca": "Tribeca", "flatiron": "Flatiron", "nolita": "Nolita", "lower east side": "Lower East Side", "les": "Lower East Side",
+  "midtown": "Midtown", "upper west side": "Upper West Side", "uws": "Upper West Side", "upper east side": "Upper East Side", "ues": "Upper East Side",
+  "williamsburg": "Williamsburg", "greenpoint": "Greenpoint", "dumbo": "DUMBO", "park slope": "Park Slope", "bushwick": "Bushwick", "astoria": "Astoria", "long island city": "Long Island City", "lic": "Long Island City",
+};
 
 export function parsePlan(text: string): PlanRequest | null {
   const t = text.toLowerCase();
@@ -71,5 +79,6 @@ export function parsePlan(text: string): PlanRequest | null {
   }
 
   const query = isFitness ? (t.match(/\b(spin|cycling|yoga|pilates|hiit|barre|boxing|bootcamp|barry'?s)\b/)?.[1] ?? "workout class") : t.match(/\b(italian|pasta|pizza|sushi|japanese|ramen|korean|chinese|thai|indian|mexican|tacos|french|spanish|tapas|greek|mediterranean|steak|steakhouse|seafood|oysters|burgers|vegan|wine|cocktails?)\b/)?.[1];
-  return { kind: isFitness ? "fitness" : "dining", date, dayName, party, preferredTime, occasion, query };
+  const areaKey = Object.keys(AREAS).find((a) => new RegExp(`\\b${a}\\b`).test(t));
+  return { kind: isFitness ? "fitness" : "dining", date, dayName, party, preferredTime, occasion, query, ...(areaKey ? { area: AREAS[areaKey] } : {}) };
 }

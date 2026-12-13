@@ -31,6 +31,8 @@ export const MAX_OFFERS = 4;    // how many places actually compete in the group
 const SHORTLIST = 12;           // how many we check for open tables
 const AT_ONCE = 4;              // Bilt allows 60 calls a minute, so check a few at a time
 
+const HOME = ["Meatpacking", "West Village", "Chelsea"]; // where PickMe started
+
 export type Funnel = { total: number; fit: number; checked: number; open: number };
 
 function occasionOk(m: Merchant, occasion: PlanRequest["occasion"]) {
@@ -46,23 +48,32 @@ export async function collectOffers(req: PlanRequest, prefs?: Combined): Promise
   // 1) Filters that need no Bilt call: day, group size, nightly cap, group's no-gos, the occasion, a cuisine they named
   const passing: { m: Merchant; f: ReturnType<typeof fit> | null; score: number }[] = [];
   const otherCuisine: typeof passing = []; // used only if nothing serves the cuisine they named
+  const otherArea: typeof passing = [];    // used only if nothing is in the area they named
   for (const m of all) {
     if (!m.rules.days.includes(req.dayName)) { declined.push(`${m.name}: not offering ${req.dayName}`); continue; }
     if (req.party < m.rules.minParty) { declined.push(`${m.name}: needs ${m.rules.minParty}+ people`); continue; }
     if (!occasionOk(m, req.occasion)) { declined.push(`${m.name}: not a ${req.occasion} spot`); continue; }
     const f = prefs?.people ? fit(m, prefs, mainPrice({ merchant: m, discountPct: m.rules.discountPct })) : null;
     if (f?.skip) { declined.push(`${m.name}: the group said no to ${m.tags?.[0] ?? m.short}`); continue; }
-    if ((await winsOn(m.id, req.date)) >= m.rules.capPerNight) { declined.push(`${m.name}: already has ${m.rules.capPerNight} groups that night`); continue; }
     const deal = m.rules.discountPct + 2 * (m.rules.pointsMultiplier - 1);
     const slowBonus = (m.rules.slowNights ?? []).includes(req.dayName) ? 6 : 0; // slow-night places are hungrier
-    const entry = { m, f, score: (f?.score ?? 0) * 10 + deal + slowBonus + Math.random() * 4 };
+    const near = !req.area && HOME.some((h) => (m.area ?? m.address ?? "").includes(h)) ? 5 : 0; // no area named: nearby first
+    const entry = { m, f, score: (f?.score ?? 0) * 10 + deal + slowBonus + near + Math.random() * 4 };
+    if (req.area && !`${m.area ?? ""} ${m.address}`.toLowerCase().includes(req.area.toLowerCase())) { otherArea.push(entry); continue; }
     const cuisine = req.query && req.kind === "dining" ? req.query.replace(/s$/, "") : null;
     const tagText = `${(m.tags ?? []).join(" ")} ${m.short} ${m.name}`.toLowerCase();
     (cuisine && !tagText.includes(cuisine) ? otherCuisine : passing).push(entry);
   }
   if (!passing.length) passing.push(...otherCuisine);
+  if (!passing.length) passing.push(...otherArea);
   passing.sort((a, b) => b.score - a.score);
-  const shortlist = passing.slice(0, SHORTLIST);
+  // Nightly caps are a store read each, so only check them for the best candidates
+  const shortlist: typeof passing = [];
+  for (const p of passing) {
+    if (shortlist.length >= SHORTLIST) break;
+    if ((await winsOn(p.m.id, req.date)) >= p.m.rules.capPerNight) { declined.push(`${p.m.name}: already has ${p.m.rules.capPerNight} groups that night`); continue; }
+    shortlist.push(p);
+  }
 
   // 2) Real open tables on Bilt, a few at a time, until we have enough places to compete
   const [from, to] = req.occasion === "lunch" || req.occasion === "brunch" ? ["11:00", "15:00"] : req.occasion === "drinks" ? ["20:00", "23:00"] : ["17:00", "22:00"];

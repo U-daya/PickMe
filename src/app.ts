@@ -22,7 +22,7 @@ import { fontFile, tryLinks } from "./ui.js";
 import QRCode from "qrcode";
 import { startLogin, finishLogin, logout, whoIs, whopLoginOn, type Who } from "./whopauth.js";
 import { returnHtml } from "./whopreturn.js";
-import { importRestaurants } from "./importer.js";
+import { importPlaces } from "./importer.js";
 
 export const app = new Hono();
 
@@ -252,8 +252,7 @@ app.post("/api/merchants/:id/onboard", async (c) => {
 
 // Admin: fill PickMe with real Bilt restaurants (Meatpacking and nearby), each with its own deal
 app.post("/api/import", async (c) => {
-  const { target } = await c.req.json().catch(() => ({}));
-  try { return c.json(await importRestaurants(Math.min(150, Math.max(4, Number(target) || 100)))); }
+  try { return c.json(await importPlaces()); }
   catch (e: any) { return c.json({ error: `Bilt search failed: ${e.message}` }, 502); }
 });
 

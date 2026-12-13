@@ -44,8 +44,9 @@ await step("day-of follow-through", async () => {
   await say("+1222", "where are we going?"); has(take(), /maps\.apple\.com/, "recap");
 });
 await step("studios bid for a workout", async () => {
-  await say("+1111", "pickme spin saturday, 3 of us"); const m = take();
-  has(m, /On it/, "studio ask"); has(m, /\dx points \+/, "studio offer with points and perk");
+  await say("+1111", "pickme spin saturday, 3 of us"); has(take(), /Reply yes/, "studios lined up");
+  await say("+1222", "yes"); const m = take();
+  has(m, /\dx points \+/, "studio offer with points and perk");
   has(m, /bidding/, "studio auction starts");
   has(m, /FINAL OFFERS\n\d+ studios/, "studio final board");
   const live = await getLive(); assert.equal(live?.occasion, "workout"); assert.ok((live?.raises ?? 0) > 0, "live view shows studio raises");
@@ -55,7 +56,7 @@ await step("100 places narrow down to 4 that compete", async () => {
   const { listMerchants, saveMerchants, DEFAULT_RULES } = await import("../src/merchants.js");
   const list = await listMerchants();
   const kinds = ["italian", "sushi", "steakhouse", "wine bar", "mexican", "korean"];
-  for (let i = 0; i < 100; i++) list.push({ kind: "restaurant", id: "fake" + i, name: "Place " + i, short: kinds[i % 6], address: "x", active: true,
+  for (let i = 0; i < 100; i++) list.push({ kind: "restaurant", id: "fake" + i, name: "Place " + i, short: kinds[i % 6], address: "x", area: i % 2 ? "Chelsea" : "Williamsburg", active: true,
     rules: { ...DEFAULT_RULES, days: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], minParty: 2 + (i % 5), discountPct: 5 + (i % 4) * 5, maxDiscountPct: 30, pointsMultiplier: 1 + (i % 3), maxPointsMultiplier: 5, capPerNight: 2, bidWith: "both", slowNights: ["Tue"] },
     tags: [kinds[i % 6]], stats: { offers: 0, wins: 0 } } as any);
   await saveMerchants(list);
@@ -64,6 +65,13 @@ await step("100 places narrow down to 4 that compete", async () => {
   const offers = m.filter((x) => /^#\d /.test(x));
   assert.ok(offers.length >= 2 && offers.length <= 4, `2 to 4 offers, got ${offers.length}`);
   has(m, /^Final\./, "they competed");
+  await say("+1111", "1"); await say("+1222", "1"); take();
+});
+await step("a named area only brings places from there", async () => {
+  await say("+1333", "@PickMe dinner in williamsburg friday, 3 of us"); has(take(), /Reply yes/, "lined up");
+  await say("+1111", "yes"); const m = take();
+  const picks = m.filter((x) => /^#\d Place (\d+)/.test(x)).map((x) => +x.match(/Place (\d+)/)![1]);
+  assert.ok(picks.length >= 2 && picks.every((n) => n % 2 === 0), `only Williamsburg places, got ${picks}`);
   await say("+1111", "1"); await say("+1222", "1"); take();
 });
 await step("results and rating", async () => {

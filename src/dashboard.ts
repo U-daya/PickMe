@@ -170,8 +170,8 @@ ${dockCss}
 
 <main>
   <section aria-labelledby="restos-h">
-    <h2 id="restos-h">Restaurants <span class="count" id="restoCount"></span></h2>
-    <div class="import admin-only"><button class="btn" type="button" id="importBtn">Add 100 Bilt restaurants</button><span class="note" id="importNote"></span></div>
+    <h2 id="restos-h">Places <span class="count" id="restoCount"></span></h2>
+    <div class="import admin-only"><button class="btn" type="button" id="importBtn">Add more Bilt places</button><span class="note" id="importNote"></span></div>
     <div id="restos"></div>
     <div class="resto off">
       <p class="name" style="font-size:18px">Add your restaurant</p>
@@ -266,12 +266,12 @@ function renderRestos() {
   el.innerHTML = list.map(m => {
     const r = m.rules;
     const paid = m.whop && m.whop.status === "active";
-    const chipsHtml = [
-      [r.discountPct + "%", "off"], ["→" + (r.maxDiscountPct ?? r.discountPct) + "%", "max"], [r.pointsMultiplier + "x", "points"], [r.minParty + "+", "group"],
-    ].map((c, i) => '<div class="chip' + (i === 0 ? " hot" : "") + '"><b>' + c[0] + '</b><span>' + c[1] + '</span></div>').join("");
+    const chipsHtml = (m.kind === "studio"
+      ? [[r.pointsMultiplier + "x", "points"], ["→" + (r.maxPointsMultiplier ?? r.pointsMultiplier) + "x", "max"], [r.minParty + "+", "group"]]
+      : [[r.discountPct + "%", "off"], ["→" + (r.maxDiscountPct ?? r.discountPct) + "%", "max"], [r.pointsMultiplier + "x", "points"], [r.minParty + "+", "group"]]).map((c, i) => '<div class="chip' + (i === 0 ? " hot" : "") + '"><b>' + c[0] + '</b><span>' + c[1] + '</span></div>').join("");
     const week = DAYS.map(d => '<span class="wd' + ((r.slowNights || []).includes(d) && r.days.includes(d) ? " slow" : r.days.includes(d) ? " on" : "") + '">' + d.charAt(0) + '</span>').join("");
     return '<article class="resto ' + (m.active ? "" : "off") + '" data-id="' + m.id + '">' +
-      '<div class="row"><div><p class="name">' + esc(m.name) + '</p><p class="meta">' + esc(m.short) + '</p></div>' +
+      '<div class="row"><div><p class="name">' + esc(m.name) + '</p><p class="meta">' + (m.kind === "studio" ? "Studio · " : "") + esc(m.short) + (m.area ? " · " + esc(m.area) : "") + '</p></div>' +
       '<button class="switch" aria-pressed="' + m.active + '" data-act="toggle" aria-label="' + (m.active ? "Turn off " : "Turn on ") + esc(m.name) + ' agent"><span class="knob"></span>' + (m.active ? "Live" : "Off") + '</button></div>' +
       '<div class="chips">' + chipsHtml + '</div>' +
       '<p class="perk">+ ' + esc(r.perk) + '</p>' +
@@ -469,7 +469,7 @@ document.addEventListener("click", (e) => { if (e.target && e.target.id === "mor
 document.getElementById("importBtn").addEventListener("click", async () => {
   const b = document.getElementById("importBtn"), n = document.getElementById("importNote");
   b.disabled = true; n.textContent = "Searching Bilt... this takes about a minute.";
-  try { const r = await api("/api/import", { method: "POST", body: JSON.stringify({ target: 100 }) }); n.textContent = "Added " + r.added + ". " + r.total + " on PickMe now."; await load(true); }
+  try { const r = await api("/api/import", { method: "POST", body: "{}" }); n.textContent = "+" + r.added + " · " + r.restaurants + " restaurants and bars · " + r.studios + " studios" + (r.done ? " · all areas done" : ""); await load(true); }
   catch (e) { n.textContent = e.message; }
   b.disabled = false;
 });

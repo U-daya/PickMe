@@ -3,6 +3,7 @@
 // (live mode) and sends everyone else the class to book in their Bilt app.
 import { callTool } from "./bilt/client.js";
 import type { PlanRequest } from "./parse.js";
+import { listMerchants } from "./merchants.js";
 
 export type FitClass = { n: number; id: string; studioId: string; studio: string; name: string; time: string; rawStart: string; spots: number | null; points: number | null; instructor?: string };
 
@@ -63,17 +64,40 @@ async function classesAt(studio: { id: string; name: string }, req: PlanRequest)
   });
 }
 
-export async function findGroupClasses(req: PlanRequest, query: string): Promise<FitClass[]> {
-  const studios = await studiosNearby(query);
-  const lists = await Promise.all(studios.map((s: any) => classesAt(s, req).catch((e) => { console.error(`[fitness] ${s.name}: ${e.message}`); return []; })));
+const SYNONYMS: Record<string, string[]> = { spin: ["spin", "cycling", "cycle"], cycling: ["spin", "cycling", "cycle"], "barry's": ["hiit", "barry"], barrys: ["hiit", "barry"], bootcamp: ["hiit", "bootcamp"] };
+const HOME = ["Meatpacking", "West Village", "Chelsea"];
+
+// Studios on PickMe that fit: right kind of class, the area they named (or nearby first), slow nights first
+async function shortlistStudios(req: PlanRequest) {
+  const all = (await listMerchants()).filter((m) => m.kind === "studio" && m.active);
+  const words = SYNONYMS[req.query ?? ""] ?? [req.query ?? ""];
+  const kind = all.filter((m) => req.query === "workout class" || words.some((w) => `${(m.tags ?? []).join(" ")} ${m.name} ${m.short}`.toLowerCase().includes(w)));
+  let fit = req.area ? kind.filter((m) => `${m.area ?? ""} ${m.address}`.toLowerCase().includes(req.area!.toLowerCase())) : kind;
+  if (!fit.length) fit = kind;
+  const score = (m: (typeof all)[number]) => ((m.rules.slowNights ?? []).includes(req.dayName) ? 5 : 0) + (!req.area && HOME.some((h) => (m.area ?? "").includes(h)) ? 4 : 0) + Math.random() * 3;
+  return { total: all.length, fit: fit.length, list: fit.sort((a, b) => score(b) - score(a)).slice(0, 10).map((m) => ({ id: m.id, name: m.name })) };
+}
+
+export type FitFunnel = { total: number; fit: number; open: number };
+
+export async function findGroupClasses(req: PlanRequest, query: string): Promise<{ classes: FitClass[]; funnel: FitFunnel }> {
   const toMin = (t: string) => { const m = t.match(/(\d{2}):(\d{2})/); return m ? +m[1] * 60 + +m[2] : 0; };
   const want = toMin(`T${req.preferredTime}`);
-  // One class per studio (the closest to the asked time), so every studio bids once
-  const sorted = lists.flat()
-    .filter((c) => c.spots == null || c.spots >= req.party) // enough room for the whole group
-    .sort((a, b) => Math.abs(toMin(a.rawStart) - want) - Math.abs(toMin(b.rawStart) - want));
-  const seen = new Set<string>();
-  return sorted.filter((c) => !seen.has(c.studioId) && seen.add(c.studioId)).slice(0, 3).map((c, i) => ({ ...c, n: i + 1 }));
+  const picked = new Map<string, FitClass>();
+  const take = (list: FitClass[]) => {
+    // One class per studio (the closest to the asked time with room for the whole group), so every studio bids once
+    for (const c of list.filter((c) => c.spots == null || c.spots >= req.party).sort((a, b) => Math.abs(toMin(a.rawStart) - want) - Math.abs(toMin(b.rawStart) - want)))
+      if (!picked.has(c.studioId)) { picked.set(c.studioId, c); break; }
+  };
+  const short = process.env.TEST_FAKE_BILT === "1" ? { total: 0, fit: 0, list: [] as { id: string; name: string }[] } : await shortlistStudios(req);
+  const studios = short.list.length ? short.list : await studiosNearby(query); // nothing imported yet: search Bilt live
+  // Check classes a few studios at a time (Bilt allows 60 calls a minute) until 4 studios have room
+  for (let i = 0; i < studios.length && picked.size < 4; i += 4) {
+    const lists = await Promise.all(studios.slice(i, i + 4).map((s: any) => classesAt(s, req).catch((e) => { console.error(`[fitness] ${s.name}: ${e.message}`); return [] as FitClass[]; })));
+    lists.forEach((l) => take(l as FitClass[]));
+  }
+  const classes = [...picked.values()].slice(0, 4).map((c, i) => ({ ...c, n: i + 1 }));
+  return { classes, funnel: { total: short.total || studios.length, fit: short.fit || studios.length, open: picked.size } };
 }
 
 export async function bookOneSeat(c: FitClass) {

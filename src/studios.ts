@@ -2,6 +2,7 @@
 // A studio's class becomes an "offer" in the same shape restaurants use, so studios run through the
 // same auction engine (negotiate.ts) with the same owner limits. Points only: studios don't discount.
 import { getJSON } from "./store.js";
+import { listMerchants } from "./merchants.js";
 import type { Offer } from "./offers.js";
 import type { FitClass } from "./fitness.js";
 
@@ -18,6 +19,8 @@ const DEMO: Record<string, StudioRules> = {
 // Owners' saved rules live under "studios" (studio id -> rules); anything unsaved gets the default
 export async function studioRules(id: string): Promise<StudioRules> {
   if (process.env.TEST_FAKE_BILT === "1" && DEMO[id]) return DEMO[id];
+  const m = (await listMerchants()).find((x) => x.id === id && x.kind === "studio"); // imported studio: its own deal
+  if (m) return { perk: m.rules.perk, pointsMultiplier: m.rules.pointsMultiplier, maxPointsMultiplier: m.rules.maxPointsMultiplier ?? m.rules.pointsMultiplier + 2, slowNights: m.rules.slowNights ?? [] };
   const saved = await getJSON<Record<string, Partial<StudioRules>>>("studios", {});
   return { ...DEFAULT, ...(saved[id] ?? {}) };
 }

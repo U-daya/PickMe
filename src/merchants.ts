@@ -23,6 +23,7 @@ export type Merchant = {
   name: string;
   short: string;
   address: string;
+  area?: string; // neighborhood, from the Bilt search it was imported with
   active: boolean; // only active (paying) restaurants can send offers
   rules: Rules;
   whop?: { email?: string; membershipId?: string; status?: string; updatedAt?: string };
