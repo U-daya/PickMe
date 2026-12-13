@@ -34,7 +34,7 @@ ${fontCss}
   .brand { font-family: "Anton", sans-serif; font-size: 21px; letter-spacing: .02em; margin: 0; font-weight: 400; display: flex; align-items: flex-end; gap: 1px; line-height: 1; }
   .brand .paddle { height: 25px; width: auto; margin-bottom: -1px; }
   .where { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
-  .where b { font-family: "Anton", sans-serif; font-weight: 400; font-size: 21px; text-transform: uppercase; letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 22vw; }
+  .where b { color: var(--muted); font-family: "Anton", sans-serif; font-weight: 400; font-size: 21px; text-transform: uppercase; letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 22vw; }
   .where span { color: var(--muted); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   @media (max-width: 1500px) { .where span { display: none; } }
   .back { appearance: none; border: 1px solid var(--line); background: none; border-radius: 8px; padding: 5px 10px; cursor: pointer; font-weight: 700; font-size: 13px; }
