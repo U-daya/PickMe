@@ -77,3 +77,6 @@ export function tryLinks() {
   const pretty = d.length === 11 && d.startsWith("1") ? `(${d.slice(1, 4)}) ${d.slice(4, 7)}-${d.slice(7)}` : number;
   return { number, pretty, smsIos: `sms:${number}&body=${body}`, smsAndroid: `sms:${number}?body=${body}` };
 }
+
+// The logo mark: a bidding paddle with a gold P (places bid for your group). Paddle colour = --paddle (red by default).
+export const logoSvg = `<svg class="paddle" viewBox="0 0 26 34" width="26" height="34" aria-hidden="true"><g transform="rotate(-14 13 17)"><rect x="11" y="19" width="4" height="14" rx="2" fill="#B07A12"/><circle cx="13" cy="12" r="11.5" fill="var(--paddle, #D93B24)"/><circle cx="13" cy="12" r="9.2" fill="none" stroke="rgba(255,194,26,.35)" stroke-width=".8"/><text x="13" y="17.4" text-anchor="middle" font-family="Anton, sans-serif" font-size="15" fill="#FFC21A">P</text></g></svg>`;
