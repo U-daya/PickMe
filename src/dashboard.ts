@@ -685,6 +685,19 @@ function feedHtml(events, title) {
   }).join("") + '</ul>';
 }
 
+// If the log has nothing for this place (it was cleared, or older lines rolled off), show what the live state knows
+function ownFeed(events, A) {
+  if (events.some(e => e.type === "agent" || e.type === "offer" || e.type === "win") || !A || !A.bids) return events;
+  const at = A.endedAt || A.startedAt, out = [];
+  A.bids.filter(b => b.me).forEach(b => {
+    const d = (b.discount || 0) + "% and " + (b.points || 0) + "x points";
+    if (A.status === "booked" && A.winner === b.n) out.push({ at, type: "win", text: b.name + " won " + (A.dayName || "") + " " + (b.time || "") + " for " + A.party });
+    if (b.last && b.last !== "opened") out.push({ at, type: "agent", text: b.name + "'s agent " + (b.last === "raised" ? "raised to" : b.last === "passed" ? "passed at" : "held at") + " " + d + ": " + (b.reason || "its owner's limits") });
+    out.push({ at: A.startedAt, type: "offer", text: b.name + ": " + (b.startDiscount || 0) + "% off + " + (b.startPoints || 0) + "x, " + (b.time || "") });
+  });
+  return out;
+}
+
 /* ---------- Place view (owner) ---------- */
 function stepper(k, v, unit, gold) { return '<div class="ctl"><button class="pm" type="button" data-step="' + k + '" data-d="-1" aria-label="Lower">&minus;</button><b class="' + (gold ? "g" : "") + '">' + v + unit + '</b><button class="pm" type="button" data-step="' + k + '" data-d="1" aria-label="Raise">+</button></div>'; }
 function days(group, on, enabled) { return '<div class="days ' + (group === "slowNights" ? "slow" : "") + '" data-group="' + group + '">' + DAYS.map(d => '<button type="button" class="day" data-day="' + d + '" aria-pressed="' + on.includes(d) + '"' + (enabled && !enabled.includes(d) ? " disabled" : "") + ' aria-label="' + d + '">' + d.charAt(0) + '</button>').join("") + '</div>'; }
@@ -756,7 +769,7 @@ function renderPlace() {
   // Middle: what the agent is thinking
   if (!$("raceBox")) $("colM").innerHTML = '<h2 class="big">What your agent is thinking</h2><div class="race" id="raceBox"></div><div class="sec" id="feedBox"></div>';
   renderRace($("raceBox"), L(), true);
-  setHtml($("feedBox"), thinkingHtml(L(), true) + feedHtml(mine ? mine.events || [] : [], "Every move and why"));
+  setHtml($("feedBox"), thinkingHtml(L(), true) + feedHtml(ownFeed(mine ? mine.events || [] : [], L()), "Every move and why"));
 
   // No money column in the owner view; just say when the place wins a group
   const row = (mine ? mine.rows : []).find(x => x.id === m.id) || { wins: 0 };
