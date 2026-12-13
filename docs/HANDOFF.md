@@ -182,6 +182,12 @@ Claude copied the repo to its cloud workspace, ran `npm run test:offline` (10 ch
 | `7dfa818` | Network + live trace |
 | `394c62e` | Deal sphere with cubes (superseded) |
 | (next) | Golden pass + this handoff |
+| `f0b929e` | Demo view switch (PickMe / Restaurant owner / Customer), group tabs, full-screen negotiation, customer phone mock |
+| `fd1eddf` | Bid graph (superseded) |
+| `09d89b7` | Bars replaying live (negotiation), sphere: no center pass, drag to rotate |
+| `07ed9e2` | "Simulate a busy night" (8 made-up groups, tagged SIMULATED, Clear removes them) |
+| `bcd2411` | Smarter understanding with Gemini (see section 13) |
+| `cb6ffb3` | Live phone mirror with pairing code; options on their own lines in texts |
 
 `.git` contains `stale*-lock` files that Claude moved aside (it can't delete in this folder). They are safe to delete.
 
@@ -203,7 +209,11 @@ Claude copied the repo to its cloud workspace, ran `npm run test:offline` (10 ch
 | `src/whop.ts`, `src/whopauth.ts`, `src/whopreturn.ts` | Whop webhook, Sign in with Whop, checkout return |
 | `src/card.ts` | Image cards (offer, final board, golden ticket) |
 | `src/landing.ts`, `src/home3d.ts`, `src/ui.ts` | Home page, 3D golden ticket, fonts + try bar |
-| `scripts/test-offline.ts` | `npm run test:offline` (fake Bilt + Sendblue, no AI). 10 checks pass. |
+| `scripts/test-offline.ts` | `npm run test:offline` (fake Bilt + Sendblue, no AI). 12 checks pass. |
+| `scripts/test-ai.ts` | Run on the laptop: shows how Gemini reads sample messages (Claude's VM can't reach Google) |
+| `src/understand.ts` | Gemini reader: fills gaps in tagged requests, reads unclear tagged replies |
+| `src/simulate.ts` | "Simulate a busy night" (no Bilt, AI, bookings or texts) |
+| `src/mirror.ts` | Pairing code + live phone mirror |
 
 ---
 
@@ -215,7 +225,8 @@ Claude copied the repo to its cloud workspace, ran `npm run test:offline` (10 ch
    - `@PickMe drinks in williamsburg friday, 4 of us` → `yes` → vote
    - `@PickMe spin saturday, 3 of us` → `yes` → vote
    - Check: the golden pass appears, lines connect, pulses on raises, gold on booking; trace rows match; owner's pull + reasoning + Undo work.
-3. **Demo mode** (Udaya asked for this "later"): a clearly labeled "Simulate a busy night" button for judges. Many groups asking at once across the real places, many golden passes on the sphere, several negotiations side by side, bookings piling up. Must not touch real bookings or Bilt. About 30 to 40 min.
+3. Also test: `@PickMe korean dinner monday` (no size) → "How many of you?" → `3`; then `@PickMe make it tuesday`; then `4 of us`. And `@PickMe pair` → type the code in Customer view → chat shows live → `@PickMe unpair`.
+   Run `npx tsx scripts/test-ai.ts` on the laptop to check Gemini reads things right.
 4. Maybe: owner view could also show the trace (rivals unnamed). Udaya hasn't answered.
 5. **Whop payment test (last):** incognito → owner account → add a Meatpacking place → "Turn on with Whop" → pay with free trial → agent turns on. Record it for the video. Cancel the test membership before Dec 19.
 6. `git push -u origin fomo-redesign` (merge to main only when Udaya says).
@@ -234,3 +245,16 @@ Claude copied the repo to its cloud workspace, ran `npm run test:offline` (10 ch
 - Git from Claude's VM leaves lock files (it can't delete in OneDrive). If git says "File exists", delete `.git/index.lock`.
 - OneDrive syncing `node_modules` causes "Delete these items?" prompts (e.g. 211 Sora font files from another project). Choose Keep. Long term, move code out of OneDrive.
 - The "Where?" question only shows when more than 8 places fit and no area was named.
+
+- **Don't press "Simulate a busy night" during a real iMessage test.** It takes over the live auction, and the real group stops updating on the dashboard.
+
+---
+
+## 13. Added after 11 PM (Dec 12)
+
+- **Demo view switch** (top right, admin only, labeled "Demo view"): PickMe (sphere + group tabs; a tab opens that group's negotiation full screen as bars that replay), Restaurant owner (follows the open tab's leading place), Customer (phone with the group's thread + golden ticket on red).
+- **Sphere:** no special pass in the middle, all passes the same; drag with the mouse to turn it.
+- **Simulate a busy night:** gold button left of the tabs.
+- **Understanding:** PickMe asks "How many of you?" when the size is missing. "3 of us", "we're 3", "me and 2 friends" are sizes, never votes. Tagged changes ("@PickMe friday instead", "make it 8", "later", "lunch", "in soho") search again. "4 of us" works untagged. Gemini fills gaps in tagged requests and reads unclear tagged replies (vote, size, change, yes/no, chatter); rules run first and win. Nothing open near the time → checks the rest of the day; nothing at all → "Another time or day?" and a reply like "friday" searches again.
+- **Live mirror:** `@PickMe pair` → 4-digit code (30 min) → type it in Customer view. Friends show as Friend 1, 2, 3 (numbers hashed, phone numbers scrubbed from text), last 80 messages, only paired chats. Stop or `@PickMe unpair` deletes it.
+- **Texts:** options are on their own lines ("Where?" list), blank line before "Reply yes".
