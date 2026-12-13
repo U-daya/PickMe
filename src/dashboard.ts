@@ -459,6 +459,52 @@ ${dockCss}
   .cust .cv-side { display: flex; flex-direction: column; align-items: center; gap: 30px; }
   .cust .cv-cap { color: var(--paper); font-weight: 700; font-size: 16px; opacity: .9; }
   .cv-thread .cv-card.cv-tk span { color: #2A1702; font-weight: 700; }
+
+  /* ---- Sharper pass: more space, smaller and tighter type, crisp 1px lines, square corners, less on screen ---- */
+  .bar, .gtabs, .strip, .ownerbar, #howto { flex-shrink: 0; }
+  body { font-size: 14px; }
+  .bar { gap: 22px; }
+  .cell { padding: 12px 24px; gap: 5px; }
+  .cell .n { font-size: 20px; }
+  .cell small { font-size: 11px; }
+  .gtabs { gap: 0; padding: 0 20px; height: 46px; align-items: stretch; }
+  .gtab { border: 0; border-right: 1px solid var(--line); border-radius: 0; padding: 0 18px; font-size: 12px; font-weight: 700; gap: 10px; }
+  .gtab:first-child { border-left: 1px solid var(--line); }
+  .gtab small { font: 500 10px "DM Mono", monospace; letter-spacing: .06em; text-transform: uppercase; }
+  .gtab i { width: 6px; height: 6px; border-radius: 0; }
+  .gtab[aria-selected="true"] { background: none; color: var(--gold); box-shadow: inset 0 -2px 0 var(--gold); }
+  .gtab[aria-selected="true"] small { color: var(--muted); }
+  .col { padding: 26px 30px 120px; }
+  .cols { grid-template-columns: 400px minmax(0, 1fr) 340px; }
+  .cols.two { grid-template-columns: 420px minmax(0, 1fr); }
+  h2.big { font-size: 22px; letter-spacing: .02em; margin: 0 0 20px; }
+  h2:not(.big) { font: 500 11px "DM Mono", monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+  .sec + .sec { margin-top: 34px; }
+  .feed li { padding: 12px 0; font-size: 13px; line-height: 1.45; grid-template-columns: 54px 1fr; gap: 10px; }
+  .feed time { font-size: 11px; }
+  .feed .why em { font-size: 12px; }
+  .feed .win { border-radius: 0; padding: 1px 6px; }
+  ul.deal li { padding: 11px 0; font-size: 14px; grid-template-columns: 116px 1fr; }
+  ul.deal li span { font-size: 12px; }
+  .rule { padding: 13px 0; min-height: 54px; gap: 16px; }
+  .rule > span { font-size: 13px; font-weight: 600; }
+  .rule > span small { font-size: 11px; font-weight: 400; margin-top: 2px; }
+  .ctl b { font-size: 15px; min-width: 40px; }
+  .pm { width: 24px; height: 24px; border-radius: 0; }
+  .ctl2 .to { margin: 0 4px; }
+  .day { border-radius: 0; height: 30px; font-size: 11px; }
+  .days { gap: 3px; }
+  .seg { border-radius: 0; } .seg button { font-size: 12px; }
+  .btn, .btn.small { border-radius: 0; font-size: 12px; letter-spacing: .01em; }
+  input[type=text], input[type=search] { border-radius: 0; font-size: 13px; padding: 8px 10px; }
+  #net, .tracebox, .tracewrap { border-radius: 0; }
+  .place { border-radius: 0; }
+  .verdict { font-size: 16px; } .verdict small { font-size: 13px; margin-top: 4px; }
+  .audit { padding: 30px 32px 120px; }
+  .audit table td { font-size: 13px; padding: 11px 10px; }
+  .audit td.t { font-size: 11px; }
+  .audit th { font: 500 10px "DM Mono", monospace; letter-spacing: .08em; text-transform: uppercase; }
+  .toast { border-radius: 0; }
 </style>
 </head>
 <body class="app">
@@ -739,8 +785,8 @@ function rulesHtml(m) {
   const r = m.rules, studio = m.kind === "studio";
   return '<h2 class="big">Your deal <span class="saved" id="saveState"></span></h2>' + dealBullets(m) +
     '<h2 class="chg-h">Change it</h2>' +
-    (studio ? "" : '<div class="rule"><span>Discount<small>start, then the most it can go</small></span><div class="ctl2">' + stepper("discountPct", r.discountPct, "%") + '<span class="to">to</span>' + stepper("maxDiscountPct", r.maxDiscountPct ?? r.discountPct, "%", true) + '</div></div>') +
-    '<div class="rule"><span>Bilt points<small>start, then the most it can go</small></span><div class="ctl2">' + stepper("pointsMultiplier", r.pointsMultiplier, "x") + '<span class="to">to</span>' + stepper("maxPointsMultiplier", r.maxPointsMultiplier ?? r.pointsMultiplier, "x", true) + '</div></div>' +
+    (studio ? "" : '<div class="rule"><span>Discount<small>start, then max</small></span><div class="ctl2">' + stepper("discountPct", r.discountPct, "%") + '<span class="to">to</span>' + stepper("maxDiscountPct", r.maxDiscountPct ?? r.discountPct, "%", true) + '</div></div>') +
+    '<div class="rule"><span>Bilt points<small>start, then max</small></span><div class="ctl2">' + stepper("pointsMultiplier", r.pointsMultiplier, "x") + '<span class="to">to</span>' + stepper("maxPointsMultiplier", r.maxPointsMultiplier ?? r.pointsMultiplier, "x", true) + '</div></div>' +
     '<div class="rule stack"><span>Perk</span><input type="text" name="perk" value="' + esc(r.perk) + '" maxlength="80" aria-label="Perk"></div>' +
     '<div class="rule stack"><span>Slow nights<small>Your agent goes all the way on these nights</small></span>' + days("slowNights", r.slowNights || [], r.days) + '</div>' +
     '<details class="more"><summary>More settings</summary>' +
