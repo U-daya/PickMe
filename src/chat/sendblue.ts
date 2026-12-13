@@ -66,3 +66,9 @@ export async function replyWithImage(msg: Inbound, content: string, mediaUrl: st
     return reply(msg, full);
   }
 }
+
+// The "..." bubble while agents bid. Sendblue's docs say it works in 1:1 chats only, so groups get one short line instead.
+export async function showTyping(msg: Inbound) {
+  if (msg.groupId) return false;
+  try { await post("/api/send-typing-indicator", { number: msg.from, from_number: FROM }); return true; } catch { return false; }
+}

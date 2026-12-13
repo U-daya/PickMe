@@ -3,7 +3,7 @@
 import { parsePlan, type PlanRequest } from "./parse.js";
 import { collectOffers, offerText, type Offer } from "./offers.js";
 import { book, cancel } from "./bilt/dining.js";
-import { reply, replyWithImage, type Inbound } from "./chat/sendblue.js";
+import { reply, replyWithImage, showTyping, type Inbound } from "./chat/sendblue.js";
 import { getJSON, setJSON, k } from "./store.js";
 import { bumpStat } from "./merchants.js";
 import { logEvent } from "./events.js";
@@ -233,7 +233,7 @@ async function auction(msg: Inbound) {
   if (!session) return;
   const started = Date.now();
   await sleep(1500);
-  await reply(msg, "Bidding...");
+  if (!(await showTyping(msg))) await reply(msg, "They're bidding...");
   await logEvent({ type: "info", text: "Restaurants see each other's offers and start bidding" });
   if (session.liveId) await patchLive(session.liveId, (s) => { s.status = "bidding"; s.round = 1; });
 
@@ -248,7 +248,7 @@ async function auction(msg: Inbound) {
         o.discountPct = d.discount.to; o.pointsMultiplier = d.points.to;
         raised = true; raises++;
         const was = [d.discount.to !== d.discount.from && `${d.discount.from}%`, d.points.to !== d.points.from && `${d.points.from}x points`].filter(Boolean).join(", ");
-        await reply(msg, `↑ ${o.merchant.name}: ${o.discountPct}% off + ${o.pointsMultiplier}x pts`);
+        await showTyping(msg); // the group only sees the result; every raise goes to /live and the dashboard
         await logEvent({ type: "agent", merchantId: o.merchant.id, text: `${o.merchant.name}'s agent raised to ${o.discountPct}% and ${o.pointsMultiplier}x points (was ${was}): ${d.reason}` });
         await sleep(1200);
       } else {
@@ -366,7 +366,7 @@ async function studioAuction(msg: Inbound) {
   if (!session) return;
   const started = Date.now();
   await sleep(1200);
-  await reply(msg, "Bidding...");
+  if (!(await showTyping(msg))) await reply(msg, "They're bidding...");
   await logEvent({ type: "info", text: "Studios see each other's offers and start bidding" });
   if (session.liveId) await patchLive(session.liveId, (s) => { s.status = "bidding"; s.round = 1; });
   let raises = 0;
@@ -377,7 +377,7 @@ async function studioAuction(msg: Inbound) {
       const d = await decide(o, session.offers.filter((x) => x.n !== o.n), session.req, session.prefs);
       if (d.action === "raise" && d.points.to > d.points.from) {
         o.pointsMultiplier = d.points.to; raised = true; raises++;
-        await reply(msg, `↑ ${o.merchant.name}: ${o.pointsMultiplier}x pts`);
+        await showTyping(msg);
         await logEvent({ type: "agent", text: `${o.merchant.name}'s agent raised to ${o.pointsMultiplier}x points (was ${d.points.from}x): ${d.reason}` });
         await sleep(1000);
       } else {

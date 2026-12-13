@@ -31,7 +31,7 @@ await step("restaurants offer and outbid each other", async () => {
   await say("+1111", "dinner tuesday, 6 of us?"); assert.equal(take().length, 0, "untagged chatter is ignored");
   await say("+1111", "@PickMe dinner tuesday, 6 of us?"); has(take(), /Reply yes/, "asks before bidding");
   await say("+1333", "yes"); const m = take();
-  has(m, /^#1 /, "an offer"); has(m, /^↑ /, "a raise"); has(m, /^Final\. Vote/, "final board");
+  has(m, /^#1 /, "an offer"); has(m, /bidding/, "bidding note"); assert.ok((await getLive())!.raises > 0, "raises happened (shown on /live, not in the chat)"); assert.ok(!m.some((x) => /^↑/.test(x)), "no raise spam in the chat"); has(m, /^Final\. Vote/, "final board");
   const live = await getLive(); assert.equal(live?.status, "voting");
 });
 await step("the group votes and it books", async () => {
@@ -46,7 +46,7 @@ await step("day-of follow-through", async () => {
 await step("studios bid for a workout", async () => {
   await say("+1111", "pickme spin saturday, 3 of us"); const m = take();
   has(m, /On it/, "studio ask"); has(m, /\dx points \+/, "studio offer with points and perk");
-  has(m, /^Bidding/, "studio auction starts"); has(m, /^↑ .*: \d+x pts/, "a studio raised");
+  has(m, /bidding/, "studio auction starts");
   has(m, /FINAL OFFERS\n\d+ studios/, "studio final board");
   const live = await getLive(); assert.equal(live?.occasion, "workout"); assert.ok((live?.raises ?? 0) > 0, "live view shows studio raises");
   await say("+1111", "1"); await say("+1222", "1"); has(take(), /You're in \(demo\).*pts/s, "studio picked");
