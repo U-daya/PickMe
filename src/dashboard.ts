@@ -1456,7 +1456,7 @@ function pairBox() {
   return '<div class="cv-pair"><span>Text &quot;@PickMe pair&quot; in your group, then type the code</span><input id="pairCode" inputmode="numeric" maxlength="4" placeholder="0000" autocomplete="off"><button type="button" class="btn gold" id="pairGo">Pair</button></div>';
 }
 function renderCustomer() {
-  const g = groups(), mirrorOn = MIR && MIR.paired, A = (mirrorOn && !groupId && live && !live.sim ? live : null) || groupA() || g[0] || live;
+  const g = groups(), mirrorOn = MIR && MIR.paired, own = mirrorOn ? (MIR.liveId && g.find(a => a.id === MIR.liveId)) || (live && !live.sim ? live : null) : null, A = own || groupA() || g.find(a => !a.sim) || g[0] || live; // paired: always the paired chat's own group, never a simulated one
   setHtml($("where"), "<b>Customer</b><span>What the group sees</span>");
   setHtml($("headAct"), "");
   const inp = $("pairCode"), typed = inp ? inp.value : "", focused = inp && document.activeElement === inp;

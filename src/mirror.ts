@@ -75,5 +75,6 @@ export async function mirrorState() {
   const key = await getJSON<string | null>("mirror_active", null);
   const p = key ? await getJSON<Pair | null>(`pair_${key}`, null) : null;
   if (!key || !p?.active) return { paired: false };
-  return { paired: true, since: p.since, people: Object.keys(p.names).length, lines: await getJSON<Line[]>(`mirror_${key}`, []) };
+  const ses = await getJSON<{ liveId?: string } | null>(`session_${key}`, null); // the group this chat is running, so the dashboard shows its ticket
+  return { paired: true, since: p.since, people: Object.keys(p.names).length, liveId: ses?.liveId ?? null, lines: await getJSON<Line[]>(`mirror_${key}`, []) };
 }
