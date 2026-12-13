@@ -1238,7 +1238,7 @@ function renderCustomer() {
     '<p>' + (booked && w ? esc(w.name) : "Party of " + A.party) + '</p><p style="font-weight:700;font-size:18px;opacity:.85">' + esc(DAYNAME[A.dayName] || A.dayName) + (booked && w && w.perk ? " &middot; " + esc(w.perk) : "") + '</p></div>' +
     '<div class="cv-tkr"><b>' + (booked ? "WON" : "LIVE") + '</b><span>' + (booked ? "the bidding" : "bidding now") + '</span></div></div>';
   const top = mirror ? 'The group <span class="cv-live">LIVE</span><small>' + (MIR.people || 0) + ' people &middot; iMessage</small>' : 'The group<small>' + (A.party) + ' people &middot; iMessage</small>';
-  setHtml($("cust"), '<div class="cv-phone"><div class="cv-screen"><div class="cv-top">' + top + '</div><div class="cv-thread" id="thread">' + (mirror ? mirrorHtml(MIR) : threadHtml(A)) + '</div></div></div><div class="cv-side">' + ticket + '<p class="cv-cap">' + (A.sim ? "Simulated group. No real booking was made." : booked ? "Booked through Bilt. Nobody had to call." : "Places are outbidding each other for this group right now.") + '</p>' + pairBox() + '</div>');
+  setHtml($("cust"), '<div class="cv-phone"><div class="cv-screen"><div class="cv-top">' + top + '</div><div class="cv-thread" id="thread">' + (mirror ? mirrorHtml(MIR) : threadHtml(A)) + '</div></div></div><div class="cv-side">' + ticket + '<p class="cv-cap">' + (A.sim ? "Simulated group. No real booking was made." : booked ? (state.bookingMode === "live" ? "Booked through Bilt. Nobody had to call." : "Demo booking. No real reservation was made.") : "Places are outbidding each other for this group right now.") + '</p>' + pairBox() + '</div>');
   keep();
   const th = $("thread"); if (th) th.scrollTop = th.scrollHeight;
 }
