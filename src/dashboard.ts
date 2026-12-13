@@ -159,6 +159,22 @@ ${fontCss}
   .tracewrap { max-height: 440px; overflow-y: auto; }
   svg.trace { display: block; }
   svg.bg { display: block; }
+  .bars { display: flex; gap: 18px; align-items: stretch; height: 360px; padding: 18px 16px 8px; }
+  .bcol { flex: 1; display: flex; flex-direction: column; align-items: stretch; min-width: 0; }
+  .bq { min-height: 38px; margin: 0 0 8px; font-weight: 700; font-size: 13px; line-height: 1.25; color: #C9C4BA; text-align: center; }
+  .btrack { position: relative; flex: 1; border-bottom: 1px solid var(--line); }
+  .bfill, .bstart { position: absolute; left: 14%; right: 14%; bottom: 0; border-radius: 8px 8px 0 0; }
+  .bstart { border: 1px dashed #3A3A3E; border-bottom: 0; }
+  .bfill { background: var(--paper); opacity: .85; transition: height .45s cubic-bezier(.2,.8,.2,1), background .3s; }
+  .bname { margin-top: 10px; font-size: 14px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bval { font: 500 14px "DM Mono", monospace; text-align: center; color: var(--muted); min-height: 20px; }
+  .bcol.lead .bfill { background: var(--gold); opacity: 1; } .bcol.lead .bq, .bcol.lead .bname, .bcol.lead .bval { color: var(--gold); }
+  .bcol.out .bfill { background: #3A3A3E; } .bcol.out .bname, .bcol.out .bval { color: #6E6A62; } .bcol.out .bval { color: var(--red); }
+  .bcol.moved .bfill { background: var(--gold); opacity: 1; } .bcol.moved .bq { color: var(--paper); }
+  .bctl { display: flex; align-items: center; gap: 14px; padding: 6px 16px 12px; }
+  .bctl input { flex: 1; accent-color: var(--gold); }
+  .bctl span { color: var(--muted); font-size: 13px; white-space: nowrap; }
+  @media (prefers-reduced-motion: reduce) { .bfill { transition: none; } }
   svg.bg .ax { font: 700 12px "Inter Tight", sans-serif; fill: var(--muted); }
   svg.bg .tk { font: 400 11px "DM Mono", monospace; fill: var(--dim); }
   svg.bg .grid { stroke: #1E1E21; } svg.bg .vmark { stroke: #3A3A3E; stroke-dasharray: 3 4; }
@@ -920,6 +936,7 @@ function parseTrace(A, events, until) {
 function renderTrace(A, events, until) {
   const box = $("swarmBox");
   raceA = A;
+  if (!box.querySelector("#traceWrap")) BARS.key = "";
   if (!box.querySelector("#traceWrap")) box.innerHTML = '<div class="racehead"><b id="swTitle"></b><span><span id="swStatus"></span> <span class="timer" id="raceTimer"></span></span></div><div class="tracebox"><div id="traceHead"></div><div class="tracewrap" id="traceWrap"></div></div><div class="tracefoot" id="traceFoot"></div><div id="swVerdict"></div>';
   const on = state.merchants.filter(m => m.active).length;
   $("swTitle").textContent = state.merchants.length.toLocaleString("en-US") + " places, " + on + " agents on" + (A && A.bids ? ", " + A.bids.length + " in this negotiation" : "");
@@ -928,58 +945,21 @@ function renderTrace(A, events, until) {
   if (!A || !A.bids || !A.bids.length) { setHtml($("traceHead"), ""); setHtml($("traceWrap"), '<p class="empty">No negotiation running. When a group asks @PickMe, every message between the agents is traced here.</p>'); setHtml($("traceFoot"), ""); setHtml($("swVerdict"), ""); return; }
   const rows = parseTrace(A, events || state.events, until);
   const lead = leader(A);
-  // The bid graph: one line per agent, time across, how good the deal is up. Each move carries what the agent said.
-  const num = (t) => { const m = (t || "").match(/([0-9]+)% [+] ([0-9]+)x/); return m ? { d: +m[1], p: +m[2], v: +m[1] + 2 * (+m[2] - 1), txt: m[1] + "% + " + m[2] + "x" } : null; };
+  // Bars replaying live: one bar per agent, as tall as its deal. Bars grow as agents raise; "Replay" plays any group back.
+  const num = (t) => { const m = (t || "").match(/([0-9]+)% [+] ([0-9]+)x/); return m ? { v: +m[1] + 2 * (+m[2] - 1), txt: m[1] + "% + " + m[2] + "x" } : null; };
   const names = [...A.bids].sort((a, b) => a.n - b.n).map(b => b.name);
   const pts = {}; names.forEach(n => pts[n] = []);
   rows.forEach(r => { if (!pts[r.from]) return; const v = num(r.label); if (v) pts[r.from].push({ at: r.at, v: v.v, txt: v.txt, kind: r.kind, note: r.note || "" }); });
-  const all = rows.map(r => r.at), t0 = Math.min(...all), t1 = Math.max(...all, t0 + 1000);
-  const vals = names.flatMap(n => pts[n].map(p => p.v)), vmin = Math.min(...vals, 999), vmax = Math.max(...vals, 0);
-  const W = 1000, H = 400, L = 40, R = 250, T = 34, B = 44;
-  const X = (at) => L + (at - t0) / (t1 - t0) * (W - L - R), Y = (v) => H - B - (v - (vmin - 2)) / Math.max(4, vmax - vmin + 4) * (H - T - B);
-  const short = (n) => n.length > 20 ? n.slice(0, 19) + "..." : n;
-  const quote = (p, n) => {
-    if (p.kind === "open") return "I'll start at " + p.txt;
-    if (p.kind === "raise") return "I'll beat that: " + p.txt;
-    if (p.kind === "pass") return /limit/.test(p.note) ? "I'm out. Past my owner's limit." : "I'm out.";
-    if (p.kind === "hold") return /best deal/.test(p.note) ? "I'm already the best deal." : "I'll hold at " + p.txt + ".";
-    return "";
-  };
-  let svg = '<svg class="bg" viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="How each agent bid over time, with what it said at each move">';
-  svg += '<text x="' + L + '" y="18" class="ax">Better deal for the group ↑</text><text x="' + (W - R) + '" y="' + (H - 12) + '" text-anchor="end" class="ax">time →</text>';
-  for (let k = 0; k <= 4; k++) { const y = T + k * (H - T - B) / 4; svg += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '" class="grid"/>'; }
-  const secs = Math.round((t1 - t0) / 1000), step = secs > 40 ? 10 : 5;
-  for (let s2 = 0; s2 <= secs; s2 += step) { const x = X(t0 + s2 * 1000); svg += '<text x="' + x + '" y="' + (H - B + 18) + '" text-anchor="middle" class="tk">' + s2 + 's</text>'; }
-  const open = rows.find(r => r.kind === "mark"); if (open) svg += '<line x1="' + X(open.at) + '" x2="' + X(open.at) + '" y1="' + T + '" y2="' + (H - B) + '" class="vmark"/><text x="' + (X(open.at) + 6) + '" y="' + (T + 12) + '" class="tk">agents can see each other</text>';
-  const placed = [], ends = [];
-  const fits = (x, y, w) => !placed.some(r => x < r[0] + r[2] && x + w > r[0] && Math.abs(y - r[1]) < 15);
-  const say = (x, y, txt, cls) => {
-    const w = txt.length * 6.4 + 10, tx = Math.max(L, Math.min(x - 6, W - R - w));
-    const ty = [y - 12, y + 22, y - 27].find(v => v > T + 6 && v < H - B - 4 && fits(tx, v, w));
-    if (ty == null) return ""; // no room: skip rather than stack
-    placed.push([tx, ty, w]); return '<text x="' + tx + '" y="' + ty + '" class="q ' + cls + '">“' + esc(txt) + '”</text>';
-  };
-  // Rivals first, the leader last so its gold line sits on top
-  [...names].sort((a, b) => (lead && a === lead.name ? 1 : 0) - (lead && b === lead.name ? 1 : 0)).forEach(n => {
-    const P = pts[n]; if (!P.length) return;
-    const isLead = lead && n === lead.name, out = P[P.length - 1].kind === "pass", cls = isLead ? "lead" : out ? "out" : "riv";
-    let d = "M" + X(P[0].at) + " " + Y(P[0].v);
-    P.forEach((p, i) => { if (i) d += " L" + X(p.at) + " " + Y(P[i - 1].v) + " L" + X(p.at) + " " + Y(p.v); });
-    const endX = out ? X(P[P.length - 1].at) : X(t1); d += " L" + endX + " " + Y(P[P.length - 1].v);
-    svg += '<path d="' + d + '" class="line ' + cls + '"/>';
-    P.forEach((p, i) => {
-      const x = X(p.at), y = Y(p.v);
-      if (p.kind === "pass") svg += '<path d="M' + (x - 5) + ' ' + (y - 5) + ' L' + (x + 5) + ' ' + (y + 5) + ' M' + (x + 5) + ' ' + (y - 5) + ' L' + (x - 5) + ' ' + (y + 5) + '" class="xo"/>';
-      else svg += '<circle cx="' + x + '" cy="' + y + '" r="' + (isLead ? 4.5 : 3.5) + '" class="dot ' + cls + '"/>';
-      if (p.kind === "pass" || (isLead && (p.kind === "raise" || i === 0))) svg += say(x, y, quote(p, n), cls);
-    });
-    ends.push({ y: Y(P[P.length - 1].v), html: (txtY) => '<text x="' + (W - R + 14) + '" y="' + txtY + '" class="end ' + cls + '">' + esc(short(n)) + '<tspan class="ed"> ' + (out ? "out" : P[P.length - 1].txt + (isLead ? (A.status === "booked" ? "  booked" : "  best") : "")) + '</tspan></text>' });
-  });
-  ends.sort((a, b) => a.y - b.y); let lastY = -99;
-  ends.forEach(e => { const y = Math.max(e.y + 4, lastY + 18); lastY = y; svg += e.html(y); });
-  svg += '</svg>';
-  setHtml($("traceHead"), "");
-  setHtml($("traceWrap"), svg);
+  const all = rows.map(r => r.at), vals = names.flatMap(n => pts[n].map(p => p.v));
+  const key = A.id + "|" + names.join("|");
+  if (BARS.key !== key) {
+    BARS.key = key; BARS.playing = false;
+    setHtml($("traceHead"), "");
+    setHtml($("traceWrap"), '<div class="bars">' + names.map((n, i) => '<div class="bcol" data-i="' + i + '"><p class="bq"></p><div class="btrack"><div class="bstart"></div><div class="bfill"></div></div><b class="bname">' + esc(n.length > 22 ? n.slice(0, 21) + "..." : n) + '</b><span class="bval"></span></div>').join("") + '</div>' +
+      '<div class="bctl"><button type="button" class="btn ghost" id="bPlay">Replay</button><input type="range" id="bScrub" min="0" max="1000" value="1000" aria-label="Move through the negotiation"><span class="mono" id="bTime"></span></div>');
+  }
+  Object.assign(BARS, { names, pts, A, t0: Math.min(...all), t1: Math.max(...all, Math.min(...all) + 1000), vmin: Math.min(...vals, 999), vmax: Math.max(...vals, 0) });
+  if (!BARS.playing) drawBars(BARS.t1);
   // Footer: real numbers from the trace
   const agentRows = rows.filter(r => r.kind === "raise" || r.kind === "hold" || r.kind === "pass" || r.kind === "open");
   const gaps = []; for (let i = 1; i < agentRows.length; i++) gaps.push(agentRows[i].at - agentRows[i - 1].at);
@@ -987,6 +967,42 @@ function renderTrace(A, events, until) {
   setHtml($("traceFoot"), '<span><b>' + rows.length + '</b> messages</span><span><b>' + rows.filter(r => r.kind === "raise").length + '</b> raises</span><span><b>' + rows.filter(r => r.kind === "pass").length + '</b> dropped out</span><span><b>' + avg + '</b> between agent moves</span>');
   setHtml($("swVerdict"), lead ? '<p class="verdict ahead">' + (A.status === "booked" ? "Booked: " + esc(lead.name) + " with " + fmtDeal(lead) + "." : esc(lead.name) + " has the best offer: " + fmtDeal(lead) + ".") + '</p>' + (A.ask ? '<p class="ask" style="margin-top:4px">"' + esc(A.ask) + '"</p>' : "") : "");
 }
+
+// The bars at one moment of the negotiation (t = a time from the log)
+const BARS = { key: "", playing: false };
+function drawBars(t) {
+  const B = BARS, A = B.A; if (!A) return;
+  const lead = leader(A), done = t >= B.t1, span = Math.max(4, B.vmax - B.vmin + 4);
+  document.querySelectorAll(".bcol").forEach(col => {
+    const n = B.names[+col.dataset.i], P = B.pts[n] || [];
+    const now = [...P].reverse().find(p => p.at <= t), first = P[0];
+    const h = (v) => 12 + (v - (B.vmin - 2)) / span * 88;
+    const out = now && now.kind === "pass", isLead = done && lead && n === lead.name;
+    col.className = "bcol" + (out ? " out" : isLead ? " lead" : "") + (now && t - now.at < 1800 && !done ? " moved" : "");
+    col.querySelector(".bfill").style.height = now ? h(now.v) + "%" : "0%";
+    col.querySelector(".bstart").style.height = first && now ? h(first.v) + "%" : "0%";
+    col.querySelector(".bval").textContent = now ? (out ? "out" : now.txt) : "";
+    let q = "";
+    if (now) q = now.kind === "open" ? "I'll start at " + now.txt : now.kind === "raise" ? "I'll beat that." : now.kind === "pass" ? (/limit/.test(now.note) ? "I'm out. Past my owner's limit." : "I'm out.") : now.kind === "hold" ? (/best deal/.test(now.note) ? "I'm already the best deal." : "I'll hold.") : "";
+    if (isLead) q = A.status === "booked" ? "We won the group." : "I'm the best deal.";
+    col.querySelector(".bq").textContent = q ? "“" + q + "”" : "";
+  });
+  const sc = $("bScrub"); if (sc && !B.dragging) sc.value = Math.round((t - B.t0) / (B.t1 - B.t0) * 1000);
+  const tm = $("bTime"); if (tm) tm.textContent = Math.max(0, Math.round((t - B.t0) / 1000)) + "s of " + Math.round((B.t1 - B.t0) / 1000) + "s";
+}
+function playBars() {
+  const B = BARS; if (!B.A) return;
+  B.playing = true; const btn = $("bPlay"); if (btn) btn.textContent = "Playing...";
+  const dur = Math.min(9000, Math.max(4000, B.t1 - B.t0)), start = performance.now();
+  const step = () => {
+    if (!B.playing) return;
+    const k = Math.min(1, (performance.now() - start) / dur);
+    drawBars(B.t0 + k * (B.t1 - B.t0));
+    if (k < 1) requestAnimationFrame(step); else { B.playing = false; if ($("bPlay")) $("bPlay").textContent = "Replay"; }
+  };
+  step();
+}
+document.addEventListener("input", (e) => { if (e.target && e.target.id === "bScrub") { BARS.playing = false; if ($("bPlay")) $("bPlay").textContent = "Replay"; drawBars(BARS.t0 + (+e.target.value / 1000) * (BARS.t1 - BARS.t0)); } });
 
 /* ---------- Market view (admin) ---------- */
 function renderMarket() {
@@ -1238,6 +1254,7 @@ document.addEventListener("click", async (ev) => {
   const el = ev.target;
   const pg = el.closest("[data-page]"); if (pg) return setPage(pg.dataset.page);
   const fl = el.closest("[data-filter]"); if (fl) { auditFilter = fl.dataset.filter; return renderAudit(); }
+  if (el.closest("#bPlay")) return playBars();
   const rl = el.closest("[data-role]"); if (rl) return setRole(rl.dataset.role);
   const gt = el.closest("[data-group]"); if (gt) return setGroup(gt.dataset.group);
   const pick = el.closest("[data-pick]"); if (pick) { role = "owner"; document.querySelectorAll("[data-role]").forEach(b => b.setAttribute("aria-pressed", b.dataset.role === "owner")); return go("place", pick.dataset.pick); }
