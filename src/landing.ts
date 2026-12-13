@@ -175,7 +175,7 @@ ${dockCss}
   <div class="ticket-flat" aria-hidden="true"><small>PICKME · RESERVED</small><b>YOU'RE IN.</b><span>Tuesday · Dessert on the house</span></div>
   <div class="thread" aria-label="Example group chat">
     <div class="who">Dinner crew</div>
-    <div class="bub out tail">dinner tuesday?</div>
+    <div class="bub out tail">@PickMe dinner tuesday?</div>
     <div class="gap"></div>
     <div class="who">PickMe</div>
     <div class="bub in">Places are fighting over you.</div>
@@ -202,7 +202,7 @@ ${dockCss}
       <div class="copy">
         <h2 id="how-h">How it works</h2>
         <div class="steps-txt">
-          <div class="step on"><h3 class="st-h"><span class="step-n">1.</span> Ask the group</h3><p class="st-p">"dinner tuesday, 6 of us"</p></div>
+          <div class="step on"><h3 class="st-h"><span class="step-n">1.</span> Tag PickMe</h3><p class="st-p">"@PickMe dinner tuesday, 6 of us"</p></div>
           <div class="step"><h3 class="st-h"><span class="step-n">2.</span> Places offer</h3><p class="st-p">Real open spots on Bilt.</p></div>
           <div class="step"><h3 class="st-h"><span class="step-n">3.</span> They outbid each other</h3><p class="st-p">More off. More points.</p></div>
           <div class="step"><h3 class="st-h"><span class="step-n">4.</span> Vote and go</h3><p class="st-p">Reply with a number. Booked.</p></div>

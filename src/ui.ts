@@ -72,7 +72,7 @@ export const dockScript = /* js */ `
 export function tryLinks() {
   const raw = (process.env.SENDBLUE_FROM_NUMBER ?? "").trim();
   const number = raw ? (raw.startsWith("+") ? raw : "+" + raw.replace(/\D/g, "")) : "";
-  const body = encodeURIComponent("dinner tuesday?");
+  const body = encodeURIComponent("@PickMe dinner tuesday?");
   const d = number.replace(/\D/g, "");
   const pretty = d.length === 11 && d.startsWith("1") ? `(${d.slice(1, 4)}) ${d.slice(4, 7)}-${d.slice(7)}` : number;
   return { number, pretty, smsIos: `sms:${number}&body=${body}`, smsAndroid: `sms:${number}?body=${body}` };
