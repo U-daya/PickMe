@@ -130,6 +130,28 @@ app.use("/api/*", guard);
 
 app.get("/api/live", async (c) => c.json(await getLive()));
 app.get("/api/results", async (c) => c.json(await results()));
+// Owner-safe view of the live auction and results: only their own places by name, rivals unnamed.
+// An admin can pass ?id= to see any place the way its owner does.
+app.get("/api/mine", async (c) => {
+  const w = who(c);
+  const all = await listMerchants();
+  const mine = w.admin ? all.filter((m) => m.id === c.req.query("id")) : all.filter((m) => m.whop?.email?.toLowerCase() === w.email);
+  const names = new Set(mine.map((m) => m.name));
+  const ids = new Set(mine.map((m) => m.id));
+  const r = await results();
+  const live = await getLive();
+  let liveOut: any = null;
+  if (live) {
+    const inIt = live.bids.some((b) => names.has(b.name));
+    let n = 0;
+    liveOut = {
+      id: live.id, status: live.status, round: live.round, party: live.party, dayName: live.dayName, raises: live.raises,
+      startedAt: live.startedAt, in: inIt, winner: live.winner,
+      bids: inIt ? live.bids.map((b) => names.has(b.name) ? { ...b, me: true } : { ...b, name: "Rival " + "ABCDEFG"[n++], reason: undefined, me: false }) : [],
+    };
+  }
+  return c.json({ live: liveOut, rows: r.rows.filter((x) => ids.has(x.id)), bookings: r.bookings.filter((b) => ids.has(b.merchantId)), pricing: r.pricing });
+});
 app.post("/api/followups/run", async (c) => c.json({ done: await runDue() }));
 // Demo buttons: send the day-of reminder or the rating question now instead of waiting for the schedule
 app.post("/api/bookings/:id/:action", async (c) => {
