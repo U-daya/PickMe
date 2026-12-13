@@ -150,7 +150,8 @@ app.get("/api/mine", async (c) => {
       bids: inIt ? live.bids.map((b) => names.has(b.name) ? { ...b, me: true } : { ...b, name: "Rival " + "ABCDEFG"[n++], reason: undefined, me: false }) : [],
     };
   }
-  return c.json({ live: liveOut, rows: r.rows.filter((x) => ids.has(x.id)), bookings: r.bookings.filter((b) => ids.has(b.merchantId)), pricing: r.pricing });
+  return c.json({ live: liveOut, rows: r.rows.filter((x) => ids.has(x.id)), bookings: r.bookings.filter((b) => ids.has(b.merchantId)), losses: r.losses.filter((l) => ids.has(l.merchantId)).map((l) => (w.admin ? l : { ...l, winner: "Another place" })), pricing: r.pricing,
+    events: (await recentEvents()).filter((e) => e.merchantId && ids.has(e.merchantId)) });
 });
 app.post("/api/followups/run", async (c) => c.json({ done: await runDue() }));
 // Demo buttons: send the day-of reminder or the rating question now instead of waiting for the schedule
@@ -196,6 +197,7 @@ app.patch("/api/merchants/:id", async (c) => {
     if (Array.isArray(body.tags)) x.tags = body.tags.filter((t: any) => typeof t === "string" && t.trim()).map((t: string) => t.trim().toLowerCase().slice(0, 30)).slice(0, 12);
     if (body.rules) {
       const r: Partial<Rules> = body.rules;
+      const prev = x.rules; // keep the old maxes when only some rules are sent
       x.rules = {
         days: Array.isArray(r.days) ? r.days.filter((d) => DAYS.includes(d)) : x.rules.days,
         minParty: clampInt(r.minParty, 2, 20, x.rules.minParty),
@@ -207,9 +209,9 @@ app.patch("/api/merchants/:id", async (c) => {
         slowNights: Array.isArray(r.slowNights) ? r.slowNights.filter((d) => DAYS.includes(d)) : x.rules.slowNights,
       };
       // Points ceiling can't be below the starting multiplier
-      x.rules.maxPointsMultiplier = Math.max(x.rules.pointsMultiplier, clampInt(r.maxPointsMultiplier, 1, 10, x.rules.maxPointsMultiplier ?? x.rules.pointsMultiplier));
+      x.rules.maxPointsMultiplier = Math.max(x.rules.pointsMultiplier, clampInt(r.maxPointsMultiplier, 1, 10, prev.maxPointsMultiplier ?? x.rules.pointsMultiplier));
       // The negotiation ceiling can't be below the starting discount
-      const max = clampInt(r.maxDiscountPct, 0, 60, x.rules.maxDiscountPct ?? x.rules.discountPct + 5);
+      const max = clampInt(r.maxDiscountPct, 0, 60, prev.maxDiscountPct ?? x.rules.discountPct + 5);
       x.rules.maxDiscountPct = Math.max(max, x.rules.discountPct);
     }
   });

@@ -8,6 +8,7 @@ export async function resetDemo() {
   await setJSON("events", []);
   await setJSON("seen_handles", []);
   await setJSON("bookings", []);
+  await setJSON("losses", []);
   await setJSON("live_auction", null);
   const list = await listMerchants();
   await saveMerchants(list.map((m) => ({ ...m, stats: { offers: 0, wins: 0 }, ratings: [] })));

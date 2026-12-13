@@ -7,6 +7,7 @@ import { reply, replyWithImage, showTyping, type Inbound } from "./chat/sendblue
 import { getJSON, setJSON, k } from "./store.js";
 import { bumpStat } from "./merchants.js";
 import { logEvent } from "./events.js";
+import { recordLosses } from "./losses.js";
 import { recordWin, removeWin } from "./caps.js";
 import { pitchLine } from "./voice.js";
 import { decide, dealValue, isSlow } from "./negotiate.js";
@@ -327,6 +328,7 @@ async function bookOffer(msg: Inbound, session: Session, pick: number) {
     await logEvent({ type: "win", merchantId: offer.merchant.id, text: `${offer.merchant.name} won ${req.dayName} ${offer.slot.time} for ${req.party} (${note})` });
     await bumpStat(offer.merchant.id, "wins");
     await recordWin(offer.merchant.id, req.date);
+    await recordLosses(session.offers, pick, req).catch(() => {});
     const bk = await addBooking({
       sessionKey: sessionKey(msg), groupId: msg.groupId, to: msg.groupId ? undefined : msg.from,
       merchantId: offer.merchant.id, merchantName: offer.merchant.name, address: offer.merchant.address,
