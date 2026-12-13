@@ -235,7 +235,7 @@ ${dockCss}
   </section>
 </main>
 
-<footer><span>Built at EEG/Hack @ Bilt.</span><nav><a href="/dashboard">For places</a><a href="/live">Watch a live auction</a></nav></footer>
+<footer><span>Built at EEG/Hack @ Bilt.</span><nav><a href="/dashboard">For places</a></nav></footer>
 
 ${dockHtml}
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>

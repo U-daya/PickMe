@@ -13,7 +13,6 @@ import { dashboardHtml } from "./dashboard.js";
 import { readRestaurantSite } from "./string.js";
 import { resetDemo } from "./reset.js";
 import { landingHtml } from "./landing.js";
-import { liveHtml } from "./livepage.js";
 import { getLive, getAuctions } from "./live.js";
 import { results } from "./results.js";
 import { listBookings, updateBooking } from "./bookings.js";
@@ -55,7 +54,7 @@ app.get("/public/qr.svg", async (c) => {
   return new Response(svg, { headers: { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=3600" } });
 });
 app.get("/dashboard", (c) => c.html(dashboardHtml));
-app.get("/live", (c) => c.html(liveHtml)); // big-screen auction view for demos and the video
+app.get("/live", (c) => c.redirect("/")); // the old big-screen page was removed; the dashboard shows the auction
 
 // Offer cards as PNGs. Sendblue fetches these when the bot sends an image.
 app.get("/card/:file", async (c) => {

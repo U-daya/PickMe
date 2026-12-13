@@ -419,7 +419,6 @@ ${dockCss}
   <div class="right">
     <div class="demo admin-only" id="demo" hidden><small>Demo view</small><button type="button" data-role="pickme" aria-pressed="true">PickMe</button><button type="button" data-role="owner" aria-pressed="false">Restaurant owner</button><button type="button" data-role="customer" aria-pressed="false">Customer</button></div>
     <span class="pill" id="mode">Loading</span>
-    <a class="admin-only" href="/live" target="_blank" rel="noopener" hidden>Big screen</a>
     <a href="/">Home</a>
     <span id="me"></span>
     <button class="linkish admin-only" type="button" id="resetBtn" hidden>Reset demo</button>

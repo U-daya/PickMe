@@ -119,7 +119,8 @@ await step("pairing mirrors the chat with no phone numbers", async () => {
   assert.equal((await (await app.request("/api/mirror")).json()).paired, false);
 });
 await step("pages, fonts, the try bar and an image card", async () => {
-  for (const p of ["/", "/dashboard", "/live"]) { const html = await (await app.request(p)).text(); assert.ok(html.includes("Click here to try PickMe"), `${p} has the try bar`); }
+  assert.equal((await app.request("/live")).status, 302, "/live is gone");
+  for (const p of ["/", "/dashboard"]) { const html = await (await app.request(p)).text(); assert.ok(html.includes("Click here to try PickMe"), `${p} has the try bar`); }
   const home = await (await app.request("/")).text();
   for (const real of ["Serafina", "Catch NY", "Standard Grill", "Meatpacking", "SABLE", "NONNA", "HOLLIS", "CREW"]) assert.ok(!home.includes(real), `home page mentions ${real}`);
   assert.equal((await app.request("/fonts/anton-400.woff2")).status, 200);
