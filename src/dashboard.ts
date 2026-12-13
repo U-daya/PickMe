@@ -26,17 +26,22 @@ ${fontCss}
   .mono { font-family: "DM Mono", monospace; font-variant-numeric: tabular-nums; }
 
   /* Header */
-  .bar { display: flex; align-items: center; gap: 18px; padding: 10px 20px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .bar { display: flex; align-items: center; gap: 18px; padding: 0 20px; height: 56px; border-bottom: 1px solid var(--line); flex-wrap: nowrap; }
+  .bar > * { flex-shrink: 0; }
+  .bar .where { flex-shrink: 1; overflow: hidden; }
+  #backBtn { display: none !important; }
+  .live[hidden] { display: none; }
   .brand { font-family: "Anton", sans-serif; font-size: 21px; letter-spacing: .02em; margin: 0; font-weight: 400; }
   .where { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
-  .where b { font-family: "Anton", sans-serif; font-weight: 400; font-size: 21px; text-transform: uppercase; letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40vw; }
-  .where span { color: var(--muted); font-size: 14px; white-space: nowrap; }
+  .where b { font-family: "Anton", sans-serif; font-weight: 400; font-size: 21px; text-transform: uppercase; letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 22vw; }
+  .where span { color: var(--muted); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  @media (max-width: 1500px) { .where span { display: none; } }
   .back { appearance: none; border: 1px solid var(--line); background: none; border-radius: 8px; padding: 5px 10px; cursor: pointer; font-weight: 700; font-size: 13px; }
   .live { display: inline-flex; align-items: center; gap: 7px; font-weight: 700; font-size: 13px; color: var(--muted); }
   .live i { width: 8px; height: 8px; border-radius: 50%; background: #3A3A3E; }
   .live.on { color: var(--paper); } .live.on i { background: var(--red); }
-  .bar .right { margin-left: auto; display: flex; gap: 0; align-items: stretch; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
-  .bar .right > * { display: flex; align-items: center; padding: 0 16px; border-left: 1px solid var(--line); }
+  .bar .right { margin-left: auto; display: flex; gap: 0; align-items: center; height: 100%; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+  .bar .right > * { display: flex; align-items: center; height: 28px; padding: 0 16px; border-left: 1px solid var(--line); }
   .bar .right > *:first-child { border-left: 0; }
   .bar .right > [hidden], .bar .right > #me:empty { display: none; }
   .bar .right > a, .bar .right > .linkish { font: 500 12px "DM Mono", monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); text-decoration: none; background: none; border-top: 0; border-right: 0; border-bottom: 0; cursor: pointer; }
@@ -292,7 +297,8 @@ ${fontCss}
   .tag.change { color: var(--paper); }
   .tag.request { color: var(--red); }
   /* Judge-facing place view */
-  .headact { display: flex; align-items: center; gap: 14px; }
+  .headact { display: flex; align-items: center; gap: 14px; padding: 10px 20px; border-bottom: 1px solid var(--line); }
+  .headact:empty { display: none; }
   .paid { font-weight: 800; font-size: 13px; color: var(--gold); }
   h2.big { font-family: "Anton", sans-serif; font-weight: 400; font-size: 26px; color: var(--paper); text-transform: uppercase; letter-spacing: .01em; margin: 0 0 12px; display: block; }
   .deal { font-size: 19px; line-height: 1.5; margin: 0; color: #D8D3C9; }
@@ -334,7 +340,7 @@ ${fontCss}
 ${dockCss}
   .col { padding-bottom: 96px; }
   /* Demo view switch (admin only): the same night as PickMe, a restaurant owner, or a customer */
-  .demo { display: flex; align-items: center; gap: 14px; border: 1px solid var(--line) !important; border-radius: 3px; padding: 0 14px !important; margin-right: 16px; background: #111113; }
+  .demo { display: flex; align-items: center; gap: 14px; border: 1px solid var(--line) !important; border-radius: 3px; padding: 0 14px !important; height: 36px !important; margin-right: 16px; background: #111113; }
   .bar .right > .demo + * { border-left: 0; }
   .demo small { color: var(--dim); font: 500 11px "DM Mono", monospace; letter-spacing: .1em; text-transform: uppercase; padding-right: 14px; border-right: 1px solid var(--line); }
   .demo button { appearance: none; border: 0; background: none; border-radius: 0; padding: 6px 0; font: 500 12px "DM Mono", monospace; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; color: var(--muted); }
@@ -455,8 +461,7 @@ ${dockCss}
   <button class="back" type="button" id="backBtn" hidden>Market</button>
   <div class="where" id="where"></div>
   <div class="tabs" role="tablist"><button type="button" role="tab" data-page="main" aria-selected="true">Dashboard</button><button type="button" role="tab" data-page="audit" aria-selected="false">Audit log</button></div>
-  <div class="headact" id="headAct"></div>
-  <span class="live" id="liveDot"><i></i><span id="liveTxt">Quiet</span></span>
+  <span class="live" id="liveDot" hidden><i></i><span id="liveTxt">Live auction</span></span>
   <div class="right">
     <div class="demo admin-only" id="demo" hidden><small>Demo view</small><button type="button" data-role="pickme" aria-pressed="true">PickMe</button><button type="button" data-role="owner" aria-pressed="false">Restaurant owner</button><button type="button" data-role="customer" aria-pressed="false">Customer</button></div>
     <span class="pill" id="mode">Loading</span>
@@ -465,6 +470,7 @@ ${dockCss}
     <button class="linkish admin-only" type="button" id="resetBtn" hidden>Reset demo</button>
   </div>
 </header>
+<div class="headact" id="headAct"></div>
 <div class="howto" id="howto" hidden><span><i>1</i><b>Set your deal</b> and your max</span><span><i>2</i>Friends ask <b>@PickMe</b> in their group chat</span><span><i>3</i>Your agent <b>bids for you</b>, never past your max</span><span><i>4</i>The group <b>books on Bilt</b></span><button class="linkish" type="button" id="howtoX">Got it</button></div>
 <div class="strip" id="strip"></div>
 <nav class="gtabs" id="gtabs" hidden aria-label="Groups"></nav>
@@ -978,7 +984,7 @@ function netDraw(ctx) {
     for (let k = 0; k < 8 && placed.some(r => lx < r[0] + r[2] && lx + lw > r[0] && Math.abs(ly - r[1]) < 16); k++) ly += 16;
     placed.push([lx, ly, lw]);
     ctx.fillStyle = b.out ? "rgba(154,149,140,.6)" : b.lead ? "#FFC21A" : "#F5F1E8";
-    ctx.fillText(b.label + (b.out ? "  out" : live.booked && b.lead ? "  booked" : b.lead ? "  best" : ""), lx, ly);
+    ctx.fillText(b.label + (b.out ? "" : live.booked && b.lead ? "  booked" : b.lead ? "  best" : ""), lx, ly);
   });
   const liveN = live ? live.bids.filter(b => !b.out).length : 0;
   ctx.textAlign = "left"; ctx.font = "700 12px 'Inter Tight', sans-serif"; ctx.fillStyle = "#9A958C";
@@ -1371,6 +1377,7 @@ function pairBox() {
 function renderCustomer() {
   const g = groups(), mirrorOn = MIR && MIR.paired, A = (mirrorOn && !groupId && live && !live.sim ? live : null) || groupA() || g[0] || live;
   setHtml($("where"), "<b>Customer</b><span>What the group sees</span>");
+  setHtml($("headAct"), "");
   const inp = $("pairCode"), typed = inp ? inp.value : "", focused = inp && document.activeElement === inp;
   const keep = () => { const n = $("pairCode"); if (n && typed) n.value = typed; if (n && focused) n.focus(); };
   const mirror = MIR && MIR.paired;
@@ -1443,7 +1450,7 @@ function render() {
   $("cols").classList.toggle("two", !(admin && view === "market"));
   const A = L();
   const on = !!(A && A.bids && A.bids.length && A.status !== "booked" && A.status !== "idle");
-  $("liveDot").classList.toggle("on", on); $("liveTxt").textContent = on ? "Live auction" : "Quiet";
+  $("liveDot").classList.toggle("on", on); $("liveDot").hidden = !on;
   $("backBtn").hidden = !(admin && view === "place");
   if (page === "audit") { if (admin && view === "market") setHtml($("where"), "<b>Market</b>"); else if (cur()) setHtml($("where"), "<b>" + esc(cur().name) + "</b>"); renderAudit(); return; }
   if (admin && view === "market") renderMarket(); else renderPlace();
