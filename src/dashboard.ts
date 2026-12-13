@@ -31,8 +31,8 @@ ${fontCss}
   .bar .where { flex-shrink: 1; overflow: hidden; }
   #backBtn { display: none !important; }
   .live[hidden] { display: none; }
-  .brand { font-family: "Anton", sans-serif; font-size: 21px; letter-spacing: .02em; margin: 0; font-weight: 400; display: flex; align-items: center; gap: 8px; }
-  .brand .paddle { height: 36px; width: auto; margin: -4px 0; }
+  .brand { font-family: "Anton", sans-serif; font-size: 21px; letter-spacing: .02em; margin: 0; font-weight: 400; display: flex; align-items: flex-end; gap: 1px; line-height: 1; }
+  .brand .paddle { height: 25px; width: auto; margin-bottom: -1px; }
   .where { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
   .where b { font-family: "Anton", sans-serif; font-weight: 400; font-size: 21px; text-transform: uppercase; letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 22vw; }
   .where span { color: var(--muted); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -458,7 +458,7 @@ ${dockCss}
 </head>
 <body class="app">
 <header class="bar">
-  <h1 class="brand">${logoSvg}<span>PICKME</span></h1>
+  <h1 class="brand" aria-label="PickMe">${logoSvg}<span aria-hidden="true">ICKME</span></h1>
   <button class="back" type="button" id="backBtn" hidden>Market</button>
   <div class="where" id="where"></div>
   <div class="tabs" role="tablist"><button type="button" role="tab" data-page="main" aria-selected="true">Dashboard</button><button type="button" role="tab" data-page="audit" aria-selected="false">Audit log</button></div>
@@ -1243,7 +1243,7 @@ document.addEventListener("input", (e) => { if (e.target && e.target.id === "bSc
 /* ---------- Market view (admin) ---------- */
 function renderMarket() {
   $("strip").hidden = page === "audit"; setHtml($("headAct"), "");
-  setHtml($("where"), '<b>Market</b><span>' + state.merchants.length.toLocaleString("en-US") + ' places, ' + state.merchants.filter(m => m.active).length.toLocaleString("en-US") + ' agents on</span>');
+  setHtml($("where"), '<b>Overview</b><span>' + state.merchants.length.toLocaleString("en-US") + ' places, ' + state.merchants.filter(m => m.active).length.toLocaleString("en-US") + ' agents on</span>');
   const t = market ? market.total : { groups: 0, seats: 0, slowSeats: 0, revenue: 0, fees: 0 };
   const paying = state.merchants.filter(m => m.whop && m.whop.status === "active").length;
   if ($("strip").dataset.sig !== "market") {
@@ -1453,7 +1453,7 @@ function render() {
   const on = !!(A && A.bids && A.bids.length && A.status !== "booked" && A.status !== "idle");
   $("liveDot").classList.toggle("on", on); $("liveDot").hidden = !on;
   $("backBtn").hidden = !(admin && view === "place");
-  if (page === "audit") { if (admin && view === "market") setHtml($("where"), "<b>Market</b>"); else if (cur()) setHtml($("where"), "<b>" + esc(cur().name) + "</b>"); renderAudit(); return; }
+  if (page === "audit") { if (admin && view === "market") setHtml($("where"), "<b>Overview</b>"); else if (cur()) setHtml($("where"), "<b>" + esc(cur().name) + "</b>"); renderAudit(); return; }
   if (admin && view === "market") renderMarket(); else renderPlace();
 }
 function go(v, id) {

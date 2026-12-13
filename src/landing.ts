@@ -43,8 +43,8 @@ ${fontCss}
   /* ---------- Hero: the golden ticket ---------- */
   .hero { position: relative; height: 100vh; min-height: 640px; background: var(--red); color: #fff; overflow: hidden; }
   .hero nav { position: absolute; top: 36px; left: 48px; right: 48px; display: flex; justify-content: space-between; align-items: center; z-index: 5; }
-  .hero nav .brand { font-family: "Anton", sans-serif; font-size: 28px; letter-spacing: .02em; text-decoration: none; display: inline-flex; align-items: center; gap: 10px; --paddle: #0B0B0C; }
-  .hero nav .brand .paddle { height: 38px; width: auto; }
+  .hero nav .brand { font-family: "Anton", sans-serif; font-size: 28px; letter-spacing: .02em; text-decoration: none; display: inline-flex; align-items: flex-end; gap: 1px; line-height: 1; --paddle: #0B0B0C; }
+  .hero nav .brand .paddle { height: 33px; width: auto; margin-bottom: -1px; }
   .live-tag { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; letter-spacing: .08em; text-transform: uppercase; }
   .live-tag i { width: 9px; height: 9px; border-radius: 50%; background: #fff; }
     @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255,255,255,.7); } 100% { box-shadow: 0 0 0 10px rgba(255,255,255,0); } }
@@ -170,7 +170,7 @@ ${dockCss}
 <body>
 
 <header class="hero">
-  <nav><a class="brand" href="/">${logoSvg}<span>PICKME</span></a><span class="live-tag"><i aria-hidden="true"></i>Live tonight</span></nav>
+  <nav><a class="brand" href="/" aria-label="PickMe">${logoSvg}<span aria-hidden="true">ICKME</span></a><span class="live-tag"><i aria-hidden="true"></i>Live tonight</span></nav>
   <h1 class="bigword">They fight<br>for you.</h1>
   <canvas id="hero-gl" aria-hidden="true"></canvas>
   <div class="ticket-flat" aria-hidden="true"><small>PICKME · RESERVED</small><b>YOU'RE IN.</b><span>Tuesday · Dessert on the house</span></div>
