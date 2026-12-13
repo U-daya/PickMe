@@ -90,6 +90,10 @@ Bookings are a dry run unless `BOOKING_MODE=live`. Setting `AI=off` runs on rule
 
 </details>
 
+## What we would ask Bilt for
+
+While building, we hit a few things the Member MCP and Checkout can't do yet (a merchant side, group bookings where everyone earns points, deals attached to a reservation, ratings and price level). The full list, with what each would unlock: [docs/BILT-FEEDBACK.md](docs/BILT-FEEDBACK.md).
+
 ## Honest notes
 
 The places, open tables and booking flow come from real Bilt data. The deal settings are sample numbers for the demo.
