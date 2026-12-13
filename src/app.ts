@@ -168,7 +168,7 @@ app.get("/api/mine", async (c) => {
     liveOut = {
       id: live.id, status: live.status, round: live.round, party: live.party, dayName: live.dayName, raises: live.raises,
       startedAt: live.startedAt, in: inIt, winner: live.winner,
-      bids: inIt ? live.bids.map((b) => names.has(b.name) ? { ...b, me: true } : w.admin ? { ...b, me: false } : { ...b, name: "Rival " + "ABCDEFG"[n++], reason: undefined, me: false }) : [], // the admin sees real names; owners never see rivals
+      bids: inIt ? live.bids.map((b) => names.has(b.name) ? { ...b, me: true } : { ...b, name: "Rival " + "ABCDEFG"[n++], reason: undefined, me: false }) : [],
     };
   }
   return c.json({ live: liveOut, rows: r.rows.filter((x) => ids.has(x.id)), bookings: r.bookings.filter((b) => ids.has(b.merchantId)), losses: r.losses.filter((l) => ids.has(l.merchantId)).map((l) => (w.admin ? l : { ...l, winner: "Another place" })), pricing: r.pricing,
