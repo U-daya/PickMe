@@ -24,15 +24,19 @@ Every place has its own AI agent. The owner sets where it starts and the most it
 
 ![iMessage talks to PickMe, PickMe talks to Bilt; Whop and the dashboard sit beside PickMe](docs/readme/built.png)
 
-| Part | Built with |
-|---|---|
-| Chat | iMessage through Sendblue |
-| Places, open tables, booking | Bilt Member MCP: `omnisearch`, `get_reservation_availability`, `make_reservation`, `get_classes_at_location` |
-| Understanding messages | Rules first, Gemini for the tricky ones ("me and 2 friends", "make it Friday") |
-| The agents | Gemini, clamped to each owner's limits in code |
-| Payments and sign-in | Whop embedded checkout and Sign in with Whop |
-| App and storage | TypeScript, Hono, Netlify, Netlify Blobs |
-| Chat image cards, 3D views | satori + resvg, three.js |
+| Part | Service | What it does here |
+|---|---|---|
+| Chat | **Sendblue** | Sends and receives the iMessages, in groups and one to one |
+| Places, tables, booking | **Bilt Member MCP** | `omnisearch` finds places, `get_reservation_availability` checks real open tables, `make_reservation` books, `get_classes_at_location` finds fitness classes |
+| Understanding messages | **Gemini** | Reads what the rules miss ("me and 2 friends", "make it Friday", a bare "3") |
+| The agents | **Gemini** | Each place's agent decides raise, hold or pass. Code clamps every bid to the owner's limits |
+| Backup AI | **Claude** (Anthropic API) | Takes over if Gemini fails. With both off, PickMe runs on rules alone |
+| Restaurant facts | **String** | Reads each place's own website (stealth browser) and pulls cuisine, signature dishes, typical main price and vibe, so offers can say "mains about $24 after the discount" |
+| Payments and sign-in | **Whop** | Embedded checkout to turn an agent on, Sign in with Whop for owners, webhooks to switch agents on and off |
+| Hosting | **Netlify** | Runs the app (Netlify Server) and stores sessions, places, bookings and the event log (Netlify Blobs) |
+| App | TypeScript + Hono | One small server for the webhooks, dashboard and APIs |
+| Chat image cards | satori + resvg | Offer cards and the golden ticket sent in the chat |
+| 3D views | three.js | The sphere and each group's close-up |
 
 ## Try it
 
