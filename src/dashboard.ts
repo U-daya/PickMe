@@ -152,7 +152,7 @@ ${fontCss}
   .dot { width: 7px; height: 7px; border-radius: 50%; background: #3A3A3E; display: inline-block; margin-right: 8px; vertical-align: middle; }
   .dot.on { background: var(--red); }
 
-  #net { display: block; width: 100%; height: 340px; border: 1px solid var(--line); border-radius: 10px; background: #0E0E0F; }
+  #net { display: block; width: 100%; height: 460px; border: 1px solid var(--line); border-radius: 10px; background: #0E0E0F; }
   /* Live trace */
   .tracebox { border: 1px solid var(--line); border-radius: 10px; padding: 6px 6px 4px; background: #0E0E0F; }
   #traceHead { border-bottom: 1px solid var(--line); }
@@ -618,45 +618,58 @@ function renderPlace() {
   lastWins = row.wins;
 }
 
-/* ---------- The PickMe network (admin market view) ----------
-   Left: every place's agent as a node in a tangled network. Right: the PickMe hub. Threads run from the
-   network into the hub; the agents in the current negotiation get gold threads, and each real move they
-   make sends a pulse down their thread. Thin lines, a faint grid, slow motion only. Canvas, one loop. */
-const NET = { nodes: [], byName: {}, edges: [], key: "", raf: 0, t: 0, w: 0, h: 0, pulses: [], sigs: {}, liveId: "", bidders: [] };
+/* ---------- The deal sphere (admin market view) ----------
+   Restaurants are nodes on a slowly turning sphere, linked to their nearest neighbours. Deals are cubes:
+   when a place makes an offer, a cube appears beside it, linked to it. Raises make the cube pulse and grow,
+   a drop-out shrinks it, and the best deal of the live negotiation floats to the core. Recent deals from
+   earlier groups stay as small fading cubes. All from real data: the live auction and the event log. */
+const NET = { nodes: [], byName: {}, edges: [], key: "", raf: 0, t: 0, w: 0, h: 0, cubes: {}, sigs: {}, liveId: "" };
 function seeded(seed) { let x = 0; for (let i = 0; i < seed.length; i++) x = (x * 31 + seed.charCodeAt(i)) | 0; return () => { x = (x * 1103515245 + 12345) | 0; return ((x >>> 0) % 100000) / 100000; }; }
 function netBuild() {
-  // Up to 320 nodes drawn; the count label shows the real total
   const list = [...state.merchants].sort((a, b) => (b.active - a.active)).slice(0, 320);
   const key = list.map(m => m.id).join();
   if (key === NET.key) { list.forEach(m => { const n = NET.byName[m.name]; if (n) n.on = m.active; }); return; }
   NET.key = key; NET.nodes = []; NET.byName = {};
-  list.forEach(m => {
-    const r = seeded(m.id);
-    // A soft blob: radius biased toward the middle
-    const a = r() * 6.283, d = Math.sqrt(r()) * (0.8 + r() * 0.25);
-    const n = { name: m.name, on: m.active, u: Math.cos(a) * d, v: Math.sin(a) * d, ph: r() * 6.283 };
+  const N = list.length, golden = Math.PI * (3 - Math.sqrt(5));
+  // Spread places over the sphere by a hash of their id, so neighbours on the list aren't neighbours on the sphere
+  const order = list.map(m => [m, seeded(m.id + "pos")()]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
+  order.forEach((m, i) => {
+    const r = seeded(m.id), shell = r() < 0.78;
+    let x, y, z;
+    if (shell) { y = 1 - (i / Math.max(1, N - 1)) * 2; const rad = Math.sqrt(1 - y * y), th = golden * i; x = Math.cos(th) * rad; z = Math.sin(th) * rad; }
+    else { const a = r() * 6.283, b = Math.acos(2 * r() - 1), d = 0.35 + r() * 0.5; x = Math.sin(b) * Math.cos(a) * d; y = Math.cos(b) * d; z = Math.sin(b) * Math.sin(a) * d; }
+    const n = { name: m.name, on: m.active, x, y, z };
     NET.nodes.push(n); NET.byName[m.name] = n;
   });
-  // Each node links to its 2 nearest neighbours, plus a few long links so it reads as one tangled network
   NET.edges = [];
   NET.nodes.forEach((n, i) => {
-    const near = NET.nodes.map((o, j) => [j, (o.u - n.u) ** 2 + (o.v - n.v) ** 2]).filter(x => x[0] !== i).sort((a, b) => a[1] - b[1]).slice(0, 2);
-    near.forEach(([j]) => NET.edges.push([i, j]));
-    if (i % 9 === 0) NET.edges.push([i, (i * 37 + 11) % NET.nodes.length]);
+    NET.nodes.map((o, j) => [j, (o.x - n.x) ** 2 + (o.y - n.y) ** 2 + (o.z - n.z) ** 2]).filter(x => x[0] !== i).sort((a, b) => a[1] - b[1]).slice(0, 2)
+      .forEach(([j]) => { if (i < j || !NET.edges.some(e => e[0] === j && e[1] === i)) NET.edges.push([i, j]); });
   });
 }
 function netSync(A) {
   netBuild();
-  NET.bidders = A && A.bids ? A.bids.map(b => ({ name: b.name, b, out: b.last === "passed" })) : [];
-  const lead = leader(A);
-  NET.lead = lead ? lead.name : "";
-  NET.booked = A && A.status === "booked";
-  if (A && A.id !== NET.liveId) { NET.liveId = A.id; NET.bidders.forEach((x, i) => NET.pulses.push({ name: x.name, t: -i * 0.15, dir: -1 })); }
-  if (A && A.bids) A.bids.forEach(b => {
-    const k = A.id + ":" + b.n, sig = b.value + "|" + b.last;
-    if (NET.sigs[k] != null && NET.sigs[k] !== sig) NET.pulses.push({ name: b.name, t: 0, dir: 1 });
-    NET.sigs[k] = sig;
+  const now = performance.now() / 1000, seen = {};
+  // Recent deals from the log (earlier groups): small cubes that fade with age
+  state.events.filter(e => e.type === "offer").slice(0, 24).forEach(e => {
+    const name = Object.keys(NET.byName).find(n => e.text.indexOf(n + ":") === 0); if (!name) return;
+    const m = e.text.match(/([0-9]+)% off [+] ([0-9]+)x/); if (!m) return;
+    const id = "log:" + e.at + name; seen[id] = 1;
+    if (!NET.cubes[id]) NET.cubes[id] = { name, born: now, value: +m[1] + 2 * (+m[2] - 1), label: "", live: false, age: (Date.now() - new Date(e.at).getTime()) / 1000, pop: 0, spin: Math.random() * 6 };
   });
+  // The live negotiation: one cube per offer, the best one at the core
+  const lead = leader(A);
+  if (A && A.bids) A.bids.forEach(b => {
+    const id = "live:" + A.id + ":" + b.n; seen[id] = 1;
+    let c = NET.cubes[id];
+    if (!c) c = NET.cubes[id] = { name: b.name, born: now, live: true, pop: 0, spin: Math.random() * 6 };
+    const sig = b.value + "|" + b.last;
+    if (c.sig && c.sig !== sig && b.last !== "passed") c.pop = 1;
+    c.sig = sig; c.value = b.value; c.label = b.name + "  " + fmtDeal(b); c.out = b.last === "passed";
+    c.lead = !!(lead && lead.n === b.n); c.booked = A.status === "booked" && c.lead;
+  });
+  Object.keys(NET.cubes).forEach(k => { if (!seen[k]) delete NET.cubes[k]; });
+  NET.booked = A && A.status === "booked"; NET.bidding = A && A.bids && A.bids.length && !NET.booked;
 }
 function netStart(canvas) {
   const ctx = canvas.getContext("2d");
@@ -667,81 +680,81 @@ function netStart(canvas) {
   frame();
 }
 function netDraw(ctx) {
-  const { w, h, t } = NET;
+  const { w, h, t } = NET, cx = w / 2, cy = h / 2, R = Math.min(w, h) * 0.4;
   ctx.clearRect(0, 0, w, h);
-  // Faint blueprint grid
-  ctx.strokeStyle = "rgba(245,241,232,.035)"; ctx.lineWidth = 1;
-  for (let x = 0; x < w; x += 28) { ctx.beginPath(); ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, h); ctx.stroke(); }
-  for (let y = 0; y < h; y += 28) { ctx.beginPath(); ctx.moveTo(0, y + .5); ctx.lineTo(w, y + .5); ctx.stroke(); }
-  const bx = w * 0.27, by = h * 0.5, rx = w * 0.22, ry = h * 0.4;          // network blob
-  const hx = w * 0.78, hy = h * 0.5, hr = Math.min(h * 0.4, w * 0.17);       // hub
-  const pos = (n) => [bx + n.u * rx + Math.sin(t * 0.3 + n.ph) * 1.2, by + n.v * ry + Math.cos(t * 0.25 + n.ph) * 1.2];
-  const bidding = new Set(NET.bidders.filter(x => !x.out).map(x => x.name));
-  // Network links
-  ctx.lineWidth = 0.7;
+  const ay = t * 0.07, ax = 0.32, cyA = Math.cos(ay), syA = Math.sin(ay), cxA = Math.cos(ax), sxA = Math.sin(ax);
+  // Rotate the world, then project with a little perspective. Returns screen x, y, scale and depth 0..1
+  const P = (x, y, z) => {
+    const x1 = x * cyA + z * syA, z1 = -x * syA + z * cyA;
+    const y2 = y * cxA - z1 * sxA, z2 = y * sxA + z1 * cxA;
+    const f = 3.2 / (3.2 - z2);
+    return { x: cx + x1 * R * f, y: cy + y2 * R * f, f, d: (z2 + 1) / 2 };
+  };
+  const pts = NET.nodes.map(n => P(n.x, n.y, n.z));
+  // Outline of the sphere
+  ctx.strokeStyle = "rgba(217,59,36,.10)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy, R * 1.02, 0, 6.283); ctx.stroke();
+  // Links between restaurants
   NET.edges.forEach(([i, j]) => {
-    const a = NET.nodes[i], b = NET.nodes[j]; if (!a || !b) return;
-    const [x1, y1] = pos(a), [x2, y2] = pos(b);
-    ctx.strokeStyle = a.on && b.on ? "rgba(217,59,36,.32)" : "rgba(217,59,36,.12)";
-    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo((x1 + x2) / 2 + (y2 - y1) * 0.15, (y1 + y2) / 2 - (x2 - x1) * 0.15, x2, y2); ctx.stroke();
+    const a = pts[i], b = pts[j]; if (!a || !b) return;
+    ctx.strokeStyle = "rgba(255,92,64," + (0.05 + 0.3 * Math.min(a.d, b.d)) + ")"; ctx.lineWidth = 0.6 + 0.6 * Math.min(a.d, b.d);
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
   });
-  // Threads from the network into the hub's port: a bundle that narrows as it reaches PickMe
-  const port = [hx - hr - 6, hy];
-  const thread = (x, y, k) => { const c1x = x + (port[0] - x) * 0.45, c2x = port[0] - (port[0] - x) * 0.25, py = port[1] + (k - 0.5) * 10; return [x, y, c1x, y, c2x, py, port[0], py]; };
-  const threadNodes = NET.nodes.filter((n, i) => i % 7 === 0 || bidding.has(n.name));
-  threadNodes.forEach((n, i) => {
-    const [x, y] = pos(n), k = i / Math.max(1, threadNodes.length - 1), c = thread(x, y, k), hot = bidding.has(n.name);
-    ctx.strokeStyle = hot ? (n.name === NET.lead ? "rgba(255,194,26,.95)" : "rgba(255,194,26,.55)") : "rgba(217,59,36,.16)";
-    ctx.lineWidth = hot ? 1.6 : 0.6;
-    ctx.beginPath(); ctx.moveTo(c[0], c[1]); ctx.bezierCurveTo(c[2], c[3], c[4], c[5], c[6], c[7]); ctx.stroke();
-    n.thread = c;
+  // Cubes (deals): place each beside its restaurant, pulled toward the middle; the live best deal sits at the core
+  const now = performance.now() / 1000;
+  const cubes = Object.values(NET.cubes).map(c => {
+    const n = NET.byName[c.name]; if (!n) return null;
+    const k = c.live ? (c.lead ? 0.06 : 0.72) : 0.86;
+    c.tx = n.x * k; c.ty = n.y * k; c.tz = n.z * k;
+    if (c.px == null) { c.px = n.x; c.py = n.y; c.pz = n.z; }
+    const e = CALM ? 1 : 0.035; c.px += (c.tx - c.px) * e; c.py += (c.ty - c.py) * e; c.pz += (c.tz - c.pz) * e;
+    c.pop = Math.max(0, (c.pop || 0) - 0.015);
+    const grow = CALM ? 1 : Math.min(1, (now - c.born) / 0.8);
+    const fade = c.live ? (c.out ? 0.3 : 1) : Math.max(0.12, 0.55 - (c.age || 0) / 3600);
+    const base = c.live ? (c.lead ? 0.15 : 0.075) + Math.min(0.06, (c.value || 0) * 0.002) : 0.04;
+    c.size = base * grow * (1 + 0.45 * c.pop) * (c.out ? 0.6 : 1); c.alpha = fade; c.node = n;
+    c.p = P(c.px, c.py, c.pz);
+    return c;
+  }).filter(Boolean).sort((a, b) => a.p.d - b.p.d);
+  // Nodes, back to front
+  NET.nodes.map((n, i) => [n, pts[i]]).sort((a, b) => a[1].d - b[1].d).forEach(([n, p]) => {
+    const a = 0.2 + 0.8 * p.d, r = (n.on ? 2.6 : 1.6) * p.f;
+    ctx.fillStyle = "rgba(217,59,36," + (0.12 * a) + ")"; ctx.beginPath(); ctx.arc(p.x, p.y, r * 3, 0, 6.283); ctx.fill();
+    ctx.fillStyle = n.on ? "rgba(255,120,92," + a + ")" : "rgba(217,59,36," + (0.6 * a) + ")"; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 6.283); ctx.fill();
   });
-  // Nodes
-  NET.nodes.forEach(n => {
-    const [x, y] = pos(n), hot = bidding.has(n.name);
-    if (hot) { ctx.fillStyle = "rgba(255,194,26,.18)"; ctx.beginPath(); ctx.arc(x, y, 9, 0, 6.283); ctx.fill(); }
-    ctx.fillStyle = hot ? "#FFC21A" : n.on ? "rgba(255,92,64,.95)" : "rgba(217,59,36,.4)";
-    ctx.beginPath(); ctx.arc(x, y, hot ? 3.6 : n.on ? 2.2 : 1.5, 0, 6.283); ctx.fill();
+  // Cubes with their link back to the restaurant
+  const corners = [[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]];
+  const edges = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+  const faces = [[0,1,2,3],[4,5,6,7],[0,1,5,4],[2,3,7,6],[1,2,6,5],[0,3,7,4]];
+  const placed = [];
+  cubes.forEach(c => {
+    const np = P(c.node.x, c.node.y, c.node.z), gold = c.booked ? "255,194,26" : c.lead ? "255,194,26" : "255,214,120";
+    ctx.strokeStyle = "rgba(" + gold + "," + (0.35 * c.alpha) + ")"; ctx.lineWidth = c.live ? 1.2 : 0.7;
+    ctx.beginPath(); ctx.moveTo(np.x, np.y); ctx.lineTo(c.p.x, c.p.y); ctx.stroke();
+    const sp = c.spin + t * (c.live ? 0.5 : 0.2), cs = Math.cos(sp), sn = Math.sin(sp), s = c.size;
+    const v = corners.map(([x, y, z]) => { const rx = x * cs - z * sn, rz = x * sn + z * cs; return P(c.px + rx * s, c.py + (y * s), c.pz + rz * s); });
+    faces.forEach(f => { ctx.fillStyle = "rgba(" + gold + "," + ((c.booked ? 0.35 : c.lead ? 0.16 : 0.07) * c.alpha) + ")"; ctx.beginPath(); f.forEach((k, i) => i ? ctx.lineTo(v[k].x, v[k].y) : ctx.moveTo(v[k].x, v[k].y)); ctx.closePath(); ctx.fill(); });
+    ctx.strokeStyle = "rgba(" + gold + "," + (0.9 * c.alpha) + ")"; ctx.lineWidth = c.lead ? 1.6 : 1;
+    edges.forEach(([a, b]) => { ctx.beginPath(); ctx.moveTo(v[a].x, v[a].y); ctx.lineTo(v[b].x, v[b].y); ctx.stroke(); });
+    if (c.pop > 0.02) { ctx.strokeStyle = "rgba(255,194,26," + c.pop + ")"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(c.p.x, c.p.y, s * R * c.p.f * 2 + (1 - c.pop) * 30, 0, 6.283); ctx.stroke(); }
+    if (c.live && c.label) {
+      ctx.font = (c.lead ? "800 13px" : "700 12px") + " 'Inter Tight', sans-serif"; ctx.textAlign = "left";
+      const lw = ctx.measureText(c.label).width + 50, off = s * R * c.p.f * 1.8 + 6;
+      let lx = c.p.x + off, ly = c.p.y + 4;
+      if (lx + lw > w - 8) { lx = c.p.x - off - lw + 50; }
+      for (let k = 0; k < 8 && placed.some(r => lx < r[0] + r[2] && lx + lw > r[0] && Math.abs(ly - r[1]) < 16); k++) ly += 16;
+      placed.push([lx, ly, lw]);
+      ctx.fillStyle = c.out ? "rgba(154,149,140,.6)" : c.lead ? "#FFC21A" : "#F5F1E8"; ctx.textAlign = "left"; ctx.fillText(c.label + (c.out ? "  out" : c.booked ? "  booked" : c.lead ? "  best" : ""), lx, ly);
+    }
   });
-  // Pulses: a real move travels down its agent's thread into PickMe (dir 1), a request goes out (dir -1)
-  NET.pulses = NET.pulses.filter(p => p.t < 1);
-  NET.pulses.forEach(p => {
-    p.t += CALM ? 1 : 0.012; if (p.t < 0) return;
-    const n = NET.byName[p.name]; if (!n || !n.thread) return;
-    const c = n.thread, e = p.dir > 0 ? p.t : 1 - p.t, u = 1 - e;
-    const x = u * u * u * c[0] + 3 * u * u * e * c[2] + 3 * u * e * e * c[4] + e * e * e * c[6];
-    const y = u * u * u * c[1] + 3 * u * u * e * c[3] + 3 * u * e * e * c[5] + e * e * e * c[7];
-    ctx.fillStyle = p.dir > 0 ? "#FFC21A" : "#F5F1E8"; ctx.beginPath(); ctx.arc(x, y, 2.6, 0, 6.283); ctx.fill();
-    ctx.fillStyle = p.dir > 0 ? "rgba(255,194,26,.25)" : "rgba(245,241,232,.2)"; ctx.beginPath(); ctx.arc(x, y, 6, 0, 6.283); ctx.fill();
-  });
-  // The hub: rings, spokes and a slow outer ring, drawn like a technical part
-  ctx.save(); ctx.translate(hx, hy);
-  const ring = (r, a, wdt) => { ctx.strokeStyle = "rgba(245,241,232," + a + ")"; ctx.lineWidth = wdt; ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.283); ctx.stroke(); };
-  ring(hr, .16, 1); ring(hr * 0.78, .22, 1); ring(hr * 0.52, .3, 1.2); ring(hr * 0.2, .55, 1.4);
-  ctx.save(); ctx.rotate(t * 0.05); ctx.strokeStyle = "rgba(255,194,26,.5)"; ctx.lineWidth = 2; ctx.setLineDash([hr * 0.12, hr * 0.08]); ctx.beginPath(); ctx.arc(0, 0, hr * 0.9, 0, 6.283); ctx.stroke(); ctx.restore();
-  ctx.setLineDash([]);
-  for (let i = 0; i < 8; i++) {
-    const a = i * Math.PI / 4; ctx.save(); ctx.rotate(a);
-    ctx.strokeStyle = "rgba(245,241,232,.28)"; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(hr * 0.22, -3); ctx.lineTo(hr * 1.06, -3); ctx.moveTo(hr * 0.22, 3); ctx.lineTo(hr * 1.06, 3); ctx.stroke();
-    ctx.strokeStyle = "rgba(255,194,26,.45)"; ctx.strokeRect(hr * 0.56, -6, hr * 0.14, 12);
-    ctx.restore();
-  }
-  const busy = NET.bidders.length && !NET.booked;
-  ctx.fillStyle = NET.booked ? "#FFC21A" : busy ? "rgba(255,194,26," + (0.55 + 0.25 * Math.sin(t * 2)) + ")" : "rgba(245,241,232,.5)";
-  ctx.beginPath(); ctx.arc(0, 0, hr * 0.12, 0, 6.283); ctx.fill();
-  ctx.restore();
-  // Labels
-  ctx.font = "700 12px 'Inter Tight', sans-serif"; ctx.fillStyle = "#9A958C"; ctx.textAlign = "left";
-  ctx.fillText(state.merchants.length.toLocaleString("en-US") + " restaurant agents", 12, 20);
-  ctx.textAlign = "center"; ctx.fillStyle = "#F5F1E8"; ctx.font = "800 13px 'Inter Tight', sans-serif";
-  ctx.fillText("PICKME", hx, hy + hr + 22);
-  ctx.fillStyle = "#9A958C"; ctx.font = "500 12px 'Inter Tight', sans-serif";
-  ctx.fillText(NET.booked ? "booked " + NET.lead : busy ? NET.bidders.filter(x => !x.out).length + " agents negotiating" : "waiting for a group", hx, hy + hr + 38);
+  // Corner labels
+  ctx.textAlign = "left"; ctx.font = "700 12px 'Inter Tight', sans-serif"; ctx.fillStyle = "#9A958C";
+  ctx.fillText(state.merchants.length.toLocaleString("en-US") + " restaurants", 12, 20);
+  const live = Object.values(NET.cubes).filter(c => c.live && !c.out).length;
+  ctx.textAlign = "right"; ctx.fillText(NET.booked ? "booked" : live ? live + " live deals" : "waiting for a group", w - 12, 20);
 }
 function renderNet(A) {
   const box = $("netBox");
-  if (!box.querySelector("canvas")) { box.innerHTML = '<canvas id="net" aria-label="Every restaurant agent as a network, with the agents in the current negotiation feeding into PickMe"></canvas>'; netSync(A); netStart($("net")); }
+  if (!box.querySelector("canvas")) { box.innerHTML = '<canvas id="net" aria-label="Restaurants as a turning sphere of nodes, with each deal as a cube beside the restaurant offering it; the best live deal sits at the core"></canvas>'; netSync(A); netStart($("net")); }
   else netSync(A);
 }
 
@@ -875,7 +888,7 @@ function renderMarket() {
   const board = top.length ? '<table><thead><tr><th>Place</th><th class="n">Offers</th><th class="n">Won</th><th class="n">Win rate</th><th class="n">Seats</th><th class="n">Money</th><th class="n">Close losses</th></tr></thead><tbody>' +
     top.map(x => '<tr class="click" data-pick="' + x.id + '"><td><strong>' + esc(x.name) + '</strong></td><td class="n">' + x.offers + '</td><td class="n">' + x.wins + '</td><td class="n">' + x.winRate + '%</td><td class="n">' + x.seats + '</td><td class="n">' + money(x.revenue) + '</td><td class="n" style="color:' + (close[x.id] ? "var(--gold)" : "var(--muted)") + '">' + (close[x.id] || 0) + '</td></tr>').join("") + '</tbody></table><p class="hint" style="margin-top:6px">Close losses: lost by 3 points or less. Those places should raise their max.</p>'
     : '<p class="empty">No offers yet. Tag @PickMe in a group chat to start.</p>';
-  if (!$("swarmBox")) $("colM").innerHTML = '<h2 class="big">The PickMe network</h2><div id="netBox"></div><h2 class="big" style="margin-top:22px">Agents negotiating, live trace</h2><div id="swarmBox"></div><div class="sec" id="mBoard"></div><div class="sec" id="mGroups"></div>';
+  if (!$("swarmBox")) $("colM").innerHTML = '<h2 class="big">Deals, live</h2><div id="netBox"></div><h2 class="big" style="margin-top:22px">Agents negotiating, live trace</h2><div id="swarmBox"></div><div class="sec" id="mBoard"></div><div class="sec" id="mGroups"></div>';
   renderNet(live); renderTrace(live);
   setHtml($("mBoard"), '<h2>Top places</h2>' + board); setHtml($("mGroups"), '<h2>Groups</h2>' + bookingsHtml(market ? market.bookings : [], true));
   setHtml($("colR"), thinkingHtml(live, false) + feedHtml(state.events, "Every agent’s reasoning"));
