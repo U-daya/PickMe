@@ -158,6 +158,17 @@ ${fontCss}
   #traceHead { border-bottom: 1px solid var(--line); }
   .tracewrap { max-height: 440px; overflow-y: auto; }
   svg.trace { display: block; }
+  svg.bg { display: block; }
+  svg.bg .ax { font: 700 12px "Inter Tight", sans-serif; fill: var(--muted); }
+  svg.bg .tk { font: 400 11px "DM Mono", monospace; fill: var(--dim); }
+  svg.bg .grid { stroke: #1E1E21; } svg.bg .vmark { stroke: #3A3A3E; stroke-dasharray: 3 4; }
+  svg.bg .line { fill: none; stroke-width: 2; stroke-linejoin: round; }
+  svg.bg .line.lead { stroke: var(--gold); stroke-width: 3.5; } svg.bg .line.riv { stroke: var(--paper); opacity: .7; } svg.bg .line.out { stroke: #6E6A62; }
+  svg.bg .dot.lead { fill: var(--gold); } svg.bg .dot.riv { fill: var(--paper); } svg.bg .dot.out { fill: #6E6A62; }
+  svg.bg .xo { stroke: var(--red); stroke-width: 2.5; }
+  svg.bg .q { font: 600 12px "Inter Tight", sans-serif; fill: #C9C4BA; } svg.bg .q.lead { fill: var(--gold); } svg.bg .q.out { fill: #8A857C; }
+  svg.bg .end { font: 800 14px "Inter Tight", sans-serif; fill: var(--paper); } svg.bg .end.lead { fill: var(--gold); } svg.bg .end.out { fill: #6E6A62; }
+  svg.bg .end .ed { font: 500 13px "DM Mono", monospace; }
   svg.trace .ln { font: 800 13px "Inter Tight", sans-serif; fill: var(--paper); }
   svg.trace .ln.pm { fill: var(--muted); } svg.trace .ln.lead { fill: var(--gold); } svg.trace .ln.gone { fill: var(--dim); }
   svg.trace .life { stroke: #2E2E31; stroke-width: 1; stroke-dasharray: 3 4; } svg.trace .life.pm { stroke: #3A3A3E; stroke-dasharray: none; }
@@ -745,6 +756,13 @@ function netStart(canvas) {
   const ctx = canvas.getContext("2d");
   const size = () => { const r = canvas.getBoundingClientRect(), d = window.devicePixelRatio || 1; NET.w = r.width; NET.h = r.height; canvas.width = r.width * d; canvas.height = r.height * d; ctx.setTransform(d, 0, 0, d, 0, 0); };
   size(); window.addEventListener("resize", size);
+  // Drag to turn the sphere; it keeps turning slowly on its own
+  let drag = null;
+  canvas.style.cursor = "grab"; canvas.style.touchAction = "none";
+  canvas.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, ry: NET.ry || 0, rx: NET.rx || 0 }; canvas.setPointerCapture(e.pointerId); canvas.style.cursor = "grabbing"; });
+  canvas.addEventListener("pointermove", (e) => { if (!drag) return; NET.ry = drag.ry + (e.clientX - drag.x) * 0.008; NET.rx = Math.max(-1.2, Math.min(1.2, drag.rx + (e.clientY - drag.y) * 0.008)); if (CALM) netDraw(ctx); });
+  const end = () => { drag = null; canvas.style.cursor = "grab"; };
+  canvas.addEventListener("pointerup", end); canvas.addEventListener("pointercancel", end);
   cancelAnimationFrame(NET.raf);
   const frame = () => { if (!document.body.contains(canvas)) return; NET.t += CALM ? 0 : 1 / 60; netDraw(ctx); NET.raf = requestAnimationFrame(frame); };
   frame();
@@ -752,7 +770,7 @@ function netStart(canvas) {
 function netDraw(ctx) {
   const { w, h, t } = NET, cx = w / 2, cy = h / 2, R = Math.min(w, h) * 0.4;
   ctx.clearRect(0, 0, w, h);
-  const ay = t * 0.06, ax = 0.3, cyA = Math.cos(ay), syA = Math.sin(ay), cxA = Math.cos(ax), sxA = Math.sin(ax);
+  const ay = t * 0.06 + (NET.ry || 0), ax = 0.3 + (NET.rx || 0), cyA = Math.cos(ay), syA = Math.sin(ay), cxA = Math.cos(ax), sxA = Math.sin(ax);
   const P = (x, y, z) => {
     const x1 = x * cyA + z * syA, z1 = -x * syA + z * cyA;
     const y2 = y * cxA - z1 * sxA, z2 = y * sxA + z1 * cxA;
@@ -769,12 +787,12 @@ function netDraw(ctx) {
   // Hubs: one golden pass per group. The live group sits at the core, earlier groups around it, dimmer.
   const now = performance.now() / 1000;
   const hubs = Object.entries(NET.hubs).map(([id, g]) => {
-    const tx = g.live ? 0 : g.x, ty = g.live ? 0 : g.y, tz = g.live ? 0 : g.z;
+    const tx = g.x, ty = g.y, tz = g.z; // every group's pass sits on its own spot; none in the middle
     if (g.px == null) { g.px = tx; g.py = ty; g.pz = tz; }
     const e = CALM ? 1 : 0.03; g.px += (tx - g.px) * e; g.py += (ty - g.py) * e; g.pz += (tz - g.pz) * e;
     g.pop = Math.max(0, g.pop - 0.015); g.id = id;
-    g.size = (g.live ? 0.2 : 0.07) * (CALM ? 1 : Math.min(1, (now - g.born) / 0.8)) * (1 + 0.2 * g.pop);
-    g.alpha = g.live ? 1 : 0.45; g.p = P(g.px, g.py, g.pz);
+    g.size = 0.1 * (CALM ? 1 : Math.min(1, (now - g.born) / 0.8)) * (1 + 0.2 * g.pop);
+    g.alpha = 0.9; g.p = P(g.px, g.py, g.pz);
     return g;
   });
   // Bids: a line from each competing restaurant to its group. Stronger offer = brighter, thicker; winner gold
@@ -809,9 +827,6 @@ function netDraw(ctx) {
   hubs.sort((a, b) => a.p.d - b.p.d).forEach(g => {
     const s = g.size * 1.15, A2 = g.alpha, gold = g.booked, th = 0.06;
     const X = g.p.x, Y = g.p.y, Spx = s * R * g.p.f;
-    // light underneath: faint while bidding, gold once booked
-    const glow = gold ? 0.3 : 0.05 + 0.03 * Math.sin(t * 2);
-    for (let i = 4; i >= 1; i--) { ctx.fillStyle = "rgba(255,194,26," + (glow * A2 / (i + 1)) + ")"; ctx.beginPath(); ctx.ellipse(X, Y + Spx * 1.15, Spx * (0.7 + i * 0.3), Spx * (0.7 + i * 0.3) * 0.25, 0, 0, 6.283); ctx.fill(); }
     const yaw = Math.sin(t * 0.5 + g.spin) * 0.65, pitch = -0.12 + Math.sin(t * 0.33 + g.spin) * 0.1;
     const cyw = Math.cos(yaw), syw = Math.sin(yaw), cp = Math.cos(pitch), spp = Math.sin(pitch);
     const L = (u, v, z) => { const x1 = u * cyw + z * syw, z1 = -u * syw + z * cyw, y2 = v * cp - z1 * spp, z2 = v * spp + z1 * cp; return P(g.px + x1 * s, g.py + y2 * s, g.pz + z2 * s); };
@@ -823,7 +838,7 @@ function netDraw(ctx) {
     path(back); ctx.fillStyle = rgb(90, 62, 6, A2); ctx.fill();
     for (let i = 0; i < outline.length; i++) { const j = (i + 1) % outline.length; ctx.fillStyle = rgb(gold ? 190 : 120, gold ? 136 : 86, gold ? 14 : 10, A2); ctx.beginPath(); ctx.moveTo(front[i].x, front[i].y); ctx.lineTo(front[j].x, front[j].y); ctx.lineTo(back[j].x, back[j].y); ctx.lineTo(back[i].x, back[i].y); ctx.closePath(); ctx.fill(); }
     path(front); ctx.fillStyle = gold ? rgb(255 * shade, 194 * shade, 26 * shade, A2) : rgb(176 * shade, 128 * shade, 22 * shade, A2); ctx.fill();
-    ctx.strokeStyle = gold ? rgb(255, 230, 150, A2) : rgb(220, 170, 60, 0.7 * A2); ctx.lineWidth = g.live ? 1.4 : 0.8; ctx.stroke();
+    ctx.strokeStyle = gold ? rgb(255, 230, 150, A2) : rgb(220, 170, 60, 0.7 * A2); ctx.lineWidth = 1; ctx.stroke();
     // a sheen sweeps across once it's booked
     if (gold && !CALM) {
       const k = ((t * 0.45 + g.spin) % 1.6) - 0.3;
@@ -847,9 +862,6 @@ function netDraw(ctx) {
       ctx.restore();
     }
     if (g.pop > 0.02) { ctx.strokeStyle = "rgba(255,194,26," + g.pop + ")"; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(X, Y, Spx * 1.6 + (1 - g.pop) * 30, (Spx * 1.6 + (1 - g.pop) * 30) * 0.6, 0, 0, 6.283); ctx.stroke(); }
-    if (!g.live) return;
-    ctx.textAlign = "center"; ctx.font = "800 12px 'Inter Tight', sans-serif"; ctx.fillStyle = "#F5F1E8";
-    ctx.fillText(g.booked ? "booked " + g.winner : "group of " + g.party + (g.day ? ", " + g.day : ""), X, Y + Spx * 1.25 + 18);
   });
   // Names and offers next to the live bidders
   const placed = [], live = hubs.find(g => g.live);
@@ -882,7 +894,7 @@ let traceSeen = new Set();
 function parseTrace(A, events, until) {
   if (!A || !A.bids) return [];
   const names = A.bids.map(b => b.name).sort((a, b) => b.length - a.length);
-  const t0 = new Date(A.startedAt).getTime() - 90000;
+  const t0 = new Date(A.startedAt).getTime() - 5000;
   const who = (txt) => names.find(n => txt.indexOf(n) === 0) || null;
   const rows = [];
   [...events].reverse().forEach(e => {
@@ -915,58 +927,59 @@ function renderTrace(A, events, until) {
   $("raceTimer").textContent = elapsed(A);
   if (!A || !A.bids || !A.bids.length) { setHtml($("traceHead"), ""); setHtml($("traceWrap"), '<p class="empty">No negotiation running. When a group asks @PickMe, every message between the agents is traced here.</p>'); setHtml($("traceFoot"), ""); setHtml($("swVerdict"), ""); return; }
   const rows = parseTrace(A, events || state.events, until);
-  const lanes = ["PickMe"].concat([...A.bids].sort((a, b) => a.n - b.n).map(b => b.name));
   const lead = leader(A);
-  const W = 1000, TL = 92, TR = 56, laneX = (i) => TL + 60 + i * ((W - TL - TR - 120) / Math.max(1, lanes.length - 1));
-  const RH = 46, HEAD = 40, H = HEAD + rows.length * RH + 16;
-  const outAt = {}; rows.forEach((r, i) => { if (r.kind === "pass") outAt[r.from] = i; });
-  let head = '<svg class="trace" viewBox="0 0 ' + W + ' 30" width="100%" aria-hidden="true">';
-  let svg = '<svg class="trace" viewBox="0 ' + (HEAD - 12) + ' ' + W + ' ' + (H - HEAD + 12) + '" width="100%" role="img" aria-label="Messages between the agents in this negotiation">';
-  lanes.forEach((n, i) => {
-    const x = laneX(i), isLead = lead && n === lead.name, end = outAt[n] != null ? HEAD + outAt[n] * RH + 30 : H - 8;
-    const nm = n.length > 18 ? n.slice(0, 17) + "..." : n;
-    head += '<text x="' + x + '" y="20" text-anchor="middle" class="ln' + (i === 0 ? " pm" : isLead ? " lead" : outAt[n] != null ? " gone" : "") + '">' + esc(nm) + '</text>';
-    svg += '<line x1="' + x + '" y1="' + (HEAD - 12) + '" x2="' + x + '" y2="' + end + '" class="life' + (i === 0 ? " pm" : "") + '"/>';
+  // The bid graph: one line per agent, time across, how good the deal is up. Each move carries what the agent said.
+  const num = (t) => { const m = (t || "").match(/([0-9]+)% [+] ([0-9]+)x/); return m ? { d: +m[1], p: +m[2], v: +m[1] + 2 * (+m[2] - 1), txt: m[1] + "% + " + m[2] + "x" } : null; };
+  const names = [...A.bids].sort((a, b) => a.n - b.n).map(b => b.name);
+  const pts = {}; names.forEach(n => pts[n] = []);
+  rows.forEach(r => { if (!pts[r.from]) return; const v = num(r.label); if (v) pts[r.from].push({ at: r.at, v: v.v, txt: v.txt, kind: r.kind, note: r.note || "" }); });
+  const all = rows.map(r => r.at), t0 = Math.min(...all), t1 = Math.max(...all, t0 + 1000);
+  const vals = names.flatMap(n => pts[n].map(p => p.v)), vmin = Math.min(...vals, 999), vmax = Math.max(...vals, 0);
+  const W = 1000, H = 400, L = 40, R = 250, T = 34, B = 44;
+  const X = (at) => L + (at - t0) / (t1 - t0) * (W - L - R), Y = (v) => H - B - (v - (vmin - 2)) / Math.max(4, vmax - vmin + 4) * (H - T - B);
+  const short = (n) => n.length > 20 ? n.slice(0, 19) + "..." : n;
+  const quote = (p, n) => {
+    if (p.kind === "open") return "I'll start at " + p.txt;
+    if (p.kind === "raise") return "I'll beat that: " + p.txt;
+    if (p.kind === "pass") return /limit/.test(p.note) ? "I'm out. Past my owner's limit." : "I'm out.";
+    if (p.kind === "hold") return /best deal/.test(p.note) ? "I'm already the best deal." : "I'll hold at " + p.txt + ".";
+    return "";
+  };
+  let svg = '<svg class="bg" viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="How each agent bid over time, with what it said at each move">';
+  svg += '<text x="' + L + '" y="18" class="ax">Better deal for the group ↑</text><text x="' + (W - R) + '" y="' + (H - 12) + '" text-anchor="end" class="ax">time →</text>';
+  for (let k = 0; k <= 4; k++) { const y = T + k * (H - T - B) / 4; svg += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '" class="grid"/>'; }
+  const secs = Math.round((t1 - t0) / 1000), step = secs > 40 ? 10 : 5;
+  for (let s2 = 0; s2 <= secs; s2 += step) { const x = X(t0 + s2 * 1000); svg += '<text x="' + x + '" y="' + (H - B + 18) + '" text-anchor="middle" class="tk">' + s2 + 's</text>'; }
+  const open = rows.find(r => r.kind === "mark"); if (open) svg += '<line x1="' + X(open.at) + '" x2="' + X(open.at) + '" y1="' + T + '" y2="' + (H - B) + '" class="vmark"/><text x="' + (X(open.at) + 6) + '" y="' + (T + 12) + '" class="tk">agents can see each other</text>';
+  const placed = [], ends = [];
+  const fits = (x, y, w) => !placed.some(r => x < r[0] + r[2] && x + w > r[0] && Math.abs(y - r[1]) < 15);
+  const say = (x, y, txt, cls) => {
+    const w = txt.length * 6.4 + 10, tx = Math.max(L, Math.min(x - 6, W - R - w));
+    const ty = [y - 12, y + 22, y - 27].find(v => v > T + 6 && v < H - B - 4 && fits(tx, v, w));
+    if (ty == null) return ""; // no room: skip rather than stack
+    placed.push([tx, ty, w]); return '<text x="' + tx + '" y="' + ty + '" class="q ' + cls + '">“' + esc(txt) + '”</text>';
+  };
+  // Rivals first, the leader last so its gold line sits on top
+  [...names].sort((a, b) => (lead && a === lead.name ? 1 : 0) - (lead && b === lead.name ? 1 : 0)).forEach(n => {
+    const P = pts[n]; if (!P.length) return;
+    const isLead = lead && n === lead.name, out = P[P.length - 1].kind === "pass", cls = isLead ? "lead" : out ? "out" : "riv";
+    let d = "M" + X(P[0].at) + " " + Y(P[0].v);
+    P.forEach((p, i) => { if (i) d += " L" + X(p.at) + " " + Y(P[i - 1].v) + " L" + X(p.at) + " " + Y(p.v); });
+    const endX = out ? X(P[P.length - 1].at) : X(t1); d += " L" + endX + " " + Y(P[P.length - 1].v);
+    svg += '<path d="' + d + '" class="line ' + cls + '"/>';
+    P.forEach((p, i) => {
+      const x = X(p.at), y = Y(p.v);
+      if (p.kind === "pass") svg += '<path d="M' + (x - 5) + ' ' + (y - 5) + ' L' + (x + 5) + ' ' + (y + 5) + ' M' + (x + 5) + ' ' + (y - 5) + ' L' + (x - 5) + ' ' + (y + 5) + '" class="xo"/>';
+      else svg += '<circle cx="' + x + '" cy="' + y + '" r="' + (isLead ? 4.5 : 3.5) + '" class="dot ' + cls + '"/>';
+      if (p.kind === "pass" || (isLead && (p.kind === "raise" || i === 0))) svg += say(x, y, quote(p, n), cls);
+    });
+    ends.push({ y: Y(P[P.length - 1].v), html: (txtY) => '<text x="' + (W - R + 14) + '" y="' + txtY + '" class="end ' + cls + '">' + esc(short(n)) + '<tspan class="ed"> ' + (out ? "out" : P[P.length - 1].txt + (isLead ? (A.status === "booked" ? "  booked" : "  best") : "")) + '</tspan></text>' });
   });
-  head += '</svg>';
-  let prev = null;
-  rows.forEach((r, i) => {
-    const y = HEAD + i * RH + 18, key = r.at + r.kind + r.from, isNew = traceSeen.size && !traceSeen.has(key);
-    const d = new Date(r.at);
-    const ts = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0") + ":" + String(d.getSeconds()).padStart(2, "0");
-    const delta = prev ? "+" + ((r.at - prev) / 1000).toFixed(1) + "s" : ""; prev = r.at;
-    let g = '<text x="8" y="' + (y + 4) + '" class="ts">' + ts + '</text><text x="' + (W - 6) + '" y="' + (y + 4) + '" text-anchor="end" class="ts">' + delta + '</text>';
-    const fi = lanes.indexOf(r.from), fx = laneX(Math.max(0, fi));
-    const arrow = (x1, x2, cls) => { const dir = x2 > x1 ? 1 : -1; return '<line x1="' + x1 + '" y1="' + y + '" x2="' + (x2 - dir * 6) + '" y2="' + y + '" class="msg ' + cls + '"/><path d="M' + (x2 - dir * 8) + ' ' + (y - 4) + ' L' + x2 + ' ' + y + ' L' + (x2 - dir * 8) + ' ' + (y + 4) + '" class="head ' + cls + '"/>'; };
-    const labelAt = (x, anchor, cls) => '<text x="' + x + '" y="' + (y - 7) + '" text-anchor="' + anchor + '" class="lab ' + cls + '">' + esc(r.label) + '</text>' + (r.note ? '<text x="' + x + '" y="' + (y + 17) + '" text-anchor="' + anchor + '" class="note">' + esc(r.note.length > 70 ? r.note.slice(0, 68) + "..." : r.note) + '</text>' : "");
-    if (r.kind === "request") {
-      const last = laneX(lanes.length - 1); g += arrow(fx, last, "req");
-      for (let k = 1; k < lanes.length; k++) g += '<circle cx="' + laneX(k) + '" cy="' + y + '" r="3" class="hit"/>';
-      g += labelAt(fx + 10, "start", "req");
-    } else if (r.kind === "open") {
-      g += arrow(fx, laneX(0), "open"); g += labelAt(fx - 10, "end", "open");
-    } else if (r.kind === "raise") {
-      // Broadcast to every rival still in: line spans the lanes, a dot where each rival receives it
-      const others = lanes.map((n, k) => k).filter(k => k > 0 && k !== fi && (outAt[lanes[k]] == null || outAt[lanes[k]] > i));
-      const xs = others.map(laneX), lo = Math.min(fx, ...xs), hi = Math.max(fx, ...xs);
-      if (hi > fx) g += arrow(fx, hi, "raise"); if (lo < fx) g += arrow(fx, lo, "raise");
-      xs.forEach(x => g += '<circle cx="' + x + '" cy="' + y + '" r="3" class="hit raise"/>');
-      g += labelAt(fx + (fx > W / 2 ? -10 : 10), fx > W / 2 ? "end" : "start", "raise");
-    } else if (r.kind === "hold" || r.kind === "pass") {
-      g += r.kind === "pass" ? '<path d="M' + (fx - 6) + ' ' + (y - 6) + ' L' + (fx + 6) + ' ' + (y + 6) + ' M' + (fx + 6) + ' ' + (y - 6) + ' L' + (fx - 6) + ' ' + (y + 6) + '" class="x"/>' : '<rect x="' + (fx - 5) + '" y="' + (y - 5) + '" width="10" height="10" class="holdbox"/>';
-      g += labelAt(fx + (fx > W / 2 ? -14 : 14), fx > W / 2 ? "end" : "start", r.kind);
-    } else if (r.kind === "book") {
-      const ti = lanes.indexOf(r.to); g += arrow(fx, laneX(ti), "book"); g += labelAt((fx + laneX(ti)) / 2, "middle", "book");
-    } else if (r.kind === "mark") {
-      g += '<line x1="' + TL + '" y1="' + y + '" x2="' + (W - TR) + '" y2="' + y + '" class="mark"/><text x="' + (W / 2) + '" y="' + (y - 6) + '" text-anchor="middle" class="note">' + esc(r.label) + '</text>';
-    }
-    svg += '<g class="' + (isNew ? "row new" : "row") + '">' + g + '</g>';
-  });
+  ends.sort((a, b) => a.y - b.y); let lastY = -99;
+  ends.forEach(e => { const y = Math.max(e.y + 4, lastY + 18); lastY = y; svg += e.html(y); });
   svg += '</svg>';
-  setHtml($("traceHead"), head);
-  const wrap = $("traceWrap"), atEnd = wrap.scrollHeight - wrap.scrollTop - wrap.clientHeight < 30;
-  if (setHtml(wrap, svg) && (atEnd || !wrap.dataset.ready)) { wrap.scrollTop = wrap.scrollHeight; wrap.dataset.ready = "1"; }
-  rows.forEach(r => traceSeen.add(r.at + r.kind + r.from)); if (!traceSeen.size) traceSeen.add("x");
+  setHtml($("traceHead"), "");
+  setHtml($("traceWrap"), svg);
   // Footer: real numbers from the trace
   const agentRows = rows.filter(r => r.kind === "raise" || r.kind === "hold" || r.kind === "pass" || r.kind === "open");
   const gaps = []; for (let i = 1; i < agentRows.length; i++) gaps.push(agentRows[i].at - agentRows[i - 1].at);
