@@ -137,6 +137,7 @@ app.get("/api/auctions", async (c) => c.json({ auctions: await getAuctions(), ev
 app.post("/api/sim/start", async (c) => c.json(await simulateNight(8)));
 app.get("/api/mirror", async (c) => c.json(await mirrorState()));
 app.post("/api/mirror/pair", async (c) => { const b = await c.req.json().catch(() => ({})); return (await claimCode(String(b.code ?? "").trim())) ? c.json({ ok: true }) : c.json({ error: "That code didn't work. Text @PickMe pair for a new one." }, 400); });
+app.post("/api/mirror/friends", async (c) => { const { simulateFriends } = await import("./bot.js"); const r = await simulateFriends(); return r.ok ? c.json(r) : c.json({ error: r.did }, 400); });
 app.post("/api/mirror/stop", async (c) => { await stopMirror(); return c.json({ ok: true }); });
 app.post("/api/sim/clear", async (c) => { await clearSimulation(); return c.json({ ok: true }); });
 app.get("/api/results", async (c) => c.json(await results()));

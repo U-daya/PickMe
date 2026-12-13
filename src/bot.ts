@@ -19,7 +19,7 @@ import { recap, parseLate, parseHeadcount, markLate, changeParty, rate } from ".
 import { findGroupClasses, classText, bookOneSeat, type FitClass } from "./fitness.js";
 import { classOffers } from "./studios.js";
 import { saveCard } from "./card.js";
-import { startPair, unpair, mirrorIn } from "./mirror.js";
+import { startPair, unpair, mirrorIn, pairedChat } from "./mirror.js";
 
 const LIVE = () => process.env.BOOKING_MODE === "live"; // default is dry run: never books by accident
 type Session = {
@@ -102,7 +102,7 @@ export async function handle(msg: Inbound): Promise<unknown> {
   // Live mirror on the dashboard: "@PickMe pair" gives a code, "@PickMe unpair" stops it
   if (/^@?pick ?me[,:!]?\s+pair[!. ]*$/i.test(msg.text.trim())) return reply(msg, `Pairing code: ${await startPair(gk)}\n\nType it on the PickMe dashboard to show this chat there.\nText "@PickMe unpair" to stop.`);
   if (/^@?pick ?me[,:!]?\s+unpair[!. ]*$/i.test(msg.text.trim())) { await unpair(gk); return reply(msg, "Unpaired. This chat isn't shown anymore."); }
-  if (!msg.raw?.again) await mirrorIn(gk, msg.from, msg.text);
+  if (!msg.raw?.again) await mirrorIn(gk, msg.from, msg.text, msg.raw?.friend ? undefined : { groupId: msg.groupId, participants: msg.participants });
 
   // Preferences: "pickme prefs", "pickme clear prefs", "pickme I'm vegetarian, no sushi"
   if (/^@?pickme\s+(prefs|preferences|what do we like)\??$/.test(text)) return reply(msg, summary(combine(await getPrefs(gk))));
@@ -250,6 +250,32 @@ export async function handle(msg: Inbound): Promise<unknown> {
     if (r.intent === "no") return again("no");
     if (r.intent === "area" && s.awaitingArea) return again(r.area ?? "anywhere");
   }
+}
+
+// Demo: made-up friends answer in the paired chat, so one person can show the whole flow to the end.
+// They only text PickMe (nobody in the real chat sees their messages); PickMe's replies go to the real chat.
+export async function simulateFriends(): Promise<{ ok: boolean; did: string }> {
+  const chat = await pairedChat();
+  if (!chat) return { ok: false, did: "Pair a chat first" };
+  const s = await getJSON<Session | null>(`session_${chat.key}`, null);
+  if (!s) return { ok: false, did: "Tag @PickMe in the chat first" };
+  let n = 0;
+  const say = (text: string) => { n++; return handle({ text, from: `+1999000000${n}`, groupId: chat.groupId, participants: chat.participants, handle: `friend-${Date.now()}-${n}`, raw: { friend: true } }); };
+  if (s.booked) return { ok: false, did: "Already booked. Tag @PickMe for a new plan" };
+  if (s.awaitingParty) { await say("4 of us"); return { ok: true, did: "A friend said 4 of us" }; }
+  if (s.awaitingArea) { await say("anywhere"); return { ok: true, did: "A friend said anywhere" }; }
+  if (s.awaitingGo) { await say("yes"); return { ok: true, did: "A friend said yes" }; }
+  if (s.awaitingRetry) { await say("@PickMe tomorrow instead"); return { ok: true, did: "A friend asked for tomorrow" }; }
+  const count = s.kind === "fitness" ? s.classes?.length ?? 0 : s.offers.length;
+  if (!count) return { ok: false, did: "Places are still bidding. Try again in a few seconds" };
+  const votes = Object.values(s.votes ?? {});
+  const tally = (x: number) => votes.filter((v) => v === x).length;
+  const best = [...s.offers].sort((a, b) => dealValue(b) - dealValue(a))[0]?.n ?? 1;
+  const pick = votes.length ? [...new Set(votes)].sort((a, b) => tally(b) - tally(a))[0] : best;
+  const needed = Math.floor((s.voters ?? 1) / 2) + 1;
+  const more = Math.max(1, needed - tally(pick));
+  for (let i = 0; i < more; i++) await say(String(pick));
+  return { ok: true, did: `${more} ${more === 1 ? "friend" : "friends"} voted ${pick}` };
 }
 
 const countVoters = (msg: Inbound) => {

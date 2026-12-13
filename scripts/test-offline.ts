@@ -112,6 +112,9 @@ await step("pairing mirrors the chat with no phone numbers", async () => {
   assert.ok(st.lines.some((l: any) => l.who === "PickMe" && /How many/.test(l.text)), "PickMe replies mirrored");
   assert.ok(!JSON.stringify(st).match(/1333|1111|917 555/), "no phone numbers");
   await say("+1111", "3"); take();
+  const friends = async () => (await post("/api/mirror/friends", {})).json();
+  for (let i = 0; i < 6; i++) { const r = await friends(); if (r.error) break; }
+  const last = take(); has(last, /^You're in/, "simulated friends carried it to a booking");
   await say("+1222", "@PickMe unpair"); has(take(), /Unpaired/, "unpaired");
   assert.equal((await (await app.request("/api/mirror")).json()).paired, false);
 });

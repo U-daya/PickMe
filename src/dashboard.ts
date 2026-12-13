@@ -1147,7 +1147,7 @@ function mirrorHtml(M) {
   return h || '<p style="color:#8E8E93;font-size:13px;text-align:center;margin-top:40px">Paired. New messages show up here.</p>';
 }
 function pairBox() {
-  if (MIR && MIR.paired) return '<div class="cv-pair"><span>Live from your phone</span><button type="button" class="btn ghost" id="pairStop">Stop</button></div>';
+  if (MIR && MIR.paired) return '<div class="cv-pair"><span>Live from your phone</span><button type="button" class="btn gold" id="pairFriends">Simulate friends</button><button type="button" class="btn ghost" id="pairStop">Stop</button></div>';
   return '<div class="cv-pair"><span>Text &quot;@PickMe pair&quot; in your group, then type the code</span><input id="pairCode" inputmode="numeric" maxlength="4" placeholder="0000" autocomplete="off"><button type="button" class="btn gold" id="pairGo">Pair</button></div>';
 }
 function renderCustomer() {
@@ -1302,6 +1302,7 @@ document.addEventListener("click", async (ev) => {
   if (el.closest("#bPlay")) return playBars();
   if (el.closest("#simStart")) { const r = await api("/api/sim/start", { method: "POST", body: "{}" }).catch(e => ({ note: e.message })); toast(r.started ? "Simulating a busy night. Made-up groups, no real bookings." : (r.note || "Couldn't start")); groupId = null; return load(); }
   if (el.closest("#pairGo")) return pairNow();
+  if (el.closest("#pairFriends")) { const b = el.closest("#pairFriends"); b.disabled = true; const r = await api("/api/mirror/friends", { method: "POST", body: "{}" }).catch(e => ({ did: e.message })); b.disabled = false; toast(r.did || "Done"); return load(); }
   if (el.closest("#pairStop")) { await api("/api/mirror/stop", { method: "POST", body: "{}" }).catch(() => null); MIR = null; toast("Stopped. That chat isn't shown or recorded anymore."); return load(); }
   if (el.closest("#simClear")) { await api("/api/sim/clear", { method: "POST", body: "{}" }).catch(() => null); toast("Simulation cleared"); groupId = null; NET.hubs = {}; return load(); }
   const rl = el.closest("[data-role]"); if (rl) return setRole(rl.dataset.role);
