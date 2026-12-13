@@ -61,7 +61,7 @@ function boardCard(d: Extract<CardData, { kind: "board" }>) {
         h("div", { alignItems: "center", gap: 22 },
           h("div", { fontFamily: A, fontSize: 44, width: 56 }, `${r.n}`),
           h("div", { fontSize: r.name.length > 22 ? 30 : 38, fontWeight: 800, maxWidth: 560 }, r.name)),
-        h("div", { fontFamily: A, fontSize: 48 }, `${r.discount}% · ${r.points}X`))))));
+        h("div", { fontFamily: A, fontSize: 48 }, `${r.discount}% · ${r.points}X`)))));
 }
 
 // The golden ticket, flat: notches are circles in the background color
