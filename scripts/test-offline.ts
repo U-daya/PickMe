@@ -6,7 +6,7 @@ import fs from "node:fs";
 import assert from "node:assert/strict";
 
 const sent: any[] = [];
-const srv = http.createServer((req, res) => { let b = ""; req.on("data", (c) => (b += c)); req.on("end", () => { sent.push({ path: req.url, ...JSON.parse(b || "{}") }); res.setHeader("content-type", "application/json"); res.end("{}"); }); });
+const srv = http.createServer((req, res) => { let b = ""; req.on("data", (c) => (b += c)); req.on("end", () => { res.setHeader("content-type", "application/json"); if (req.url?.includes("typing")) return res.end(JSON.stringify({ status: "ERROR", error_message: "not supported in group chats" })); sent.push({ path: req.url, ...JSON.parse(b || "{}") }); res.end("{}"); }); });
 await new Promise<void>((r) => srv.listen(4555, r));
 fs.rmSync("data/store", { recursive: true, force: true }); // clean slate
 Object.assign(process.env, { TEST_FAKE_BILT: "1", AI: "off", STORAGE: "file", PUBLIC_URL: "http://cards.test", SENDBLUE_BASE_URL: "http://127.0.0.1:4555", SENDBLUE_FROM_NUMBER: "+15555550123", OFFER_VOICE: "off", BOOKING_MODE: "dry" });

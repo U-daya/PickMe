@@ -67,8 +67,20 @@ export async function replyWithImage(msg: Inbound, content: string, mediaUrl: st
   }
 }
 
-// The "..." bubble while agents bid. Sendblue's docs say it works in 1:1 chats only, so groups get one short line instead.
+// The "..." bubble while agents bid. Sendblue documents it for 1:1 chats; for groups we try anyway
+// (their feature page says groups work) and fall back to one short text line if Sendblue says no.
+let groupTypingRefused = false; // once Sendblue says no for groups, stop asking
 export async function showTyping(msg: Inbound) {
-  if (msg.groupId) return false;
-  try { await post("/api/send-typing-indicator", { number: msg.from, from_number: FROM }); return true; } catch { return false; }
+  if (msg.groupId && groupTypingRefused) return false;
+  try {
+    const res: any = msg.groupId
+      ? await post("/api/send-typing-indicator", { group_id: msg.groupId, from_number: FROM })
+      : await post("/api/send-typing-indicator", { number: msg.from, from_number: FROM });
+    const ok = !res?.status || String(res.status).toUpperCase() === "SENT";
+    if (msg.groupId) { console.log("[typing] group typing indicator:", ok ? "sent" : `refused ${JSON.stringify(res).slice(0, 200)}`); if (!ok) groupTypingRefused = true; }
+    return ok;
+  } catch (e: any) {
+    if (msg.groupId) { console.log("[typing] group typing indicator refused:", e.message.slice(0, 200)); groupTypingRefused = true; }
+    return false;
+  }
 }
