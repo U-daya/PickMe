@@ -1542,7 +1542,7 @@ document.addEventListener("click", async (ev) => {
   if (el.closest("#pairStop")) { await api("/api/mirror/stop", { method: "POST", body: "{}" }).catch(() => null); MIR = null; toast("Stopped. That chat isn't shown or recorded anymore."); return load(); }
   if (el.closest("#simClear")) { await api("/api/sim/clear", { method: "POST", body: "{}" }).catch(() => null); toast("Simulation cleared"); groupId = null; NET.hubs = {}; return load(); }
   const rl = el.closest("[data-role]"); if (rl) return setRole(rl.dataset.role);
-  const gt = el.closest("[data-group]"); if (gt) return setGroup(gt.dataset.group);
+  const gt = el.closest("[data-group]:not(.days):not(.seg)"); if (gt) return setGroup(gt.dataset.group); // day buttons and the raise switch also carry data-group
   const pick = el.closest("[data-pick]"); if (pick) { role = "owner"; document.querySelectorAll("[data-role]").forEach(b => b.setAttribute("aria-pressed", b.dataset.role === "owner")); return go("place", pick.dataset.pick); }
   if (el.closest("#backBtn")) return setRole("pickme");
   const m = cur();
