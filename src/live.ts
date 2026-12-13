@@ -18,8 +18,15 @@ export type LiveState = {
 };
 
 const KEY = "live_auction";
+const HISTORY = "auctions"; // the last 20 groups, so each one can be opened on its own in the dashboard
 export const getLive = () => getJSON<LiveState | null>(KEY, null);
-export const setLive = (s: LiveState) => setJSON(KEY, s);
+export const getAuctions = () => getJSON<LiveState[]>(HISTORY, []);
+async function keep(s: LiveState) {
+  const list = (await getAuctions()).filter((x) => x.id !== s.id);
+  list.unshift(s);
+  await setJSON(HISTORY, list.slice(0, 20));
+}
+export async function setLive(s: LiveState) { await setJSON(KEY, s); await keep(s); }
 export async function patchLive(id: string, fn: (s: LiveState) => void) {
   const s = await getLive();
   if (!s || s.id !== id) return;

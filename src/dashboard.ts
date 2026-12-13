@@ -289,6 +289,61 @@ ${fontCss}
   #whop-checkout { min-height: 420px; }
 ${dockCss}
   .col { padding-bottom: 96px; }
+  /* Demo view switch (admin only): the same night as PickMe, a restaurant owner, or a customer */
+  .demo { display: flex; align-items: center; gap: 2px; border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+  .demo small { color: var(--dim); font: 500 11px "DM Mono", monospace; letter-spacing: .08em; padding: 0 8px; text-transform: uppercase; }
+  .demo button { appearance: none; border: 0; background: none; border-radius: 999px; padding: 5px 12px; font-weight: 800; font-size: 13px; cursor: pointer; color: var(--muted); }
+  .demo button[aria-pressed="true"] { background: var(--paper); color: var(--ink); }
+  /* One tab per group (each golden pass) */
+  .gtabs { display: flex; gap: 6px; padding: 10px 20px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+  .gtab { appearance: none; flex-shrink: 0; display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: none; border-radius: 999px; padding: 6px 14px; font-weight: 800; font-size: 13px; cursor: pointer; color: var(--paper); }
+  .gtab small { font-weight: 500; color: var(--muted); }
+  .gtab i { width: 8px; height: 8px; border-radius: 50%; background: #3A3A3E; }
+  .gtab i.live { background: var(--red); } .gtab i.won { background: var(--gold); }
+  .gtab[aria-selected="true"] { background: var(--gold); border-color: var(--gold); color: var(--ink); }
+  .gtab[aria-selected="true"] small { color: rgba(11,11,12,.65); }
+  .cols.focus { grid-template-columns: minmax(0, 1fr); }
+  .cols.focus #colL, .cols.focus #colR { display: none; }
+  .cols.focus #colM { border-right: 0; max-width: 1200px; margin: 0 auto; width: 100%; }
+  .cols.focus #net { height: 58vh; }
+  .gtitle { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; }
+  .gtitle b { font-family: "Anton", sans-serif; font-weight: 400; font-size: 34px; line-height: 1; }
+  .gtitle span { color: var(--muted); font-size: 15px; }
+  /* Customer view: the group chat on a phone, and the golden ticket */
+  .cust { background: var(--red); min-height: calc(100vh - 56px); display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 56px; align-items: center; padding: 28px 64px 110px; }
+  .cv-phone { width: 360px; height: 720px; border-radius: 54px; background: var(--ink); padding: 12px; box-shadow: 0 40px 70px -40px rgba(0,0,0,.7); }
+  .cv-screen { background: #fff; border-radius: 44px; height: 100%; overflow: hidden; display: flex; flex-direction: column; }
+  .cv-top { padding: 34px 16px 10px; text-align: center; border-bottom: 1px solid #E5E5EA; color: #000; font-weight: 700; font-size: 14px; background: #F7F7F8; }
+  .cv-top small { display: block; color: #8E8E93; font-weight: 500; font-size: 11px; margin-top: 2px; }
+  .cv-thread { flex: 1; overflow-y: auto; padding: 10px 12px 18px; display: flex; flex-direction: column; gap: 3px; }
+  .cv-thread .cv-b { max-width: 80%; padding: 7px 12px; border-radius: 18px; font-size: 14px; line-height: 1.3; white-space: pre-line; }
+  .cv-thread .cv-out { align-self: flex-end; background: #0A84FF; color: #fff; }
+  .cv-thread .cv-in { align-self: flex-start; background: #E9E9EB; color: #000; }
+  .cv-thread .cv-who { font-size: 11px; color: #8E8E93; margin: 8px 0 1px 12px; }
+  .cv-thread .cv-gap { height: 6px; }
+  .cv-thread .cv-card { align-self: flex-start; width: 220px; border-radius: 16px; background: var(--ink); color: var(--paper); padding: 12px 14px; }
+  .cv-thread .cv-card small { display: block; font: 500 11px "DM Mono", monospace; color: var(--gold); letter-spacing: .06em; }
+  .cv-thread .cv-card b { display: block; font-family: "Anton", sans-serif; font-weight: 400; font-size: 19px; line-height: 1.05; margin: 4px 0 6px; text-transform: uppercase; }
+  .cv-thread .cv-card span { font-size: 13px; color: #D8D3C9; }
+  .cv-thread .cv-card.cv-fin div { display: flex; justify-content: space-between; font-size: 13px; padding: 3px 0; border-top: 1px solid #2A2A2D; }
+  .cv-thread .cv-card.cv-fin div.top { color: var(--gold); font-weight: 800; }
+  .cv-thread .cv-card.cv-tk { background: #D9A53A; color: #2A1702; }
+  .cv-thread .cv-card.cv-tk small { color: #2A1702; }
+  .cv-thread .cv-note { align-self: center; font-size: 11px; color: #8E8E93; margin: 6px 0; }
+  .cv-tkt { position: relative; width: min(680px, 100%); aspect-ratio: 1.75; border-radius: 28px; padding: 42px 50px; color: #2A1702; transform: rotate(-4deg);
+    background: linear-gradient(135deg, #F2C452 0%, #D49A22 55%, #B07A12 100%); box-shadow: 0 50px 80px -40px rgba(60,10,0,.75); }
+  .cv-tkt::before, .cv-tkt::after { content: ""; position: absolute; top: 50%; width: 76px; height: 76px; margin-top: -38px; border-radius: 50%; background: var(--red); }
+  .cv-tkt::before { left: -38px; } .cv-tkt::after { right: -38px; }
+  .cv-tkt .cv-tkl { width: 66%; display: flex; flex-direction: column; height: 100%; }
+  .cv-tkt small { font-family: "Anton", sans-serif; font-size: 22px; letter-spacing: .02em; }
+  .cv-tkt h3 { font-family: "Anton", sans-serif; font-weight: 400; font-size: clamp(56px, 7vw, 104px); line-height: .95; margin: 18px 0 auto; }
+  .cv-tkt p { margin: 0; font-weight: 800; font-size: 22px; }
+  .cv-tkt .cv-tkr { position: absolute; top: 30px; bottom: 30px; left: 70%; border-left: 4px dashed rgba(42,23,2,.45); padding-left: 34px; display: flex; flex-direction: column; justify-content: center; }
+  .cv-tkt .cv-tkr b { font-family: "Anton", sans-serif; font-weight: 400; font-size: 64px; line-height: 1; }
+  .cv-tkt .cv-tkr span { font-weight: 800; font-size: 18px; }
+  .cust .cv-side { display: flex; flex-direction: column; align-items: center; gap: 30px; }
+  .cust .cv-cap { color: var(--paper); font-weight: 700; font-size: 16px; opacity: .9; }
+  .cv-thread .cv-card.cv-tk span { color: #2A1702; font-weight: 700; }
 </style>
 </head>
 <body class="app">
@@ -300,6 +355,7 @@ ${dockCss}
   <div class="headact" id="headAct"></div>
   <span class="live" id="liveDot"><i></i><span id="liveTxt">Quiet</span></span>
   <div class="right">
+    <div class="demo admin-only" id="demo" hidden><small>Demo view</small><button type="button" data-role="pickme" aria-pressed="true">PickMe</button><button type="button" data-role="owner" aria-pressed="false">Restaurant owner</button><button type="button" data-role="customer" aria-pressed="false">Customer</button></div>
     <span class="pill" id="mode">Loading</span>
     <a class="admin-only" href="/live" target="_blank" rel="noopener" hidden>Big screen</a>
     <a href="/">Home</a>
@@ -309,6 +365,8 @@ ${dockCss}
 </header>
 <div class="howto" id="howto" hidden><span><i>1</i><b>Set your deal</b> and your max</span><span><i>2</i>Friends ask <b>@PickMe</b> in their group chat</span><span><i>3</i>Your agent <b>bids for you</b>, never past your max</span><span><i>4</i>The group <b>books on Bilt</b></span><button class="linkish" type="button" id="howtoX">Got it</button></div>
 <div class="strip" id="strip"></div>
+<nav class="gtabs" id="gtabs" hidden aria-label="Groups"></nav>
+<section class="cust" id="cust" hidden aria-label="Customer view"></section>
 <section class="audit" id="audit" hidden></section>
 <div class="cols" id="cols">
   <section class="col" id="colL"></section>
@@ -655,7 +713,7 @@ function netSync(A) {
     if (e.type === "win") { const n = Object.keys(cur2.bids).find(x => e.text.indexOf(x) === 0); if (n) cur2.winner = n; }
   });
   const now = performance.now() / 1000, keep = {};
-  const recent = sessions.filter(s => Object.keys(s.bids).length).slice(-6);
+  const recent = NET.focus ? (A && A.bids && A.bids.length ? [{ id: A.id, party: A.party, bids: { one: 1 } }] : []) : sessions.filter(s => Object.keys(s.bids).length).slice(-6);
   recent.forEach((s, i) => {
     const isLive = !!(A && A.bids && i === recent.length - 1);
     const id = isLive ? "live:" + A.id : "log:" + s.id; keep[id] = 1;
@@ -821,14 +879,14 @@ function renderNet(A) {
    Every row is a real logged message with its real time: the request, each offer, each raise broadcast
    to the rivals, each hold or drop-out with its reason, and the booking. New rows draw in; nothing bounces. */
 let traceSeen = new Set();
-function parseTrace(A, events) {
+function parseTrace(A, events, until) {
   if (!A || !A.bids) return [];
   const names = A.bids.map(b => b.name).sort((a, b) => b.length - a.length);
   const t0 = new Date(A.startedAt).getTime() - 90000;
   const who = (txt) => names.find(n => txt.indexOf(n) === 0) || null;
   const rows = [];
   [...events].reverse().forEach(e => {
-    const at = new Date(e.at).getTime(); if (at < t0) return;
+    const at = new Date(e.at).getTime(); if (at < t0 || (until && at > until)) return;
     const tx = e.text;
     if (e.type === "request") { const q = (tx.match(/"(.+?)"/) || [])[1] || "group request"; rows.push({ at, kind: "request", from: "PickMe", label: "request", note: q }); return; }
     if (e.type === "offer") { const n = who(tx); if (!n) return; const m = tx.slice(n.length).match(/([0-9]+)% off [+] ([0-9]+)x/); rows.push({ at, kind: "open", from: n, label: "offer " + (m ? m[1] + "% + " + m[2] + "x" : "") }); return; }
@@ -847,7 +905,7 @@ function parseTrace(A, events) {
   A.bids.forEach(b => { if (b.last !== "raised" || !b.reason) return; const r = [...rows].reverse().find(x => x.kind === "raise" && x.from === b.name); if (r && !r.note) r.note = b.reason; });
   return rows;
 }
-function renderTrace(A) {
+function renderTrace(A, events, until) {
   const box = $("swarmBox");
   raceA = A;
   if (!box.querySelector("#traceWrap")) box.innerHTML = '<div class="racehead"><b id="swTitle"></b><span><span id="swStatus"></span> <span class="timer" id="raceTimer"></span></span></div><div class="tracebox"><div id="traceHead"></div><div class="tracewrap" id="traceWrap"></div></div><div class="tracefoot" id="traceFoot"></div><div id="swVerdict"></div>';
@@ -856,7 +914,7 @@ function renderTrace(A) {
   $("swStatus").textContent = A && A.bids ? (STATUS[A.status] || A.status) + ", group of " + A.party : "";
   $("raceTimer").textContent = elapsed(A);
   if (!A || !A.bids || !A.bids.length) { setHtml($("traceHead"), ""); setHtml($("traceWrap"), '<p class="empty">No negotiation running. When a group asks @PickMe, every message between the agents is traced here.</p>'); setHtml($("traceFoot"), ""); setHtml($("swVerdict"), ""); return; }
-  const rows = parseTrace(A, state.events);
+  const rows = parseTrace(A, events || state.events, until);
   const lanes = ["PickMe"].concat([...A.bids].sort((a, b) => a.n - b.n).map(b => b.name));
   const lead = leader(A);
   const W = 1000, TL = 92, TR = 56, laneX = (i) => TL + 60 + i * ((W - TL - TR - 120) / Math.max(1, lanes.length - 1));
@@ -946,7 +1004,17 @@ function renderMarket() {
   const board = top.length ? '<table><thead><tr><th>Place</th><th class="n">Offers</th><th class="n">Won</th><th class="n">Win rate</th><th class="n">Seats</th><th class="n">Money</th><th class="n">Close losses</th></tr></thead><tbody>' +
     top.map(x => '<tr class="click" data-pick="' + x.id + '"><td><strong>' + esc(x.name) + '</strong></td><td class="n">' + x.offers + '</td><td class="n">' + x.wins + '</td><td class="n">' + x.winRate + '%</td><td class="n">' + x.seats + '</td><td class="n">' + money(x.revenue) + '</td><td class="n" style="color:' + (close[x.id] ? "var(--gold)" : "var(--muted)") + '">' + (close[x.id] || 0) + '</td></tr>').join("") + '</tbody></table><p class="hint" style="margin-top:6px">Close losses: lost by 3 points or less. Those places should raise their max.</p>'
     : '<p class="empty">No offers yet. Tag @PickMe in a group chat to start.</p>';
-  if (!$("swarmBox")) $("colM").innerHTML = '<h2 class="big">Deals, live</h2><div id="netBox"></div><h2 class="big" style="margin-top:22px">Agents negotiating, live trace</h2><div id="swarmBox"></div><div class="sec" id="mBoard"></div><div class="sec" id="mGroups"></div>';
+  const G = groupA();
+  $("cols").classList.toggle("focus", !!G);
+  NET.focus = !!G;
+  if (G) {
+    if (!$("gTitle")) $("colM").innerHTML = '<div class="gtitle" id="gTitle"></div><div id="netBox"></div><h2 class="big" style="margin-top:22px">The negotiation</h2><div id="swarmBox"></div>';
+    const lead = leader(G);
+    setHtml($("gTitle"), '<b>Party of ' + G.party + '</b><span>' + esc(G.ask || "") + ' &middot; ' + (STATUS[G.status] || G.status) + (G.status === "booked" && lead ? ' &middot; won by ' + esc(lead.name) : "") + '</span>');
+    renderNet(G); renderTrace(G, AU ? AU.events : state.events, groupUntil(G));
+    return;
+  }
+  if (!$("mBoard")) $("colM").innerHTML = '<h2 class="big">Deals, live</h2><div id="netBox"></div><h2 class="big" style="margin-top:22px">Agents negotiating, live trace</h2><div id="swarmBox"></div><div class="sec" id="mBoard"></div><div class="sec" id="mGroups"></div>';
   renderNet(live); renderTrace(live);
   setHtml($("mBoard"), '<h2>Top places</h2>' + board); setHtml($("mGroups"), '<h2>Groups</h2>' + bookingsHtml(market ? market.bookings : [], true));
   setHtml($("colR"), thinkingHtml(live, false) + feedHtml(state.events, "Every agent’s reasoning"));
@@ -957,6 +1025,83 @@ function renderPlist() {
     .sort((a, b) => (b.active - a.active) || ((b.stats ? b.stats.offers : 0) - (a.stats ? a.stats.offers : 0)));
   setHtml($("plist"), list.slice(0, 150).map(m => '<button type="button" class="prow" data-pick="' + m.id + '"><span><i class="dot' + (m.active ? " on" : "") + '"></i>' + esc(m.name) + '<small>' + esc(m.area || m.short) + '</small></span><span class="d">' + (m.kind === "studio" ? m.rules.pointsMultiplier + "x" : m.rules.discountPct + "-" + (m.rules.maxDiscountPct ?? m.rules.discountPct) + "%") + '</span></button>').join("") +
     (list.length > 150 ? '<p class="hint">' + (list.length - 150) + ' more. Search to find them.</p>' : list.length ? "" : '<p class="hint">No match.</p>'));
+}
+
+/* ---------- Groups, demo views and the customer view ---------- */
+let role = "pickme", groupId = null, AU = null;
+const DAYNAME = { Mon: "Monday", Tue: "Tuesday", Wed: "Wednesday", Thu: "Thursday", Fri: "Friday", Sat: "Saturday", Sun: "Sunday" };
+function groups() { return AU ? AU.auctions.filter(a => a.bids && a.bids.length) : []; }
+function groupA() { return groupId ? groups().find(a => a.id === groupId) || null : null; }
+function groupUntil(A) {
+  const g = groups(), i = g.findIndex(a => a.id === A.id), newer = i > 0 ? g[i - 1] : null;
+  return newer ? new Date(newer.startedAt).getTime() - 1000 : 0;
+}
+function renderGtabs() {
+  const el = $("gtabs"), show = admin && role === "pickme" && view === "market" && page !== "audit";
+  el.hidden = !show; if (!show) return;
+  setHtml(el, '<button type="button" class="gtab" data-group="" aria-selected="' + !groupId + '">All groups</button>' + groups().map(a => {
+    const lead = leader(a), st = a.status === "booked" ? "won" : a.status === "idle" ? "" : "live";
+    return '<button type="button" class="gtab" data-group="' + a.id + '" aria-selected="' + (groupId === a.id) + '"><i class="' + st + '"></i>' + a.party + ' &middot; ' + esc(a.dayName) + (a.bids[0] ? " " + esc(a.bids[0].time) : "") +
+      (st === "won" && lead ? '<small>' + esc(lead.name) + '</small>' : st === "live" ? '<small>' + (STATUS[a.status] || "") + '</small>' : "") + '</button>';
+  }).join(""));
+}
+function setGroup(id) {
+  groupId = id || null;
+  NET.hubs = {}; NET.pulses = []; traceSeen = new Set();
+  $("colM").innerHTML = ""; delete $("colM").dataset.h;
+  render();
+}
+function setRole(r) {
+  role = r;
+  document.querySelectorAll("[data-role]").forEach(b => b.setAttribute("aria-pressed", b.dataset.role === r));
+  $("cust").hidden = r !== "customer";
+  if (r === "pickme") return go("market");
+  if (r === "owner") {
+    const A = groupA() || groups()[0], lead = A && leader(A);
+    const m = (lead && state.merchants.find(x => x.name === lead.name)) || state.merchants.find(x => x.active);
+    return go("place", m && m.id);
+  }
+  render();
+}
+// The group chat, rebuilt from the group's auction and the log: what the friends saw on their phones
+function threadHtml(A) {
+  const g = groups(), i = g.findIndex(a => a.id === A.id), until = groupUntil(A), t0 = new Date(A.startedAt).getTime() - 90000;
+  const ev = (AU ? AU.events : state.events).filter(e => { const at = new Date(e.at).getTime(); return at >= t0 && (!until || at <= until); });
+  const find = (re) => ev.find(e => re.test(e.text));
+  const out = (t) => '<div class="cv-b cv-out">' + esc(t) + '</div>';
+  const pm = (t) => '<div class="cv-b cv-in">' + esc(t) + '</div>';
+  let h = '<div class="cv-who">Friend</div>' + out((A.ask || "").replace(/^"|"$/g, "")) + '<div class="cv-who">PickMe</div>' + pm("On it...");
+  const where = find(/Asked the group where/), picked = find(/^Group picked /), funnel = find(/^Checked [0-9]+ places/), yes = find(/^Group said yes/);
+  if (where) {
+    const n = (where.text.match(/^([0-9]+) of/) || [])[1];
+    h += pm((n ? n + " spots" : "Lots of places") + " fit. Where?") + (picked ? out(picked.text.replace(/^Group picked /, "").replace(/ [(]best rated[)]/, "")) : "");
+  } else if (funnel) {
+    const m = funnel.text.match(/Checked ([0-9]+) places: ([0-9]+) fit the group, ([0-9]+) had tables/);
+    h += pm((m ? m[1] + " checked → " + m[2] + " fit → " + m[3] + " open" : "Places lined up") + " Reply yes and they fight for you.") + (yes ? out("yes") : "");
+  }
+  h += '<div class="cv-gap"></div>';
+  [...A.bids].sort((a, b) => a.n - b.n).forEach(b => {
+    h += '<div class="cv-card"><small>#' + b.n + ' &middot; ' + esc(b.time) + '</small><b>' + esc(b.name) + '</b><span>' + (b.startDiscount ? b.startDiscount + "% off + " : "") + b.startPoints + 'x points</span></div>';
+  });
+  if (A.status !== "collecting") h += pm("They're bidding...");
+  if (A.status === "voting" || A.status === "booked") {
+    const lead = leader(A);
+    h += '<div class="cv-card cv-fin"><small>FINAL OFFERS</small>' + [...A.bids].sort((a, b) => a.n - b.n).map(b => '<div class="' + (lead && b.n === lead.n ? "top" : "") + '"><span>' + b.n + " " + esc(b.name.length > 18 ? b.name.slice(0, 17) + "..." : b.name) + '</span><span>' + fmtDeal(b) + '</span></div>').join("") + '</div>';
+    Object.values(A.votes || {}).forEach(v => { h += out(String(v)); });
+  }
+  if (A.status === "booked") { const w = leader(A); if (w) h += '<div class="cv-card cv-tk"><small>PICKME &middot; RESERVED</small><b>You&#39;re in.</b><span>' + esc(w.name) + ', ' + esc(A.dayName) + ' ' + esc(w.time) + '</span></div>'; }
+  return h;
+}
+function renderCustomer() {
+  const g = groups(), A = groupA() || g[0] || live;
+  setHtml($("where"), "<b>Customer</b><span>What the group sees</span>");
+  if (!A || !A.bids || !A.bids.length) { setHtml($("cust"), '<div class="cv-side" style="grid-column:1/3"><p class="cv-cap">No group yet. Tag @PickMe in a group chat, then come back.</p></div>'); return; }
+  const w = leader(A), booked = A.status === "booked";
+  const ticket = '<div class="cv-tkt"><div class="cv-tkl"><small>PICKME &middot; ' + (booked ? "RESERVED" : "LIVE") + '</small><h3>' + (booked ? "YOU&#39;RE IN." : "THEY&#39;RE FIGHTING FOR YOU.") + '</h3>' +
+    '<p>' + (booked && w ? esc(w.name) : "Party of " + A.party) + '</p><p style="font-weight:700;font-size:18px;opacity:.85">' + esc(DAYNAME[A.dayName] || A.dayName) + (booked && w && w.perk ? " &middot; " + esc(w.perk) : "") + '</p></div>' +
+    '<div class="cv-tkr"><b>' + (booked ? "WON" : "LIVE") + '</b><span>' + (booked ? "the bidding" : "bidding now") + '</span></div></div>';
+  setHtml($("cust"), '<div class="cv-phone"><div class="cv-screen"><div class="cv-top">The group<small>' + (A.party) + ' people &middot; iMessage</small></div><div class="cv-thread" id="thread">' + threadHtml(A) + '</div></div></div><div class="cv-side">' + ticket + '<p class="cv-cap">' + (booked ? "Booked through Bilt. Nobody had to call." : "Places are outbidding each other for this group right now.") + '</p></div>');
+  const th = $("thread"); if (th) th.scrollTop = th.scrollHeight;
 }
 
 /* ---------- Audit log ---------- */
@@ -997,6 +1142,12 @@ function setPage(p) {
 
 /* ---------- Load loop ---------- */
 function render() {
+  const custOn = admin && role === "customer";
+  $("cust").hidden = !custOn; $("cols").hidden = custOn || page === "audit"; $("demo").hidden = !admin;
+  document.querySelector(".tabs").hidden = custOn;
+  if (custOn) { $("strip").hidden = true; $("gtabs").hidden = true; $("audit").hidden = true; $("backBtn").hidden = true; renderCustomer(); return; }
+  renderGtabs();
+  if (!(admin && view === "market")) { $("cols").classList.remove("focus"); NET.focus = false; }
   const A = L();
   const on = !!(A && A.bids && A.bids.length && A.status !== "booked" && A.status !== "idle");
   $("liveDot").classList.toggle("on", on); $("liveTxt").textContent = on ? "Live auction" : "Quiet";
@@ -1028,7 +1179,7 @@ async function load() {
     $("mode").innerHTML = state.bookingMode === "live" ? "Bookings <b>live on Bilt</b>" : "Bookings <b>demo mode</b>";
     $("me").innerHTML = state.me && state.me.email ? esc(state.me.name || state.me.email) + ' &middot; <a href="/auth/logout">Sign out</a>' : "";
     if (page === "audit") { audit = await api("/api/audit" + (admin && view === "place" && selectedId ? "?id=" + encodeURIComponent(selectedId) : "")).catch(() => null); render(); return; }
-    if (admin && view === "market") { [market, live] = await Promise.all([api("/api/results").catch(() => null), api("/api/live").catch(() => null)]); }
+    if (admin && (view === "market" || role === "customer")) { [market, live, AU] = await Promise.all([api("/api/results").catch(() => null), api("/api/live").catch(() => null), api("/api/auctions").catch(() => AU)]); }
     else if (admin) { [mine, live] = await Promise.all([api("/api/mine?id=" + encodeURIComponent(selectedId || "")).catch(() => null), api("/api/live").catch(() => null)]); }
     else { mine = await api("/api/mine").catch(() => null); }
     render();
@@ -1074,8 +1225,10 @@ document.addEventListener("click", async (ev) => {
   const el = ev.target;
   const pg = el.closest("[data-page]"); if (pg) return setPage(pg.dataset.page);
   const fl = el.closest("[data-filter]"); if (fl) { auditFilter = fl.dataset.filter; return renderAudit(); }
-  const pick = el.closest("[data-pick]"); if (pick) return go("place", pick.dataset.pick);
-  if (el.closest("#backBtn")) return go("market");
+  const rl = el.closest("[data-role]"); if (rl) return setRole(rl.dataset.role);
+  const gt = el.closest("[data-group]"); if (gt) return setGroup(gt.dataset.group);
+  const pick = el.closest("[data-pick]"); if (pick) { role = "owner"; document.querySelectorAll("[data-role]").forEach(b => b.setAttribute("aria-pressed", b.dataset.role === "owner")); return go("place", pick.dataset.pick); }
+  if (el.closest("#backBtn")) return setRole("pickme");
   const m = cur();
   const day = el.closest(".day");
   if (day && m) {

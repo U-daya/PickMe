@@ -13,7 +13,7 @@ import { readRestaurantSite } from "./string.js";
 import { resetDemo } from "./reset.js";
 import { landingHtml } from "./landing.js";
 import { liveHtml } from "./livepage.js";
-import { getLive } from "./live.js";
+import { getLive, getAuctions } from "./live.js";
 import { results } from "./results.js";
 import { listBookings, updateBooking } from "./bookings.js";
 import { runDue, sendReminder, askRating } from "./followups.js";
@@ -113,7 +113,7 @@ app.get("/whop/return", (c) => c.html(returnHtml));
 // The dashboard key or a Whop admin sees everything. A restaurant owner signed in with Whop sees only their own places.
 const WHO = new WeakMap<Request, Who>();
 const who = (c: any) => WHO.get(c.req.raw)!;
-const ADMIN_ONLY = [/^\/api\/import/, /^\/api\/reset/, /^\/api\/bookings/, /^\/api\/followups/, /^\/api\/live/, /^\/api\/results/];
+const ADMIN_ONLY = [/^\/api\/auctions/, /^\/api\/import/, /^\/api\/reset/, /^\/api\/bookings/, /^\/api\/followups/, /^\/api\/live/, /^\/api\/results/];
 const guard = async (c: any, next: any) => {
   const w = whoIs(c);
   if (!w) return c.json({ error: "Sign in with Whop or use the dashboard key" }, 401);
@@ -129,6 +129,8 @@ const guard = async (c: any, next: any) => {
 app.use("/api/*", guard);
 
 app.get("/api/live", async (c) => c.json(await getLive()));
+// Every recent group (newest first) with the event log, for the group tabs and the customer view
+app.get("/api/auctions", async (c) => c.json({ auctions: await getAuctions(), events: await recentEvents() }));
 app.get("/api/results", async (c) => c.json(await results()));
 // Owners never see rival names: swap any other place's name in event text for "a rival"
 function hideRivals(events: { text: string }[], all: { id: string; name: string }[], mine: Set<string>) {

@@ -9,3 +9,4 @@ data/last-webhook.json
 .env.netlify
 backup-before-new-features/
 docs/card-previews/pages-snapshot.json
+docs/snap.json
