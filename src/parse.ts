@@ -6,7 +6,7 @@ export type PlanRequest = {
   party: number;
   preferredTime: string; // "19:30"
   occasion: "dinner" | "lunch" | "brunch" | "drinks" | "workout";
-  query?: string; // for workouts: "spin", "barre", "yoga"
+  query?: string; // for workouts: "spin", "barre", "yoga"; for food: a cuisine like "italian" or "sushi"
 };
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -70,6 +70,6 @@ export function parsePlan(text: string): PlanRequest | null {
     if (h >= 0 && h < 24) preferredTime = `${String(h).padStart(2, "0")}:${tm[2] ?? "00"}`;
   }
 
-  const query = isFitness ? (t.match(/\b(spin|cycling|yoga|pilates|hiit|barre|boxing|bootcamp|barry'?s)\b/)?.[1] ?? "workout class") : undefined;
+  const query = isFitness ? (t.match(/\b(spin|cycling|yoga|pilates|hiit|barre|boxing|bootcamp|barry'?s)\b/)?.[1] ?? "workout class") : t.match(/\b(italian|pasta|pizza|sushi|japanese|ramen|korean|chinese|thai|indian|mexican|tacos|french|spanish|tapas|greek|mediterranean|steak|steakhouse|seafood|oysters|burgers|vegan|wine|cocktails?)\b/)?.[1];
   return { kind: isFitness ? "fitness" : "dining", date, dayName, party, preferredTime, occasion, query };
 }

@@ -28,7 +28,8 @@ await step("preferences are saved", async () => {
   await say("+1333", "pickme prefs"); has(take(), /vegetarian.*sushi/s, "prefs summary");
 });
 await step("restaurants offer and outbid each other", async () => {
-  await say("+1111", "dinner tuesday, 6 of us?"); const m = take();
+  await say("+1111", "dinner tuesday, 6 of us?"); has(take(), /Reply yes/, "asks before bidding");
+  await say("+1333", "yes"); const m = take();
   has(m, /^#1 /, "an offer"); has(m, /raised:/, "a raise"); has(m, /Final offers/, "final board");
   const live = await getLive(); assert.equal(live?.status, "voting");
 });
@@ -49,8 +50,23 @@ await step("studios bid for a workout", async () => {
   const live = await getLive(); assert.equal(live?.occasion, "workout"); assert.ok((live?.raises ?? 0) > 0, "live view shows studio raises");
   await say("+1111", "1"); await say("+1222", "1"); has(take(), /Picked \(demo mode\).*Bilt points/s, "studio picked");
 });
+await step("100 places narrow down to 4 that compete", async () => {
+  const { listMerchants, saveMerchants, DEFAULT_RULES } = await import("../src/merchants.js");
+  const list = await listMerchants();
+  const kinds = ["italian", "sushi", "steakhouse", "wine bar", "mexican", "korean"];
+  for (let i = 0; i < 100; i++) list.push({ kind: "restaurant", id: "fake" + i, name: "Place " + i, short: kinds[i % 6], address: "x", active: true,
+    rules: { ...DEFAULT_RULES, days: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], minParty: 2 + (i % 5), discountPct: 5 + (i % 4) * 5, maxDiscountPct: 30, pointsMultiplier: 1 + (i % 3), maxPointsMultiplier: 5, capPerNight: 2, bidWith: "both", slowNights: ["Tue"] },
+    tags: [kinds[i % 6]], stats: { offers: 0, wins: 0 } } as any);
+  await saveMerchants(list);
+  await say("+1222", "italian dinner thursday, 4 of us?"); has(take(), /Checked 1\d\d places\. \d+ fit your group, \d+ have tables Thu\.\nLined up: .*\nWant them to bid for you\? Reply yes\./, "funnel and ask");
+  await say("+1111", "yeah"); const m = take();
+  const offers = m.filter((x) => /^#\d /.test(x) && !/raised/.test(x));
+  assert.ok(offers.length >= 2 && offers.length <= 4, `2 to 4 offers, got ${offers.length}`);
+  has(m, /Final offers/, "they competed");
+  await say("+1111", "1"); await say("+1222", "1"); take();
+});
 await step("results and rating", async () => {
-  const r = await results(); assert.equal(r.total.groups, 1); assert.equal(r.total.seats, 5);
+  const r = await results(); assert.ok(r.total.groups >= 1); assert.ok(r.total.seats >= 5);
   const res = await app.request(`/api/bookings/${r.bookings[0].id}/rate`, { method: "POST" }); assert.equal(res.status, 200); take();
   await say("+1111", "5"); has(take(), /Thanks for rating/, "rating");
 });

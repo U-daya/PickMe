@@ -22,6 +22,7 @@ import { fontFile, tryLinks } from "./ui.js";
 import QRCode from "qrcode";
 import { startLogin, finishLogin, logout, whoIs, whopLoginOn, type Who } from "./whopauth.js";
 import { returnHtml } from "./whopreturn.js";
+import { importRestaurants } from "./importer.js";
 
 export const app = new Hono();
 
@@ -112,7 +113,7 @@ app.get("/whop/return", (c) => c.html(returnHtml));
 // The dashboard key or a Whop admin sees everything. A restaurant owner signed in with Whop sees only their own places.
 const WHO = new WeakMap<Request, Who>();
 const who = (c: any) => WHO.get(c.req.raw)!;
-const ADMIN_ONLY = [/^\/api\/reset/, /^\/api\/bookings/, /^\/api\/followups/, /^\/api\/live/, /^\/api\/results/];
+const ADMIN_ONLY = [/^\/api\/import/, /^\/api\/reset/, /^\/api\/bookings/, /^\/api\/followups/, /^\/api\/live/, /^\/api\/results/];
 const guard = async (c: any, next: any) => {
   const w = whoIs(c);
   if (!w) return c.json({ error: "Sign in with Whop or use the dashboard key" }, 401);
@@ -247,6 +248,13 @@ app.post("/api/merchants/:id/onboard", async (c) => {
   } catch (e: any) {
     return c.json({ error: e.message }, 502);
   }
+});
+
+// Admin: fill PickMe with real Bilt restaurants (Meatpacking and nearby), each with its own deal
+app.post("/api/import", async (c) => {
+  const { target } = await c.req.json().catch(() => ({}));
+  try { return c.json(await importRestaurants(Math.min(150, Math.max(4, Number(target) || 100)))); }
+  catch (e: any) { return c.json({ error: `Bilt search failed: ${e.message}` }, 502); }
 });
 
 app.post("/api/reset", async (c) => {

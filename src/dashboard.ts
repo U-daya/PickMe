@@ -123,6 +123,11 @@ ${fontCss}
   .pay-x { position: absolute; top: 12px; right: 14px; background: none; border: 0; font-size: 26px; cursor: pointer; color: #0B0B0C; }
   #whop-checkout { min-height: 420px; }
   [hidden] { display: none !important; }
+  .count { font-family: "DM Mono", monospace; font-size: 16px; color: var(--muted); letter-spacing: .04em; vertical-align: middle; }
+  .import { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 0 0 18px; }
+  .import .note { margin: 0; }
+  .more { width: 100%; margin: 4px 0 18px; }
+  .btn.ghost { background: transparent; color: var(--paper); border: 1px solid var(--line); }
   .me { font-size: 13px; color: var(--muted); }
   .me a { color: var(--paper); }
 ${dockCss}
@@ -151,7 +156,8 @@ ${dockCss}
 
 <main>
   <section aria-labelledby="restos-h">
-    <h2 id="restos-h">Restaurants</h2>
+    <h2 id="restos-h">Restaurants <span class="count" id="restoCount"></span></h2>
+    <div class="import admin-only"><button class="btn" type="button" id="importBtn">Add 100 Bilt restaurants</button><span class="note" id="importNote">Real Bilt places in Meatpacking and nearby, each with its own deal.</span></div>
     <div id="restos"></div>
     <div class="resto off">
       <p class="name" style="font-size:18px">Add a restaurant</p>
@@ -233,9 +239,13 @@ function refreshStats() {
   });
 }
 
+let showAll = false;
 function renderRestos() {
   const el = document.getElementById("restos");
-  el.innerHTML = state.merchants.map(m => {
+  const on = state.merchants.filter(m => m.active).length;
+  document.getElementById("restoCount").textContent = state.merchants.length > 1 ? state.merchants.length + " · " + on + " live" : "";
+  const list = showAll ? state.merchants : state.merchants.slice(0, 12);
+  el.innerHTML = list.map(m => {
     const r = m.rules;
     return '<article class="resto ' + (m.active ? "" : "off") + '" data-id="' + m.id + '">' +
       '<div class="row"><div><p class="name">' + esc(m.name) + '</p><p class="meta">' + esc(m.short) + ", " + esc(m.address) + '</p></div>' +
@@ -262,7 +272,7 @@ function renderRestos() {
       (m.active ? "" : '<div class="join"><label>Owner email<input type="email" name="email" placeholder="owner@restaurant.com" value="' + esc(m.whop && m.whop.email || "") + '"></label>' +
         '<button class="btn whop" type="button" data-act="join">Join with Whop</button></div>') +
     '</article>';
-  }).join("");
+  }).join("") + (state.merchants.length > 12 ? '<button class="btn ghost more" type="button" id="moreBtn">' + (showAll ? "Show fewer" : "Show all " + state.merchants.length) + '</button>' : "");
 }
 
 function renderFeed() {
@@ -429,6 +439,14 @@ async function openCheckout(plan, merchantId, email) {
   }
 }
 function closeCheckout() { document.getElementById("pay").classList.remove("show"); document.getElementById("whop-checkout").innerHTML = ""; }
+document.addEventListener("click", (e) => { if (e.target && e.target.id === "moreBtn") { showAll = !showAll; renderRestos(); } });
+document.getElementById("importBtn").addEventListener("click", async () => {
+  const b = document.getElementById("importBtn"), n = document.getElementById("importNote");
+  b.disabled = true; n.textContent = "Searching Bilt... this takes about a minute.";
+  try { const r = await api("/api/import", { method: "POST", body: JSON.stringify({ target: 100 }) }); n.textContent = "Added " + r.added + ". " + r.total + " on PickMe now."; await load(true); }
+  catch (e) { n.textContent = e.message; }
+  b.disabled = false;
+});
 document.getElementById("payX").addEventListener("click", closeCheckout);
 document.getElementById("useKey").addEventListener("click", () => {
   const k = prompt("Dashboard key"); if (k) { key = k; try { localStorage.setItem("pickme_key", k); } catch (_) {} load(true); }

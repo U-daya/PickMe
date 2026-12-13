@@ -23,12 +23,13 @@ type Session = {
   kind?: "dining" | "fitness"; req: PlanRequest; offers: Offer[]; classes?: FitClass[]; prefs?: Combined;
   booked?: boolean; createdAt: string; winner?: number; reservationId?: string; bookingId?: string;
   votes?: Record<string, number>; voters?: number; round?: number; raises?: number; liveId?: string;
+  awaitingGo?: boolean; // places are lined up; bidding starts when someone says yes
 };
 const MAX_ROUNDS = 3; // agents keep bidding until nobody raises, at most this many rounds
 const SESSION_TTL_MS = 3 * 60 * 60 * 1000; // offers expire after 3 hours
 
 const HELP = [
-  "Hi, I'm PickMe. Ask for plans and Meatpacking restaurants compete for your group.",
+  "Hi, I'm PickMe. Ask for plans and places nearby compete for your group.",
   'Try: "dinner tuesday, 6 of us", "drinks friday for 4" or "spin saturday, 3 of us".',
   'Tell me once what you like: "pickme I\'m vegetarian, no sushi, under $50". "pickme prefs" shows the group\'s list.',
   "The restaurants see each other's offers and keep bidding with discounts and Bilt points until nobody goes higher.",
@@ -130,6 +131,19 @@ export async function handle(msg: Inbound) {
     return reply(msg, `Cancelled${o ? ` ${o.merchant.name}` : ""}. Reply with another number to pick a different offer.`);
   }
 
+  // 0b) Places are lined up: a yes starts the bidding, a no drops it
+  if (session?.awaitingGo && !isNewPlan) {
+    if (/^(yes|yess+|y|yeah|yea|yep|yup|sure|ok|okay|go|go ahead|do it|let'?s go|lets do it|bet|send it|👍)[!. ]*$/.test(text)) {
+      session.awaitingGo = false; await saveSession(msg, session);
+      return startBidding(msg, session);
+    }
+    if (/^(no|nah|nope|cancel|stop|never ?mind)[!. ]*$/.test(text)) {
+      session.awaitingGo = false; session.offers = []; await saveSession(msg, session);
+      if (session.liveId) await patchLive(session.liveId, (s) => { s.status = "idle"; s.endedAt = new Date().toISOString(); });
+      return reply(msg, "No problem. Text me when you have a plan.");
+    }
+  }
+
   // 1) Someone picked an offer (or a class)
   const count = session?.kind === "fitness" ? session.classes?.length ?? 0 : session?.offers.length ?? 0;
   const pick = session && !session.booked && !isNewPlan ? pickNumber(msg.text, count) : null;
@@ -163,9 +177,10 @@ export async function handle(msg: Inbound) {
   const liveId = Math.random().toString(36).slice(2, 10);
   await setLive({ id: liveId, ask: msg.text, dayName: req.dayName, party: req.party, occasion: req.occasion, status: "collecting", round: 0, bids: [], raises: 0, startedAt: new Date().toISOString() });
   const what = req.occasion === "drinks" ? "drinks spot" : `${req.occasion} deal`;
-  await reply(msg, `On it. Asking Meatpacking restaurants for a ${req.dayName} ${what} for ${req.party}${prefs.people ? `, matched to your group's preferences` : ""}...`);
-  const { offers, declined } = await collectOffers(req, prefs);
-  console.log(`[offers] ${offers.length} offers. Declined: ${declined.join("; ") || "none"}`);
+  await reply(msg, `On it. Asking places nearby for a ${req.dayName} ${req.query ? req.query + " " : ""}${what} for ${req.party}${prefs.people ? `, matched to your group's preferences` : ""}...`);
+  const { offers, declined, funnel } = await collectOffers(req, prefs);
+  console.log(`[offers] ${offers.length} offers. Funnel ${JSON.stringify(funnel)}. Declined: ${declined.slice(0, 20).join("; ") || "none"}`);
+  await logEvent({ type: "info", text: `Checked ${funnel.total} places: ${funnel.fit} fit the group, ${funnel.open} had tables, top ${offers.length} compete` });
   if (!offers.length) {
     await patchLive(liveId, (s) => { s.status = "idle"; s.endedAt = new Date().toISOString(); });
     return reply(msg, `No restaurant wanted ${req.dayName} for ${req.party}. Try another night?`);
@@ -173,8 +188,21 @@ export async function handle(msg: Inbound) {
 
   const bot = (process.env.SENDBLUE_FROM_NUMBER ?? "").replace(/\D/g, "");
   const voters = msg.groupId ? msg.participants.filter((p) => p.replace(/\D/g, "") !== bot).length || 1 : 1;
-  await saveSession(msg, { kind: "dining", req, offers, prefs, createdAt: new Date().toISOString(), votes: {}, voters, liveId, raises: 0 });
+  await saveSession(msg, { kind: "dining", req, offers, prefs, createdAt: new Date().toISOString(), votes: {}, voters, liveId, raises: 0, awaitingGo: true });
+  await patchLive(liveId, (s) => { s.status = "collecting"; });
+  const names = offers.map((o) => o.merchant.name).join(", ");
+  const head = funnel.total > offers.length
+    ? `Checked ${funnel.total} places. ${funnel.fit} fit your group, ${funnel.open} have tables ${req.dayName}.`
+    : `${offers.length} ${offers.length === 1 ? "place has" : "places have"} tables ${req.dayName}.`;
+  return reply(msg, `${head}\nLined up: ${names}.\nWant them to bid for you? Reply yes.`);
+}
+
+// After the group says yes: opening offers arrive one by one, then the places outbid each other
+async function startBidding(msg: Inbound, session: Session) {
+  const { req, offers, prefs, liveId } = session;
+  if (!liveId) return;
   const willAuction = offers.length > 1 && process.env.AUTO_BID !== "off";
+  await logEvent({ type: "info", text: `Group said yes. ${offers.length} places send their offers` });
   const pitches = await Promise.all(offers.map((o) => pitchLine(o, req.party, req.dayName, prefs))); // written in parallel
   for (const [i, o] of offers.entries()) {
     await sleep(2500); // offers arrive one by one, like bids
