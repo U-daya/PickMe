@@ -336,6 +336,33 @@ ${dockCss}
   .cols.focus #colL, .cols.focus #colR { display: none; }
   .cols.focus #colM { border-right: 0; max-width: 1200px; margin: 0 auto; width: 100%; }
   .cols.focus #net { height: 58vh; }
+  .cu { position: relative; height: 58vh; min-height: 440px; border: 1px solid var(--line); border-radius: 10px; background: #0E0E0F; overflow: hidden; }
+  .cu svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .cu line { stroke: #3A3A3E; stroke-width: 1.5; vector-effect: non-scaling-stroke; transition: stroke .4s; }
+  .cu line.best { stroke: var(--paper); }
+  .cu line.win { stroke: var(--gold); stroke-width: 3; }
+  .cu line.out { stroke: #2A2A2D; stroke-dasharray: 4 6; }
+  .cu-head { position: absolute; top: 12px; left: 14px; right: 14px; display: flex; justify-content: space-between; font: 700 12px "Inter Tight", sans-serif; color: var(--muted); z-index: 4; }
+  .cu-pass { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-4deg); width: 230px; padding: 16px 18px; border-radius: 12px; background: linear-gradient(135deg, #F2C14E, #C8961E); color: #2A1C05; box-shadow: 0 20px 50px rgba(0,0,0,.5); z-index: 2; }
+  .cu-pass small { font: 700 10px "DM Mono", monospace; letter-spacing: .12em; opacity: .8; }
+  .cu-pass b { display: block; font: 400 34px/1 Anton, sans-serif; margin: 6px 0 4px; }
+  .cu-pass span { font-weight: 700; font-size: 13px; }
+  .cu-pass em { display: block; margin-top: 8px; font: 700 11px "DM Mono", monospace; font-style: normal; letter-spacing: .06em; }
+  .cu-p { position: absolute; z-index: 3; transform: translate(0, -50%); display: grid; grid-template-columns: 14px auto; column-gap: 12px; align-items: center; white-space: nowrap; }
+  .cu-p i { grid-column: 1; grid-row: 1 / span 3; width: 14px; height: 14px; border-radius: 50%; background: var(--red); margin-left: -7px; box-shadow: 0 0 0 4px rgba(217,59,36,.18); }
+  .cu-p b, .cu-p span, .cu-p em { grid-column: 2; }
+  .cu-p b { font-weight: 800; font-size: 16px; color: var(--paper); }
+  .cu-p span { font: 600 14px "DM Mono", monospace; color: var(--paper); }
+  .cu-p em { font: 700 11px "DM Mono", monospace; font-style: normal; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .cu-p.l { transform: translate(-100%, -50%); grid-template-columns: auto 14px; text-align: right; }
+  .cu-p.l i { grid-column: 2; margin-left: 0; margin-right: -7px; }
+  .cu-p.l b, .cu-p.l span, .cu-p.l em { grid-column: 1; }
+  .cu-p.best em { color: var(--paper); }
+  .cu-p.win i { background: var(--gold); box-shadow: 0 0 0 6px rgba(255,194,26,.2); }
+  .cu-p.win b, .cu-p.win span, .cu-p.win em { color: var(--gold); }
+  .cu-p.out { opacity: .45; }
+  .cu-p.hit i { animation: cuhit .9s ease-out; }
+  @keyframes cuhit { 0% { transform: scale(2); } 100% { transform: scale(1); } }
   .gtitle { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; }
   .gtitle b { font-family: "Anton", sans-serif; font-weight: 400; font-size: 34px; line-height: 1; }
   .gtitle span { color: var(--muted); font-size: 15px; }
@@ -911,6 +938,51 @@ function renderNet(A) {
   else netSync(A);
 }
 
+/* ---------- Close-up of one group's golden pass (group tab) ----------
+   The pass in the middle, its places around it with their live deal. The winner moves in next to the pass and turns gold. */
+const CU = { id: null, last: {}, pos: {}, to: {}, raf: 0 };
+function cuStep() {
+  let moving = false;
+  Object.keys(CU.to).forEach(n => {
+    const p = CU.pos[n], t = CU.to[n], el = $("cup" + n), ln = $("cul" + n);
+    if (!p || !el || !ln) return;
+    p.x += (t.x - p.x) * 0.12; p.y += (t.y - p.y) * 0.12;
+    if (Math.abs(t.x - p.x) + Math.abs(t.y - p.y) > 0.05) moving = true; else { p.x = t.x; p.y = t.y; }
+    el.style.left = p.x + "%"; el.style.top = p.y + "%"; ln.setAttribute("x2", p.x); ln.setAttribute("y2", p.y);
+  });
+  CU.raf = moving ? requestAnimationFrame(cuStep) : 0;
+}
+function renderClose(A) {
+  const box = $("netBox");
+  const bids = [...(A.bids || [])].sort((a, b) => a.n - b.n);
+  if (CU.id !== A.id || !$("cu") || box.querySelectorAll(".cu-p").length !== bids.length) {
+    CU.id = A.id; CU.last = {}; CU.pos = {}; CU.to = {};
+    box.innerHTML = '<div class="cu" id="cu"><svg viewBox="0 0 100 100" preserveAspectRatio="none">' + bids.map(b => '<line id="cul' + b.n + '" x1="50" y1="50" x2="50" y2="50"></line>').join("") + '</svg>' +
+      '<div class="cu-head"><span id="cuL"></span><span id="cuR"></span></div><div class="cu-pass" id="cuPass"></div>' +
+      bids.map(b => '<div class="cu-p" id="cup' + b.n + '"><i></i><b></b><span></span><em></em></div>').join("") + '</div>';
+  }
+  const lead = leader(A), booked = A.status === "booked", k = bids.length;
+  bids.forEach((b, i) => {
+    const ang = -Math.PI / 2 + (i + 0.5) * 2 * Math.PI / Math.max(k, 1);
+    const win = booked && lead && b.n === lead.n, out = b.last === "passed", best = !booked && lead && b.n === lead.n;
+    const r = win ? 0.6 : 1, x = 50 + Math.cos(ang) * 36 * r, y = 50 + Math.sin(ang) * 33 * r;
+    if (!CU.pos[b.n]) CU.pos[b.n] = { x: x, y: y };
+    CU.to[b.n] = { x: x, y: y };
+    const el = $("cup" + b.n), ln = $("cul" + b.n), deal = fmtDeal(b);
+    el.className = "cu-p" + (Math.cos(ang) < -0.01 ? " l" : "") + (win ? " win" : "") + (best ? " best" : "") + (out ? " out" : "");
+    ln.setAttribute("class", win ? "win" : best ? "best" : out ? "out" : "");
+    el.querySelector("b").textContent = b.name;
+    el.querySelector("span").textContent = deal + (b.time ? " · " + b.time : "");
+    el.querySelector("em").textContent = win ? "won" : out ? "passed" : best ? "best deal" : b.last === "raised" ? "raised" : "";
+    if (CU.last[b.n] !== undefined && CU.last[b.n] !== deal) { el.classList.add("hit"); setTimeout(() => el.classList.remove("hit"), 900); }
+    CU.last[b.n] = deal;
+  });
+  setHtml($("cuPass"), '<small>PICKME</small><b>PARTY OF ' + A.party + '</b><span>' + esc(DAYNAME[A.dayName] || A.dayName || "") + (booked && lead && lead.time ? " &middot; " + esc(lead.time) : "") + '</span>' + (booked && lead ? '<em>BOOKED &middot; ' + esc(lead.name) + '</em>' : ""));
+  $("cuL").textContent = k ? (booked ? k + " places bid. One won." : k + " places bidding for this group") : "Waiting for offers";
+  $("cuR").textContent = STATUS[A.status] || A.status || "";
+  if (!CU.raf) CU.raf = requestAnimationFrame(cuStep);
+}
+
 /* ---------- Live trace (admin market view) ----------
    The negotiation as a sequence trace: one lane for the group (PickMe) and one per competing agent.
    Every row is a real logged message with its real time: the request, each offer, each raise broadcast
@@ -1051,7 +1123,7 @@ function renderMarket() {
     if (!$("gTitle")) $("colM").innerHTML = '<div class="gtitle" id="gTitle"></div><div id="netBox"></div><h2 class="big" style="margin-top:22px">The negotiation</h2><div id="swarmBox"></div>';
     const lead = leader(G);
     setHtml($("gTitle"), '<b>Party of ' + G.party + '</b><span>' + esc(G.ask || "") + ' &middot; ' + (STATUS[G.status] || G.status) + (G.status === "booked" && lead ? ' &middot; won by ' + esc(lead.name) : "") + '</span>');
-    renderNet(G); renderTrace(G, AU ? AU.events : state.events, groupUntil(G));
+    renderClose(G); renderTrace(G, AU ? AU.events : state.events, groupUntil(G));
     return;
   }
   if (!$("mBoard")) $("colM").innerHTML = '<h2 class="big">Deals, live</h2><div id="netBox"></div><h2 class="big" style="margin-top:22px">Agents negotiating, live trace</h2><div id="swarmBox"></div><div class="sec" id="mBoard"></div><div class="sec" id="mGroups"></div>';
