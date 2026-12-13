@@ -3,7 +3,7 @@
 // the live auction, why they lost and who's coming in the middle, and their agent's reasoning on the right.
 // Admins (dashboard key or admin Whop email) also get a Market view of every place.
 // This page lives inside a template string, so the browser script avoids backticks and backslashes.
-import { fontCss, fontPreload, dockCss, dockHtml, dockScript, logoSvg } from "./ui.js";
+import { fontCss, fontPreload, dockCss, dockHtml, dockScript, logoHtml } from "./ui.js";
 
 export const dashboardHtml = /* html */ `<!doctype html>
 <html lang="en">
@@ -32,7 +32,7 @@ ${fontCss}
   #backBtn { display: none !important; }
   .live[hidden] { display: none; }
   .brand { font-family: "Anton", sans-serif; font-size: 21px; letter-spacing: .02em; margin: 0; font-weight: 400; display: flex; align-items: flex-end; gap: 1px; line-height: 1; }
-  .brand .paddle { height: 25px; width: auto; margin-bottom: -1px; }
+  .brand .hand { height: 0.98em; width: auto; margin: 0 1px 0.04em; }
   .where { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
   .where b { font-family: "Anton", sans-serif; font-weight: 400; font-size: 21px; text-transform: uppercase; letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 22vw; }
   .where span { color: var(--muted); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -458,7 +458,7 @@ ${dockCss}
 </head>
 <body class="app">
 <header class="bar">
-  <h1 class="brand" aria-label="PickMe">${logoSvg}<span aria-hidden="true">ICKME</span></h1>
+  <h1 class="brand" aria-label="PickMe">${logoHtml}</h1>
   <button class="back" type="button" id="backBtn" hidden>Market</button>
   <div class="where" id="where"></div>
   <div class="tabs" role="tablist"><button type="button" role="tab" data-page="main" aria-selected="true">Dashboard</button><button type="button" role="tab" data-page="audit" aria-selected="false">Audit log</button></div>
