@@ -362,6 +362,10 @@ ${dockCss}
   .cols.mk { grid-template-columns: minmax(0, 1fr) 330px; }
   .cols.mk #colL { display: none; position: fixed; top: 124px; left: 20px; width: 400px; max-height: calc(100vh - 220px); overflow-y: auto; z-index: 85; background: var(--ink); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 30px 80px rgba(0,0,0,.6); }
   body.places-open .cols.mk #colL { display: block; }
+  .cols.mk #colL { top: var(--popTop, 124px); }
+  .cols.mk { grid-template-columns: minmax(0, 1fr); }
+  .cols.mk #colR { display: none; position: fixed; top: var(--popTop, 124px); right: 20px; width: 400px; max-height: calc(100vh - var(--popTop, 124px) - 100px); overflow-y: auto; z-index: 85; background: var(--ink); border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(0,0,0,.6); }
+  body.reason-open .cols.mk #colR { display: block; }
   .cols.mk #net { height: 68vh; min-height: 560px; }
   .placesbtn[aria-expanded="true"] { background: var(--paper); color: var(--ink); }
   .cols.two { grid-template-columns: 360px minmax(0, 1fr); }
@@ -571,6 +575,8 @@ async function api(path, opts = {}) {
   return body;
 }
 const $ = (id) => document.getElementById(id);
+function popTop() { const g = $("gtabs"); if (g && !g.hidden) document.documentElement.style.setProperty("--popTop", Math.round(g.getBoundingClientRect().bottom + 8) + "px"); }
+function syncPop() { const r = $("reasonBtn"), p = $("placesBtn"); if (r) r.setAttribute("aria-expanded", document.body.classList.contains("reason-open")); if (p) p.setAttribute("aria-expanded", document.body.classList.contains("places-open")); }
 let toastTimer = 0;
 function toast(t, action) {
   const el = $("toast"); el.innerHTML = esc(t) + (action ? ' <button type="button" id="toastAct">' + esc(action.label) + '</button>' : "");
@@ -1045,7 +1051,7 @@ function netDraw(ctx) {
 }
 function renderNet(A) {
   const box = $("netBox");
-  if (!box.querySelector("#net")) { box.innerHTML = '<div class="netwrap" id="netWrap"><canvas id="net3d" aria-hidden="true"></canvas><canvas id="net" aria-label="Every restaurant as a light on a turning ball of cubes, with a golden pass for each group and lines to the places bidding for it"></canvas></div>'; NET3.ok = false; netSync(A); netStart($("net")); }
+  if (!box.querySelector("#net")) { box.innerHTML = '<div class="netwrap" id="netWrap"><canvas id="net3d" aria-hidden="true"></canvas><canvas id="net" aria-label="Every restaurant as a light on a turning ball of cubes, with a golden pass for each group and lines to the places bidding for it"></canvas></div>'; netSync(A); netStart($("net")); }
   else netSync(A);
 }
 
@@ -1057,7 +1063,8 @@ function emberScene(cv, seed, k) {
   const T = window.THREE;
   let r;
   try { r = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: false, premultipliedAlpha: false }); } catch (e) { return null; }
-  cv.addEventListener("webglcontextlost", () => { cv.style.display = "none"; });
+  cv.addEventListener("webglcontextlost", (e) => { e.preventDefault(); cv.style.visibility = "hidden"; });
+  cv.addEventListener("webglcontextrestored", () => { cv.style.visibility = ""; });
   const pr = Math.min(2, window.devicePixelRatio || 1);
   r.setPixelRatio(pr); r.setClearColor(0x080707, 1); // opaque: added-up glow on a see-through canvas turns white on some graphics cards
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(42, 1, 0.1, 50);
@@ -1086,6 +1093,7 @@ function emberFree(X) { try { X.r.dispose(); X.r.forceContextLoss(); } catch (e)
 function net3Init() {
   const cv = $("net3d");
   if (!window.THREE || !cv || NET3.ok) return NET3.ok;
+  // The 3D canvas is made once and reused: browsers only allow a few at a time and drop the oldest
   const E = emberScene(cv, "pickme-embers", 1);
   if (!E) return false;
   Object.assign(NET3, E, { ok: true, w: 0, h: 0 });
@@ -1101,7 +1109,7 @@ function net3Size(w, h) {
 }
 function net3Draw() {
   if (!NET3.ok && !net3Init()) return;
-  if (!document.body.contains(NET3.r.domElement)) { NET3.ok = false; emberFree(NET3); return; }
+  if (!document.body.contains(NET3.r.domElement)) { const slot = $("net3d"); if (!slot) return; slot.replaceWith(NET3.r.domElement); $("netWrap").classList.add("three"); NET3.w = 0; }
   if (NET3.w !== NET.w || NET3.h !== NET.h) net3Size(NET.w, NET.h);
   const t = NET.t, X = NET3;
   X.ball.rotation.y = t * 0.06 + (NET.ry || 0); X.ball.rotation.x = -(0.3 + (NET.rx || 0));
@@ -1111,7 +1119,7 @@ function net3Draw() {
   X.mats.forEach(m => { m.uniforms.t.value = t; });
   X.r.render(X.scene, X.cam);
 }
-window.addEventListener("three-ready", () => { if ($("net3d")) net3Init(); });
+window.addEventListener("three-ready", () => { if ($("net3d") && !NET3.ok) net3Init(); });
 
 /* ---------- Close-up of one group's golden pass (group tab) ----------
    The pass in the middle, its places around it with their live deal. The winner moves in next to the pass and turns gold. */
@@ -1161,13 +1169,15 @@ function renderClose(A) {
 // The close-up's background: the same pulsing embers, as a slow halo around the pass
 const CU3 = { on: false };
 function cu3Start() {
-  const cv = $("cu3d");
-  if (!window.THREE || !cv || (CU3.on && CU3.cv === cv)) return;
-  const E = emberScene(cv, "pickme-close", 0.55);
-  if (!E) return;
-  Object.assign(CU3, E, { on: true, cv, w: 0, h: 0, t: 0 });
+  let cv = $("cu3d");
+  if (!window.THREE || !cv) return;
+  // One canvas for every close-up: put the saved one back in place of the fresh placeholder
+  if (CU3.cv && CU3.cv !== cv) { cv.replaceWith(CU3.cv); cv = CU3.cv; CU3.w = 0; }
+  if (CU3.on) return;
+  if (!CU3.r) { const E = emberScene(cv, "pickme-close", 0.55); if (!E) return; Object.assign(CU3, E, { cv, w: 0, h: 0, t: 0 }); }
+  CU3.on = true;
   const loop = () => {
-    if (!document.body.contains(cv)) { CU3.on = false; emberFree(CU3); return; }
+    if (!document.body.contains(CU3.cv)) { CU3.on = false; return; }
     const r = cv.getBoundingClientRect();
     if (r.width !== CU3.w || r.height !== CU3.h) { CU3.w = r.width; CU3.h = r.height; CU3.r.setSize(r.width, r.height, false); CU3.cam.aspect = r.width / r.height; CU3.cam.updateProjectionMatrix(); }
     CU3.t += CALM ? 0 : 1 / 60;
@@ -1323,7 +1333,7 @@ function renderMarket() {
   const G = groupA();
   $("cols").classList.toggle("focus", !!G);
   $("cols").classList.toggle("mk", !G);
-  if (G) document.body.classList.remove("places-open");
+  if (G) document.body.classList.remove("places-open", "reason-open");
   NET.focus = !!G;
   if (G) {
     if (!$("gTitle")) $("colM").innerHTML = '<div class="gtitle" id="gTitle"></div><div id="netBox"></div><h2 class="big" style="margin-top:22px">The negotiation</h2><div id="swarmBox"></div>';
@@ -1357,7 +1367,7 @@ function groupUntil(A) {
 function renderGtabs() {
   const el = $("gtabs"), show = admin && role === "pickme" && view === "market" && page !== "audit";
   el.hidden = !show; if (!show) return;
-  setHtml(el, '<span class="simctl"><button type="button" class="btn ghost placesbtn" id="placesBtn" aria-expanded="' + document.body.classList.contains("places-open") + '">Places (' + state.merchants.length.toLocaleString("en-US") + ')</button>' + (AU && AU.sim && AU.sim.running ? '<span class="simnote">Simulating...</span>' : '<button type="button" class="btn gold" id="simStart">Simulate a busy night</button>') +
+  setHtml(el, '<span class="simctl"><button type="button" class="btn ghost placesbtn" id="placesBtn" aria-expanded="' + document.body.classList.contains("places-open") + '">Places (' + state.merchants.length.toLocaleString("en-US") + ')</button><button type="button" class="btn ghost placesbtn" id="reasonBtn" aria-expanded="' + document.body.classList.contains("reason-open") + '">Agent reasoning</button>' + (AU && AU.sim && AU.sim.running ? '<span class="simnote">Simulating...</span>' : '<button type="button" class="btn gold" id="simStart">Simulate a busy night</button>') +
     (AU && AU.sim && AU.sim.groups ? '<button type="button" class="btn ghost" id="simClear">Clear</button>' : "") + '</span>' +
     '<button type="button" class="gtab" data-group="" aria-selected="' + !groupId + '">All groups</button>' + groups().map(a => {
     const lead = leader(a), st = a.status === "booked" ? "won" : a.status === "idle" ? "" : "live";
@@ -1500,7 +1510,7 @@ function render() {
   document.querySelector(".tabs").hidden = custOn;
   if (custOn) { $("strip").hidden = true; $("gtabs").hidden = true; $("audit").hidden = true; $("backBtn").hidden = true; renderCustomer(); return; }
   renderGtabs();
-  if (!(admin && view === "market")) { $("cols").classList.remove("focus", "mk"); NET.focus = false; document.body.classList.remove("places-open"); }
+  if (!(admin && view === "market")) { $("cols").classList.remove("focus", "mk"); NET.focus = false; document.body.classList.remove("places-open", "reason-open"); }
   $("cols").classList.toggle("two", !(admin && view === "market"));
   const A = L();
   const on = !!(A && A.bids && A.bids.length && A.status !== "booked" && A.status !== "idle");
@@ -1581,7 +1591,9 @@ document.addEventListener("click", async (ev) => {
   const fl = el.closest("[data-filter]"); if (fl) { auditFilter = fl.dataset.filter; return renderAudit(); }
   if (el.closest("#bPlay")) return playBars();
   if (el.closest("#simStart")) { const r = await api("/api/sim/start", { method: "POST", body: "{}" }).catch(e => ({ note: e.message })); toast(r.started ? "Simulating a busy night. Made-up groups, no real bookings." : (r.note || "Couldn't start")); groupId = null; return load(); }
-  if (el.closest("#placesBtn")) { const o = document.body.classList.toggle("places-open"); el.closest("#placesBtn").setAttribute("aria-expanded", o); if (o) { const q = $("placeSearch"); if (q) q.focus(); } return; }
+  if (el.closest("#reasonBtn")) { popTop(); document.body.classList.remove("places-open"); const o = document.body.classList.toggle("reason-open"); syncPop(); return; }
+  if (document.body.classList.contains("reason-open") && !el.closest("#colR")) { document.body.classList.remove("reason-open"); syncPop(); }
+  if (el.closest("#placesBtn")) { popTop(); document.body.classList.remove("reason-open"); syncPop(); const o = document.body.classList.toggle("places-open"); el.closest("#placesBtn").setAttribute("aria-expanded", o); if (o) { const q = $("placeSearch"); if (q) q.focus(); } return; }
   if (document.body.classList.contains("places-open") && !el.closest("#colL")) { document.body.classList.remove("places-open"); const pb = $("placesBtn"); if (pb) pb.setAttribute("aria-expanded", "false"); }
   if (el.closest("#pairGo")) return pairNow();
   if (el.closest("#pairFriends")) { const b = el.closest("#pairFriends"); b.disabled = true; const r = await api("/api/mirror/friends", { method: "POST", body: "{}" }).catch(e => ({ did: e.message })); b.disabled = false; toast(r.did || "Done"); return load(); }
@@ -1628,7 +1640,7 @@ document.addEventListener("change", (ev) => { if (ev.target.id === "placeSel") g
 document.addEventListener("input", (ev) => { if (ev.target.id === "placeSearch") { query = ev.target.value; renderPlist(); } if (ev.target.id === "auditSearch") { auditQuery = ev.target.value; renderAudit(); } });
 document.addEventListener("keydown", (ev) => {
   if (ev.key === "Enter" && ev.target && ev.target.id === "pairCode") { ev.preventDefault(); pairNow(); return; }
-  if (ev.key === "Escape") { closeCheckout(); document.body.classList.remove("places-open"); const pb = $("placesBtn"); if (pb) pb.setAttribute("aria-expanded", "false"); }
+  if (ev.key === "Escape") { closeCheckout(); document.body.classList.remove("places-open", "reason-open"); syncPop(); const pb = $("placesBtn"); if (pb) pb.setAttribute("aria-expanded", "false"); }
   if (ev.key === "Enter" && ev.target.name === "perk") { ev.preventDefault(); ev.target.blur(); saveRules({ perk: ev.target.value }, "Perk saved"); }
 });
 document.addEventListener("focusout", (ev) => { const m = cur(); if (ev.target.name === "perk" && m && ev.target.value.trim() && ev.target.value !== m.rules.perk) saveRules({ perk: ev.target.value }, "Perk saved"); });
