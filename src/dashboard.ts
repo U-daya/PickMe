@@ -974,9 +974,10 @@ const NET3 = { ok: false };
 function emberScene(cv, seed, k) {
   const T = window.THREE;
   let r;
-  try { r = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); } catch (e) { return null; }
+  try { r = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: false, premultipliedAlpha: false }); } catch (e) { return null; }
+  cv.addEventListener("webglcontextlost", () => { cv.style.display = "none"; });
   const pr = Math.min(2, window.devicePixelRatio || 1);
-  r.setPixelRatio(pr); r.setClearColor(0x000000, 0);
+  r.setPixelRatio(pr); r.setClearColor(0x080707, 1); // opaque: added-up glow on a see-through canvas turns white on some graphics cards
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(42, 1, 0.1, 50);
   cam.position.set(0, 0, 3.2);
   const ball = new T.Group(); ball.rotation.order = "XYZ"; scene.add(ball);
