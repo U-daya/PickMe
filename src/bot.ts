@@ -19,6 +19,7 @@ import { recap, parseLate, parseHeadcount, markLate, changeParty, rate } from ".
 import { findGroupClasses, classText, bookOneSeat, type FitClass } from "./fitness.js";
 import { classOffers } from "./studios.js";
 import { saveCard } from "./card.js";
+import { startPair, unpair, mirrorIn } from "./mirror.js";
 
 const LIVE = () => process.env.BOOKING_MODE === "live"; // default is dry run: never books by accident
 type Session = {
@@ -97,6 +98,11 @@ export async function handle(msg: Inbound): Promise<unknown> {
   const text = msg.text.trim().toLowerCase();
   if (/^(pickme\s+)?(help|\?|how does this work)\??$/.test(text) || text === "pickme") return reply(msg, HELP);
   const gk = groupKey(msg);
+
+  // Live mirror on the dashboard: "@PickMe pair" gives a code, "@PickMe unpair" stops it
+  if (/^@?pick ?me[,:!]?\s+pair[!. ]*$/i.test(msg.text.trim())) return reply(msg, `Pairing code: ${await startPair(gk)}\n\nType it on the PickMe dashboard to show this chat there.\nText "@PickMe unpair" to stop.`);
+  if (/^@?pick ?me[,:!]?\s+unpair[!. ]*$/i.test(msg.text.trim())) { await unpair(gk); return reply(msg, "Unpaired. This chat isn't shown anymore."); }
+  if (!msg.raw?.again) await mirrorIn(gk, msg.from, msg.text);
 
   // Preferences: "pickme prefs", "pickme clear prefs", "pickme I'm vegetarian, no sushi"
   if (/^@?pickme\s+(prefs|preferences|what do we like)\??$/.test(text)) return reply(msg, summary(combine(await getPrefs(gk))));
@@ -236,7 +242,7 @@ export async function handle(msg: Inbound): Promise<unknown> {
     const r = await readReply(msg.text, s.req, asked, opts);
     console.log(`[understand] "${msg.text}" -> ${JSON.stringify(r)}`);
     if (!r || r.intent === "chatter") return;
-    const again = (t: string): Promise<unknown> => handle({ ...msg, text: t, handle: undefined });
+    const again = (t: string): Promise<unknown> => handle({ ...msg, text: t, handle: undefined, raw: { again: true } });
     if (r.intent === "party") return replan(msg, s, { party: r.party!, partyKnown: true });
     if (r.intent === "change") return replan(msg, s, r.change!);
     if (r.intent === "vote" && r.pick! >= 1 && r.pick! <= count) return again(String(r.pick));
@@ -285,7 +291,7 @@ async function planDining(msg: Inbound, req: PlanRequest, ask = msg.text) {
     await saveSession(msg, { kind: "dining", req, offers: [], prefs, createdAt: new Date().toISOString(), votes: {}, voters, liveId, raises: 0, awaitingArea: choices, ask });
     const what = req.query ? `${req.query} spots` : req.occasion === "drinks" ? "bars" : `${req.occasion} spots`;
     await logEvent({ type: "info", text: `${ranked.passing.length} of ${ranked.total} places fit. Asked the group where` });
-    return reply(msg, `${ranked.passing.length} ${what} fit. Where?\n${[...choices, "Anywhere (best rated)"].map((c, i) => `${i + 1} ${c}`).join(" · ")}`);
+    return reply(msg, `${ranked.passing.length} ${what} fit. Where?\n\n${[...choices, "Anywhere (best rated)"].map((c, i) => `${i + 1}  ${c}`).join("\n")}`);
   }
   await reply(msg, "On it...");
   return lineUp(msg, req, prefs, liveId, voters, ranked, false, ask);
@@ -305,15 +311,15 @@ async function lineUp(msg: Inbound, req: PlanRequest, prefs: Combined, liveId: s
   if (!offers.length) {
     await patchLive(liveId, (s) => { s.status = "idle"; s.endedAt = new Date().toISOString(); });
     await saveSession(msg, { kind: "dining", req, offers: [], prefs, createdAt: new Date().toISOString(), votes: {}, voters, liveId, awaitingRetry: true, ask });
-    return reply(msg, `Nothing open ${req.dayName} for ${req.party}${req.area ? ` in ${req.area}` : ""}. Another time or day?`);
+    return reply(msg, `Nothing open ${req.dayName} for ${req.party}${req.area ? ` in ${req.area}` : ""}.\nAnother time or day?`);
   }
   const session: Session = { kind: "dining", req, offers, prefs, createdAt: new Date().toISOString(), votes: {}, voters, liveId, raises: 0, awaitingGo: !goNow, ask };
   await saveSession(msg, session);
   await patchLive(liveId, (s) => { s.status = "collecting"; });
-  if (otherTimes) await reply(msg, `Nothing around ${clock(req.preferredTime)}. These are open other times.`);
+  if (otherTimes) await reply(msg, `Nothing around ${clock(req.preferredTime)}.\nThese are open other times.`);
   if (goNow) return startBidding(msg, session);
   const head = ranked.total > offers.length ? `${ranked.total} checked → ${ranked.passing.length} fit → ${open} open` : `${offers.length} open ${req.dayName}`;
-  return reply(msg, `${head}\nReply yes and the top ${offers.length} fight for you.`);
+  return reply(msg, `${head}\n\nReply yes and the top ${offers.length} fight for you.`);
 }
 
 // After the group says yes: opening offers arrive one by one, then the places outbid each other
@@ -468,7 +474,7 @@ async function planWorkout(msg: Inbound, req: PlanRequest, ask = msg.text) {
   await saveSession(msg, { kind: "fitness", req, offers, classes, prefs, createdAt: new Date().toISOString(), votes: {}, voters, liveId, raises: 0, awaitingGo: true, ask });
   await logEvent({ type: "info", text: `Checked ${funnel.total} studios: ${funnel.fit} do ${req.query}, ${funnel.open} have room` });
   const head = funnel.total > classes.length ? `${funnel.total} studios → ${funnel.fit} do ${req.query} → ${funnel.open} have room` : `${classes.length} ${req.query} classes have room ${req.dayName}`;
-  return reply(msg, `${head}\nReply yes and the top ${classes.length} fight for you.`);
+  return reply(msg, `${head}\n\nReply yes and the top ${classes.length} fight for you.`);
 }
 
 async function startStudioBidding(msg: Inbound, session: Session) {

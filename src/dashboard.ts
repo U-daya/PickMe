@@ -345,6 +345,11 @@ ${dockCss}
   .cv-screen { background: #fff; border-radius: 44px; height: 100%; overflow: hidden; display: flex; flex-direction: column; }
   .cv-top { padding: 34px 16px 10px; text-align: center; border-bottom: 1px solid #E5E5EA; color: #000; font-weight: 700; font-size: 14px; background: #F7F7F8; }
   .cv-top small { display: block; color: #8E8E93; font-weight: 500; font-size: 11px; margin-top: 2px; }
+  .cv-thread .cv-img { align-self: flex-start; max-width: 78%; border-radius: 18px; display: block; }
+  .cv-top .cv-live { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 4px; background: var(--red); color: #fff; font-size: 10px; letter-spacing: .06em; vertical-align: 1px; }
+  .cust .cv-pair { display: flex; align-items: center; gap: 10px; color: var(--paper); font-weight: 700; font-size: 14px; }
+  .cust .cv-pair input { width: 92px; padding: 9px 12px; border-radius: 10px; border: 0; font: 700 16px "DM Mono", monospace; letter-spacing: .2em; text-align: center; background: var(--paper); color: var(--ink, #0B0B0C); }
+  .cust .cv-pair .btn.ghost { color: var(--paper); border-color: rgba(245,241,232,.6); }
   .cv-thread { flex: 1; overflow-y: auto; padding: 10px 12px 18px; display: flex; flex-direction: column; gap: 3px; }
   .cv-thread .cv-b { max-width: 80%; padding: 7px 12px; border-radius: 18px; font-size: 14px; line-height: 1.3; white-space: pre-line; }
   .cv-thread .cv-out { align-self: flex-end; background: #0A84FF; color: #fff; }
@@ -1063,7 +1068,7 @@ function renderPlist() {
 }
 
 /* ---------- Groups, demo views and the customer view ---------- */
-let role = "pickme", groupId = null, AU = null;
+let role = "pickme", groupId = null, AU = null, MIR = null;
 const DAYNAME = { Mon: "Monday", Tue: "Tuesday", Wed: "Wednesday", Thu: "Thursday", Fri: "Friday", Sat: "Saturday", Sun: "Sunday" };
 function groups() { return AU ? AU.auctions.filter(a => a.bids && a.bids.length) : []; }
 function groupA() { return groupId ? groups().find(a => a.id === groupId) || null : null; }
@@ -1130,16 +1135,47 @@ function threadHtml(A) {
   if (A.status === "booked") { const w = leader(A); if (w) h += '<div class="cv-card cv-tk"><small>PICKME &middot; RESERVED</small><b>You&#39;re in.</b><span>' + esc(w.name) + ', ' + esc(A.dayName) + ' ' + esc(w.time) + '</span></div>'; }
   return h;
 }
+function mirrorHtml(M) {
+  let h = "", last = "";
+  (M.lines || []).forEach(l => {
+    const me = l.who !== "PickMe";
+    if (l.who !== last) h += '<div class="cv-who"' + (me ? ' style="align-self:flex-end;margin-right:12px"' : "") + '>' + esc(l.who) + '</div>';
+    last = l.who;
+    if (l.image) h += '<img class="cv-img" src="' + esc(l.image) + '" alt="">';
+    if (l.text && (!l.image || l.text.length < 200)) h += '<div class="cv-b ' + (me ? "cv-out" : "cv-in") + '">' + esc(l.text) + '</div>';
+  });
+  return h || '<p style="color:#8E8E93;font-size:13px;text-align:center;margin-top:40px">Paired. New messages show up here.</p>';
+}
+function pairBox() {
+  if (MIR && MIR.paired) return '<div class="cv-pair"><span>Live from your phone</span><button type="button" class="btn ghost" id="pairStop">Stop</button></div>';
+  return '<div class="cv-pair"><span>Text &quot;@PickMe pair&quot; in your group, then type the code</span><input id="pairCode" inputmode="numeric" maxlength="4" placeholder="0000" autocomplete="off"><button type="button" class="btn gold" id="pairGo">Pair</button></div>';
+}
 function renderCustomer() {
-  const g = groups(), A = groupA() || g[0] || live;
+  const g = groups(), mirrorOn = MIR && MIR.paired, A = (mirrorOn && !groupId && live && !live.sim ? live : null) || groupA() || g[0] || live;
   setHtml($("where"), "<b>Customer</b><span>What the group sees</span>");
-  if (!A || !A.bids || !A.bids.length) { setHtml($("cust"), '<div class="cv-side" style="grid-column:1/3"><p class="cv-cap">No group yet. Tag @PickMe in a group chat, then come back.</p></div>'); return; }
+  const inp = $("pairCode"), typed = inp ? inp.value : "", focused = inp && document.activeElement === inp;
+  const keep = () => { const n = $("pairCode"); if (n && typed) n.value = typed; if (n && focused) n.focus(); };
+  const mirror = MIR && MIR.paired;
+  if (!A || !A.bids || !A.bids.length) {
+    if (mirror) { setHtml($("cust"), '<div class="cv-phone"><div class="cv-screen"><div class="cv-top">The group <span class="cv-live">LIVE</span><small>' + (MIR.people || 0) + ' people &middot; iMessage</small></div><div class="cv-thread" id="thread">' + mirrorHtml(MIR) + '</div></div></div><div class="cv-side">' + pairBox() + '</div>'); }
+    else setHtml($("cust"), '<div class="cv-side" style="grid-column:1/3"><p class="cv-cap">No group yet. Tag @PickMe in a group chat, then come back.</p>' + pairBox() + '</div>');
+    keep(); const th0 = $("thread"); if (th0) th0.scrollTop = th0.scrollHeight; return;
+  }
   const w = leader(A), booked = A.status === "booked";
   const ticket = '<div class="cv-tkt"><div class="cv-tkl"><small>PICKME &middot; ' + (booked ? "RESERVED" : "LIVE") + '</small><h3>' + (booked ? "YOU&#39;RE IN." : "THEY&#39;RE FIGHTING FOR YOU.") + '</h3>' +
     '<p>' + (booked && w ? esc(w.name) : "Party of " + A.party) + '</p><p style="font-weight:700;font-size:18px;opacity:.85">' + esc(DAYNAME[A.dayName] || A.dayName) + (booked && w && w.perk ? " &middot; " + esc(w.perk) : "") + '</p></div>' +
     '<div class="cv-tkr"><b>' + (booked ? "WON" : "LIVE") + '</b><span>' + (booked ? "the bidding" : "bidding now") + '</span></div></div>';
-  setHtml($("cust"), '<div class="cv-phone"><div class="cv-screen"><div class="cv-top">The group<small>' + (A.party) + ' people &middot; iMessage</small></div><div class="cv-thread" id="thread">' + threadHtml(A) + '</div></div></div><div class="cv-side">' + ticket + '<p class="cv-cap">' + (A.sim ? "Simulated group. No real booking was made." : booked ? "Booked through Bilt. Nobody had to call." : "Places are outbidding each other for this group right now.") + '</p></div>');
+  const top = mirror ? 'The group <span class="cv-live">LIVE</span><small>' + (MIR.people || 0) + ' people &middot; iMessage</small>' : 'The group<small>' + (A.party) + ' people &middot; iMessage</small>';
+  setHtml($("cust"), '<div class="cv-phone"><div class="cv-screen"><div class="cv-top">' + top + '</div><div class="cv-thread" id="thread">' + (mirror ? mirrorHtml(MIR) : threadHtml(A)) + '</div></div></div><div class="cv-side">' + ticket + '<p class="cv-cap">' + (A.sim ? "Simulated group. No real booking was made." : booked ? "Booked through Bilt. Nobody had to call." : "Places are outbidding each other for this group right now.") + '</p>' + pairBox() + '</div>');
+  keep();
   const th = $("thread"); if (th) th.scrollTop = th.scrollHeight;
+}
+
+async function pairNow() {
+  const n = $("pairCode"), code = n ? n.value.trim() : "";
+  if (!/^[0-9]{4}$/.test(code)) { toast("Type the 4-digit code PickMe texted"); return; }
+  try { await api("/api/mirror/pair", { method: "POST", body: JSON.stringify({ code }) }); n.value = ""; toast("Paired. Your chat shows up in the phone."); MIR = await api("/api/mirror").catch(() => MIR); render(); }
+  catch (e) { toast(e.message); }
 }
 
 /* ---------- Audit log ---------- */
@@ -1217,7 +1253,7 @@ async function load() {
     $("mode").innerHTML = state.bookingMode === "live" ? "Bookings <b>live on Bilt</b>" : "Bookings <b>demo mode</b>";
     $("me").innerHTML = state.me && state.me.email ? esc(state.me.name || state.me.email) + ' &middot; <a href="/auth/logout">Sign out</a>' : "";
     if (page === "audit") { audit = await api("/api/audit" + (admin && view === "place" && selectedId ? "?id=" + encodeURIComponent(selectedId) : "")).catch(() => null); render(); return; }
-    if (admin && (view === "market" || role === "customer")) { [market, live, AU] = await Promise.all([api("/api/results").catch(() => null), api("/api/live").catch(() => null), api("/api/auctions").catch(() => AU)]); }
+    if (admin && (view === "market" || role === "customer")) { [market, live, AU, MIR] = await Promise.all([api("/api/results").catch(() => null), api("/api/live").catch(() => null), api("/api/auctions").catch(() => AU), role === "customer" ? api("/api/mirror").catch(() => MIR) : MIR]); }
     else if (admin) { [mine, live] = await Promise.all([api("/api/mine?id=" + encodeURIComponent(selectedId || "")).catch(() => null), api("/api/live").catch(() => null)]); }
     else { mine = await api("/api/mine").catch(() => null); }
     render();
@@ -1265,6 +1301,8 @@ document.addEventListener("click", async (ev) => {
   const fl = el.closest("[data-filter]"); if (fl) { auditFilter = fl.dataset.filter; return renderAudit(); }
   if (el.closest("#bPlay")) return playBars();
   if (el.closest("#simStart")) { const r = await api("/api/sim/start", { method: "POST", body: "{}" }).catch(e => ({ note: e.message })); toast(r.started ? "Simulating a busy night. Made-up groups, no real bookings." : (r.note || "Couldn't start")); groupId = null; return load(); }
+  if (el.closest("#pairGo")) return pairNow();
+  if (el.closest("#pairStop")) { await api("/api/mirror/stop", { method: "POST", body: "{}" }).catch(() => null); MIR = null; toast("Stopped. That chat isn't shown or recorded anymore."); return load(); }
   if (el.closest("#simClear")) { await api("/api/sim/clear", { method: "POST", body: "{}" }).catch(() => null); toast("Simulation cleared"); groupId = null; NET.hubs = {}; return load(); }
   const rl = el.closest("[data-role]"); if (rl) return setRole(rl.dataset.role);
   const gt = el.closest("[data-group]"); if (gt) return setGroup(gt.dataset.group);
@@ -1306,6 +1344,7 @@ document.addEventListener("click", async (ev) => {
 document.addEventListener("change", (ev) => { if (ev.target.id === "placeSel") go("place", ev.target.value); });
 document.addEventListener("input", (ev) => { if (ev.target.id === "placeSearch") { query = ev.target.value; renderPlist(); } if (ev.target.id === "auditSearch") { auditQuery = ev.target.value; renderAudit(); } });
 document.addEventListener("keydown", (ev) => {
+  if (ev.key === "Enter" && ev.target && ev.target.id === "pairCode") { ev.preventDefault(); pairNow(); return; }
   if (ev.key === "Escape") closeCheckout();
   if (ev.key === "Enter" && ev.target.name === "perk") { ev.preventDefault(); ev.target.blur(); saveRules({ perk: ev.target.value }, "Perk saved"); }
 });

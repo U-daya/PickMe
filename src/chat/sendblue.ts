@@ -1,5 +1,7 @@
 // Sendblue iMessage: send to a group or a person, and parse inbound webhooks.
 import "dotenv/config";
+import { mirrorOut } from "../mirror.js";
+import { k } from "../store.js";
 
 const BASE = process.env.SENDBLUE_BASE_URL ?? "https://api.sendblue.co";
 const headers = {
@@ -39,10 +41,12 @@ async function post(path: string, body: any) {
 }
 
 export function sendToGroup(groupId: string, content: string) {
+  void mirrorOut(k(groupId), content);
   return post("/api/send-group-message", { group_id: groupId, content, from_number: FROM });
 }
 
 export function sendToPerson(number: string, content: string) {
+  void mirrorOut(k(number), content);
   return post("/api/send-message", { number, content, from_number: FROM });
 }
 
@@ -58,9 +62,11 @@ export async function replyWithImage(msg: Inbound, content: string, mediaUrl: st
   const full = content;
   content = short ?? content;
   try {
-    return msg.groupId
+    const sent = msg.groupId
       ? await post("/api/send-group-message", { group_id: msg.groupId, content, media_url: mediaUrl, from_number: FROM })
       : await post("/api/send-message", { number: msg.from, content, media_url: mediaUrl, from_number: FROM });
+    void mirrorOut(k(msg.groupId ?? msg.from), content, mediaUrl);
+    return sent;
   } catch (e: any) {
     console.error("[sendblue] image send failed, sending text:", e.message);
     return reply(msg, full);

@@ -1,8 +1,8 @@
 // Tries the Gemini reader on a few real-sounding messages. Run on the laptop: npx tsx scripts/test-ai.ts
 import { readFileSync } from "node:fs";
 for (const line of readFileSync(".env", "utf8").split("\n")) { const m = line.match(/^(GEMINI_API_KEY|GEMINI_MODEL)=(.*)$/); if (m) process.env[m[1]] = m[2].replace(/^["']|["']$/g, ""); }
-const { understandPlan, readReply } = await import("../src/understand.ts");
-const { parsePlan } = await import("../src/parse.ts");
+const { understandPlan, readReply } = await import("../src/understand.js");
+const { parsePlan } = await import("../src/parse.js");
 for (const t of ["me and 2 friends want somewhere cozy friday", "italian thursday", "we need a spot for the four of us tonight around 9", "dinner for 3 at 8", "drinks after work tmrw, like 5 or 6 people", "hi how are you"]) {
   const r = await understandPlan(t, parsePlan(t)); console.log(t, "=>", r && `${r.occasion} ${r.dayName} ${r.preferredTime} party=${r.partyKnown ? r.party : "?"} q=${r.query ?? ""} area=${r.area ?? ""}`);
 }

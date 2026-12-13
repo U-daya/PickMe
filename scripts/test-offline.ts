@@ -60,7 +60,7 @@ await step("100 places narrow down to 4 that compete", async () => {
     rules: { ...DEFAULT_RULES, days: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], minParty: 2 + (i % 5), discountPct: 5 + (i % 4) * 5, maxDiscountPct: 30, pointsMultiplier: 1 + (i % 3), maxPointsMultiplier: 5, capPerNight: 2, bidWith: "both", slowNights: ["Tue"] },
     tags: [kinds[i % 6]], stats: { offers: 0, wins: 0 } } as any);
   await saveMerchants(list);
-  await say("+1222", "@pickme italian dinner thursday, 4 of us?"); has(take(), /^\d+ italian spots fit\. Where\?\n1 \w+ · 2 \w+ · 3 \w+ · 4 Anywhere \(best rated\)$/, "asks where");
+  await say("+1222", "@pickme italian dinner thursday, 4 of us?"); has(take(), /^\d+ italian spots fit\. Where\?\n\n1  \w+\n2  \w+\n3  \w+\n4  Anywhere \(best rated\)$/, "asks where");
   await say("+1111", "anywhere"); const m = take();
   const offers = m.filter((x) => /^#\d /.test(x));
   assert.ok(offers.length >= 2 && offers.length <= 4, `2 to 4 offers, got ${offers.length}`);
@@ -76,7 +76,7 @@ await step("a named area only brings places from there", async () => {
 });
 await step("answering Where? with a number picks that area", async () => {
   await say("+1333", "@PickMe italian dinner sunday, 4 of us"); const q = take().join("\n");
-  const first = q.match(/\n1 (\w+)/)?.[1]; assert.ok(first, `asked where, got ${q}`);
+  const first = q.match(/\n1  (\w+)/)?.[1]; assert.ok(first, `asked where, got ${q}`);
   await say("+1222", "1"); const m = take();
   const picks = m.filter((x) => /^#\d Place (\d+)/.test(x)).map((x) => +x.match(/Place (\d+)/)![1]);
   const areaOf = (n: number) => ["Williamsburg", "Chelsea", "SoHo"][Math.floor(n / 6) % 3];
@@ -99,6 +99,21 @@ await step("results and rating", async () => {
   const r = await results(); assert.ok(r.total.groups >= 1); assert.ok(r.total.seats >= 5);
   const res = await app.request(`/api/bookings/${r.bookings[0].id}/rate`, { method: "POST" }); assert.equal(res.status, 200); take();
   await say("+1111", "5"); has(take(), /Thanks for rating/, "rating");
+});
+await step("pairing mirrors the chat with no phone numbers", async () => {
+  await say("+1222", "@PickMe pair"); const code = take().join("\n").match(/Pairing code: (\d{4})/)?.[1]; assert.ok(code, "got a code");
+  const post = (path: string, body: any) => app.request(path, { method: "POST", body: JSON.stringify(body), headers: { "Content-Type": "application/json" } });
+  assert.equal((await post("/api/mirror/pair", { code: "0000" })).status, 400, "wrong code refused");
+  assert.equal((await post("/api/mirror/pair", { code })).status, 200, "right code works");
+  await say("+1333", "hey call me at 917 555 0199"); await say("+1111", "@PickMe sushi dinner friday"); take();
+  const st = await (await app.request("/api/mirror")).json();
+  assert.ok(st.paired && st.lines.length >= 3, "lines recorded");
+  assert.deepEqual([...new Set(st.lines.filter((l: any) => l.who !== "PickMe").map((l: any) => l.who))], ["Friend 1", "Friend 2"]);
+  assert.ok(st.lines.some((l: any) => l.who === "PickMe" && /How many/.test(l.text)), "PickMe replies mirrored");
+  assert.ok(!JSON.stringify(st).match(/1333|1111|917 555/), "no phone numbers");
+  await say("+1111", "3"); take();
+  await say("+1222", "@PickMe unpair"); has(take(), /Unpaired/, "unpaired");
+  assert.equal((await (await app.request("/api/mirror")).json()).paired, false);
 });
 await step("pages, fonts, the try bar and an image card", async () => {
   for (const p of ["/", "/dashboard", "/live"]) { const html = await (await app.request(p)).text(); assert.ok(html.includes("Click here to try PickMe"), `${p} has the try bar`); }

@@ -1,4 +1,5 @@
 // All HTTP routes. Used by the local server and by Netlify Server.
+import { mirrorState, claimCode, stopMirror } from "./mirror.js";
 import "dotenv/config";
 import fs from "node:fs";
 import { Hono } from "hono";
@@ -114,7 +115,7 @@ app.get("/whop/return", (c) => c.html(returnHtml));
 // The dashboard key or a Whop admin sees everything. A restaurant owner signed in with Whop sees only their own places.
 const WHO = new WeakMap<Request, Who>();
 const who = (c: any) => WHO.get(c.req.raw)!;
-const ADMIN_ONLY = [/^\/api\/sim/, /^\/api\/auctions/, /^\/api\/import/, /^\/api\/reset/, /^\/api\/bookings/, /^\/api\/followups/, /^\/api\/live/, /^\/api\/results/];
+const ADMIN_ONLY = [/^\/api\/mirror/, /^\/api\/sim/, /^\/api\/auctions/, /^\/api\/import/, /^\/api\/reset/, /^\/api\/bookings/, /^\/api\/followups/, /^\/api\/live/, /^\/api\/results/];
 const guard = async (c: any, next: any) => {
   const w = whoIs(c);
   if (!w) return c.json({ error: "Sign in with Whop or use the dashboard key" }, 401);
@@ -134,6 +135,9 @@ app.get("/api/live", async (c) => c.json(await getLive()));
 app.get("/api/auctions", async (c) => c.json({ auctions: await getAuctions(), events: await recentEvents(), sim: await simStatus() }));
 // Demo mode: made-up groups across the real places. No Bilt, no AI, no bookings, no texts.
 app.post("/api/sim/start", async (c) => c.json(await simulateNight(8)));
+app.get("/api/mirror", async (c) => c.json(await mirrorState()));
+app.post("/api/mirror/pair", async (c) => { const b = await c.req.json().catch(() => ({})); return (await claimCode(String(b.code ?? "").trim())) ? c.json({ ok: true }) : c.json({ error: "That code didn't work. Text @PickMe pair for a new one." }, 400); });
+app.post("/api/mirror/stop", async (c) => { await stopMirror(); return c.json({ ok: true }); });
 app.post("/api/sim/clear", async (c) => { await clearSimulation(); return c.json({ ok: true }); });
 app.get("/api/results", async (c) => c.json(await results()));
 // Owners never see rival names: swap any other place's name in event text for "a rival"
