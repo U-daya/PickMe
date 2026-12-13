@@ -43,9 +43,8 @@ ${fontCss}
   /* ---------- Hero: the golden ticket ---------- */
   .hero { position: relative; height: 100vh; min-height: 640px; background: var(--red); color: #fff; overflow: hidden; }
   .hero nav { position: absolute; top: 36px; left: 48px; right: 48px; display: flex; justify-content: space-between; align-items: center; z-index: 5; }
-  .hero nav .brand { font-family: "Anton", sans-serif; font-size: 28px; letter-spacing: .02em; text-decoration: none; display: inline-flex; align-items: flex-end; gap: 1px; line-height: 1; }
-  .hero nav .brand .hand { height: 0.98em; width: auto; margin: 0 1px 0.04em; }
-  .hero nav .brand .hand g { fill: #0B0B0C; }
+  .hero nav .brand { font-family: "Anton", sans-serif; font-size: 28px; letter-spacing: .02em; text-decoration: none; display: inline-flex; align-items: flex-end; gap: 1px; line-height: 1; --paddle: #0B0B0C; }
+  .hero nav .brand .paddle { height: 33px; width: auto; margin-bottom: -1px; }
   .live-tag { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; letter-spacing: .08em; text-transform: uppercase; }
   .live-tag i { width: 9px; height: 9px; border-radius: 50%; background: #fff; }
     @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255,255,255,.7); } 100% { box-shadow: 0 0 0 10px rgba(255,255,255,0); } }

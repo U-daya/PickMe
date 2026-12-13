@@ -78,6 +78,7 @@ export function tryLinks() {
   return { number, pretty, smsIos: `sms:${number}&body=${body}`, smsAndroid: `sms:${number}?body=${body}` };
 }
 
-// The logo: PICKME with the I as a raised hand, like someone shouting "pick me!" (places raising their hands for your group).
-export const logoSvg = `<svg class="hand" viewBox="0 0 16 40" aria-hidden="true"><g fill="#FFC21A"><rect x="5" y="17" width="6.4" height="23" rx="1"/><rect x="3" y="11" width="10.4" height="10" rx="3.2"/><rect x="3" y="3" width="2.3" height="11" rx="1.15"/><rect x="5.7" y="0.6" width="2.3" height="12" rx="1.15"/><rect x="8.4" y="1.2" width="2.3" height="12" rx="1.15"/><rect x="11.1" y="3.6" width="2.3" height="10" rx="1.15"/><rect x="0.2" y="11.5" width="2.4" height="7.5" rx="1.2" transform="rotate(-28 1.4 15.2)"/></g></svg>`;
-export const logoHtml = `<span aria-hidden="true">P</span>${logoSvg}<span aria-hidden="true">CKME</span>`;
+// The logo: the P of PICKME is an auction bidding paddle (round face, wooden handle with a taped grip).
+// The face colour is --paddle (red by default).
+export const logoSvg = `<svg class="paddle" viewBox="0 0 24 40" aria-hidden="true"><rect x="1.5" y="12" width="7" height="28" rx="2" fill="#C8961E"/><rect x="1.5" y="31" width="7" height="9" rx="2" fill="#2A1702"/><path d="M1.5 31.5h7M1.5 34.5h7M1.5 37.5h7" stroke="#C8961E" stroke-width=".7"/><path d="M1.5 3a3 3 0 0 1 3-3H12a11.5 11.5 0 0 1 0 23H4.5a3 3 0 0 1-3-3Z" fill="var(--paddle, #D93B24)"/><path d="M4 2.5H12a9 9 0 0 1 0 18H4Z" fill="none" stroke="#FFC21A" stroke-width=".9" opacity=".7"/></svg>`;
+export const logoHtml = `${logoSvg}<span aria-hidden="true">ICKME</span>`;
