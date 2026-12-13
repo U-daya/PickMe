@@ -52,14 +52,17 @@ export function reply(msg: Inbound, content: string) {
 }
 
 // Text plus an image (offer cards). If the image can't be sent, the text still goes out.
-export async function replyWithImage(msg: Inbound, content: string, mediaUrl: string | null) {
+// With an image the text stays one short line (the card shows the details); without one, the full text goes out
+export async function replyWithImage(msg: Inbound, content: string, mediaUrl: string | null, short?: string) {
   if (!mediaUrl) return reply(msg, content);
+  const full = content;
+  content = short ?? content;
   try {
     return msg.groupId
       ? await post("/api/send-group-message", { group_id: msg.groupId, content, media_url: mediaUrl, from_number: FROM })
       : await post("/api/send-message", { number: msg.from, content, media_url: mediaUrl, from_number: FROM });
   } catch (e: any) {
     console.error("[sendblue] image send failed, sending text:", e.message);
-    return reply(msg, content);
+    return reply(msg, full);
   }
 }

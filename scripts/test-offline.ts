@@ -28,14 +28,15 @@ await step("preferences are saved", async () => {
   await say("+1333", "pickme prefs"); has(take(), /vegetarian.*sushi/s, "prefs summary");
 });
 await step("restaurants offer and outbid each other", async () => {
-  await say("+1111", "dinner tuesday, 6 of us?"); has(take(), /Reply yes/, "asks before bidding");
+  await say("+1111", "dinner tuesday, 6 of us?"); assert.equal(take().length, 0, "untagged chatter is ignored");
+  await say("+1111", "@PickMe dinner tuesday, 6 of us?"); has(take(), /Reply yes/, "asks before bidding");
   await say("+1333", "yes"); const m = take();
-  has(m, /^#1 /, "an offer"); has(m, /raised:/, "a raise"); has(m, /Final offers/, "final board");
+  has(m, /^#1 /, "an offer"); has(m, /^↑ /, "a raise"); has(m, /^Final\. Vote/, "final board");
   const live = await getLive(); assert.equal(live?.status, "voting");
 });
 await step("the group votes and it books", async () => {
-  await say("+1111", "1"); has(take(), /counted/, "vote counted");
-  await say("+1222", "1"); has(take(), /Booked \(demo mode\)/, "booked");
+  await say("+1111", "1"); has(take(), /^\+1 .*\(1\/2\)/, "vote counted");
+  await say("+1222", "1"); has(take(), /^You're in\. /, "booked");
 });
 await step("day-of follow-through", async () => {
   await say("+1333", "running late, like 15 mins"); has(take(), /running about 15 minutes late/, "late");
@@ -43,12 +44,12 @@ await step("day-of follow-through", async () => {
   await say("+1222", "where are we going?"); has(take(), /maps\.apple\.com/, "recap");
 });
 await step("studios bid for a workout", async () => {
-  await say("+1111", "spin saturday, 3 of us"); const m = take();
-  has(m, /Asking studios/, "studio ask"); has(m, /x Bilt points \+/, "studio offer with points and perk");
-  has(m, /studios can see each other's offers/, "studio auction starts"); has(m, /raised: \d+x Bilt points/, "a studio raised");
-  has(m, /Final offers \(\d+ studios/, "studio final board");
+  await say("+1111", "pickme spin saturday, 3 of us"); const m = take();
+  has(m, /On it/, "studio ask"); has(m, /\dx points \+/, "studio offer with points and perk");
+  has(m, /^Bidding/, "studio auction starts"); has(m, /^↑ .*: \d+x pts/, "a studio raised");
+  has(m, /FINAL OFFERS\n\d+ studios/, "studio final board");
   const live = await getLive(); assert.equal(live?.occasion, "workout"); assert.ok((live?.raises ?? 0) > 0, "live view shows studio raises");
-  await say("+1111", "1"); await say("+1222", "1"); has(take(), /Picked \(demo mode\).*Bilt points/s, "studio picked");
+  await say("+1111", "1"); await say("+1222", "1"); has(take(), /You're in \(demo\).*pts/s, "studio picked");
 });
 await step("100 places narrow down to 4 that compete", async () => {
   const { listMerchants, saveMerchants, DEFAULT_RULES } = await import("../src/merchants.js");
@@ -58,11 +59,11 @@ await step("100 places narrow down to 4 that compete", async () => {
     rules: { ...DEFAULT_RULES, days: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], minParty: 2 + (i % 5), discountPct: 5 + (i % 4) * 5, maxDiscountPct: 30, pointsMultiplier: 1 + (i % 3), maxPointsMultiplier: 5, capPerNight: 2, bidWith: "both", slowNights: ["Tue"] },
     tags: [kinds[i % 6]], stats: { offers: 0, wins: 0 } } as any);
   await saveMerchants(list);
-  await say("+1222", "italian dinner thursday, 4 of us?"); has(take(), /Checked 1\d\d places\. \d+ fit your group, \d+ have tables Thu\.\nLined up: .*\nWant them to bid for you\? Reply yes\./, "funnel and ask");
+  await say("+1222", "@pickme italian dinner thursday, 4 of us?"); has(take(), /^1\d\d checked → \d+ fit → \d+ open\nReply yes/, "funnel and ask");
   await say("+1111", "yeah"); const m = take();
-  const offers = m.filter((x) => /^#\d /.test(x) && !/raised/.test(x));
+  const offers = m.filter((x) => /^#\d /.test(x));
   assert.ok(offers.length >= 2 && offers.length <= 4, `2 to 4 offers, got ${offers.length}`);
-  has(m, /Final offers/, "they competed");
+  has(m, /^Final\./, "they competed");
   await say("+1111", "1"); await say("+1222", "1"); take();
 });
 await step("results and rating", async () => {

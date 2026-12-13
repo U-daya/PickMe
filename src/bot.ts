@@ -30,7 +30,7 @@ const SESSION_TTL_MS = 3 * 60 * 60 * 1000; // offers expire after 3 hours
 
 const HELP = [
   "Hi, I'm PickMe. Ask for plans and places nearby compete for your group.",
-  'Try: "dinner tuesday, 6 of us", "drinks friday for 4" or "spin saturday, 3 of us".',
+  'Tag me when you\'re ready: "@PickMe dinner tuesday, 6 of us", "@PickMe drinks friday for 4" or "@PickMe spin saturday, 3 of us".',
   'Tell me once what you like: "pickme I\'m vegetarian, no sushi, under $50". "pickme prefs" shows the group\'s list.',
   "The restaurants see each other's offers and keep bidding with discounts and Bilt points until nobody goes higher.",
   'Everyone replies with a number. Majority wins and I book it. "book 2" books right away, "cancel" cancels.',
@@ -71,9 +71,15 @@ function pickNumber(text: string, max: number): number | null {
 const dealLine = (o: Pick<Offer, "discountPct" | "perk" | "pointsMultiplier">) => `${o.discountPct}% off + ${o.perk}, ${o.pointsMultiplier}x Bilt points`;
 
 function bookedText(o: Offer, req: PlanRequest, demo: boolean) {
-  return `${demo ? "Booked (demo mode)" : "Booked"}: ${o.merchant.name}, ${req.dayName} ${o.slot.time}, ${req.party} people.\n` +
-    `${o.discountPct}% off + ${o.perk}. ${o.pointsMultiplier}x Bilt points.\n` +
-    `I'll remind you on the day. Text "running late" or "we're 5" anytime.`;
+  return [
+    `You're in: ${o.merchant.name}`,
+    `${req.dayName} ${o.slot.time} · table for ${req.party}`,
+    `${o.discountPct}% off + ${o.perk}`,
+    `${o.pointsMultiplier}x Bilt points`,
+    ...(demo ? ["(demo mode, no real reservation)"] : []),
+    "",
+    `I'll text a reminder that day. Say "running late" or "we're 5" anytime.`,
+  ].join("\n");
 }
 
 const todayNY = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date());
@@ -87,13 +93,16 @@ export async function handle(msg: Inbound) {
   // Preferences: "pickme prefs", "pickme clear prefs", "pickme I'm vegetarian, no sushi"
   if (/^@?pickme\s+(prefs|preferences|what do we like)\??$/.test(text)) return reply(msg, summary(combine(await getPrefs(gk))));
   if (/^@?pickme\s+(clear|reset|forget)\s+(prefs|preferences)$/.test(text)) { await clearPrefs(gk); return reply(msg, "Cleared the group's preferences."); }
-  const isNewPlan = !!parsePlan(msg.text);
+  // In a group, PickMe only starts a plan when someone tags it, so friends can talk it over first
+  const tagged = !msg.groupId || /(^|[\s@])pick ?me\b/i.test(msg.text);
+  const planText = msg.text.replace(/@?\bpick ?me\b[,:!]?\s*/gi, " ").trim();
+  const isNewPlan = tagged && !!parsePlan(planText);
   const pref = !isNewPlan ? parsePref(msg.text) : null;
   if (pref) {
     const all = await savePref(gk, msg.from, pref);
     const said = [...pref.diet, ...pref.avoid.map((a) => `no ${a}`), ...pref.like.map((l) => `likes ${l}`), ...(pref.budget ? [`about $${pref.budget} a main`] : [])].join(", ");
     await logEvent({ type: "info", text: `A group shared preferences: ${said}` });
-    return reply(msg, `Noted: ${said}. Restaurants will shape their offers around everyone's preferences (${Object.keys(all).length} so far).`);
+    return reply(msg, `Got it: ${said}.`);
   }
 
   const session = await getSession(msg);
@@ -132,15 +141,16 @@ export async function handle(msg: Inbound) {
   }
 
   // 0b) Places are lined up: a yes starts the bidding, a no drops it
+  const goText = text.replace(/@?\bpick ?me\b[,:!]?\s*/g, "").trim();
   if (session?.awaitingGo && !isNewPlan) {
-    if (/^(yes|yess+|y|yeah|yea|yep|yup|sure|ok|okay|go|go ahead|do it|let'?s go|lets do it|bet|send it|👍)[!. ]*$/.test(text)) {
+    if (/^(yes|yess+|y|yeah|yea|yep|yup|sure|ok|okay|go|go ahead|do it|let'?s go|lets do it|bet|send it|👍)[!. ]*$/.test(goText)) {
       session.awaitingGo = false; await saveSession(msg, session);
       return startBidding(msg, session);
     }
-    if (/^(no|nah|nope|cancel|stop|never ?mind)[!. ]*$/.test(text)) {
+    if (/^(no|nah|nope|cancel|stop|never ?mind)[!. ]*$/.test(goText)) {
       session.awaitingGo = false; session.offers = []; await saveSession(msg, session);
       if (session.liveId) await patchLive(session.liveId, (s) => { s.status = "idle"; s.endedAt = new Date().toISOString(); });
-      return reply(msg, "No problem. Text me when you have a plan.");
+      return reply(msg, "Okay. Tag me when you're ready.");
     }
   }
 
@@ -160,16 +170,15 @@ export async function handle(msg: Inbound) {
         ? session.classes!.map((c) => ({ n: c.n, name: c.name }))
         : session.offers.map((x) => ({ n: x.n, name: x.merchant.name }));
       const chosen = names.find((x) => x.n === pick)!;
-      const board = names.map((x) => `#${x.n} ${x.name}: ${tally(x.n)}`).join(", ");
-      return reply(msg, `Vote for ${chosen.name} counted (${tally(pick)} of ${needed} needed).\n${board}`);
+      return reply(msg, `+1 ${chosen.name} (${tally(pick)}/${needed})`);
     }
     if (session.kind === "fitness") return bookClass(msg, session, pick);
     return bookOffer(msg, session, pick);
   }
 
   // 2) A new plan request
-  const req = parsePlan(msg.text);
-  if (!req) return; // stay quiet on normal chatter
+  const req = isNewPlan ? parsePlan(planText) : null;
+  if (!req) return; // stay quiet on normal chatter and untagged plans
   if (req.kind === "fitness") return planWorkout(msg, req);
 
   const prefs = combine(await getPrefs(gk));
@@ -177,24 +186,23 @@ export async function handle(msg: Inbound) {
   const liveId = Math.random().toString(36).slice(2, 10);
   await setLive({ id: liveId, ask: msg.text, dayName: req.dayName, party: req.party, occasion: req.occasion, status: "collecting", round: 0, bids: [], raises: 0, startedAt: new Date().toISOString() });
   const what = req.occasion === "drinks" ? "drinks spot" : `${req.occasion} deal`;
-  await reply(msg, `On it. Asking places nearby for a ${req.dayName} ${req.query ? req.query + " " : ""}${what} for ${req.party}${prefs.people ? `, matched to your group's preferences` : ""}...`);
+  await reply(msg, "On it...");
   const { offers, declined, funnel } = await collectOffers(req, prefs);
   console.log(`[offers] ${offers.length} offers. Funnel ${JSON.stringify(funnel)}. Declined: ${declined.slice(0, 20).join("; ") || "none"}`);
   await logEvent({ type: "info", text: `Checked ${funnel.total} places: ${funnel.fit} fit the group, ${funnel.open} had tables, top ${offers.length} compete` });
   if (!offers.length) {
     await patchLive(liveId, (s) => { s.status = "idle"; s.endedAt = new Date().toISOString(); });
-    return reply(msg, `No restaurant wanted ${req.dayName} for ${req.party}. Try another night?`);
+    return reply(msg, `Nothing open ${req.dayName} for ${req.party}. Another night?`);
   }
 
   const bot = (process.env.SENDBLUE_FROM_NUMBER ?? "").replace(/\D/g, "");
   const voters = msg.groupId ? msg.participants.filter((p) => p.replace(/\D/g, "") !== bot).length || 1 : 1;
   await saveSession(msg, { kind: "dining", req, offers, prefs, createdAt: new Date().toISOString(), votes: {}, voters, liveId, raises: 0, awaitingGo: true });
   await patchLive(liveId, (s) => { s.status = "collecting"; });
-  const names = offers.map((o) => o.merchant.name).join(", ");
   const head = funnel.total > offers.length
-    ? `Checked ${funnel.total} places. ${funnel.fit} fit your group, ${funnel.open} have tables ${req.dayName}.`
-    : `${offers.length} ${offers.length === 1 ? "place has" : "places have"} tables ${req.dayName}.`;
-  return reply(msg, `${head}\nLined up: ${names}.\nWant them to bid for you? Reply yes.`);
+    ? `${funnel.total} checked → ${funnel.fit} fit → ${funnel.open} open`
+    : `${offers.length} open ${req.dayName}`;
+  return reply(msg, `${head}\nReply yes and the top ${offers.length} fight for you.`);
 }
 
 // After the group says yes: opening offers arrive one by one, then the places outbid each other
@@ -207,7 +215,7 @@ async function startBidding(msg: Inbound, session: Session) {
   for (const [i, o] of offers.entries()) {
     await sleep(2500); // offers arrive one by one, like bids
     const card = await saveCard({ kind: "offer", n: o.n, name: o.merchant.name, short: o.merchant.short, time: o.slot.time, party: req.party, dayName: req.dayName, discount: o.discountPct, perk: o.perk, points: o.pointsMultiplier, good: o.fit?.good, pitch: pitches[i] }).catch(() => null);
-    await replyWithImage(msg, offerText(o, req.party, pitches[i], !willAuction), card);
+    await replyWithImage(msg, offerText(o, req.party, pitches[i], !willAuction), card, `#${o.n} ${o.merchant.name}`);
     await bumpStat(o.merchant.id, "offers");
     await logEvent({ type: "offer", merchantId: o.merchant.id, text: `${o.merchant.name} offered ${o.slot.time}, ${dealLine(o)}` });
     await patchLive(liveId, (s) => { s.bids.push({ ...toBid(o), slow: isSlow(o, req) }); s.status = willAuction ? "collecting" : "voting"; });
@@ -225,7 +233,7 @@ async function auction(msg: Inbound) {
   if (!session) return;
   const started = Date.now();
   await sleep(1500);
-  await reply(msg, "The restaurants can see each other's offers now...");
+  await reply(msg, "Bidding...");
   await logEvent({ type: "info", text: "Restaurants see each other's offers and start bidding" });
   if (session.liveId) await patchLive(session.liveId, (s) => { s.status = "bidding"; s.round = 1; });
 
@@ -240,7 +248,7 @@ async function auction(msg: Inbound) {
         o.discountPct = d.discount.to; o.pointsMultiplier = d.points.to;
         raised = true; raises++;
         const was = [d.discount.to !== d.discount.from && `${d.discount.from}%`, d.points.to !== d.points.from && `${d.points.from}x points`].filter(Boolean).join(", ");
-        await reply(msg, `#${o.n} ${o.merchant.name} raised: ${dealLine(o)} (was ${was}).`);
+        await reply(msg, `↑ ${o.merchant.name}: ${o.discountPct}% off + ${o.pointsMultiplier}x pts`);
         await logEvent({ type: "agent", merchantId: o.merchant.id, text: `${o.merchant.name}'s agent raised to ${o.discountPct}% and ${o.pointsMultiplier}x points (was ${was}): ${d.reason}` });
         await sleep(1200);
       } else {
@@ -260,17 +268,21 @@ async function auction(msg: Inbound) {
   session.raises = raises;
   await saveSession(msg, session);
   const secs = Math.round((Date.now() - started) / 1000);
-  const stat = `${session.offers.length} restaurants, ${raises} ${raises === 1 ? "raise" : "raises"}, ${secs} seconds`;
+  const stat = `${session.offers.length} places · ${raises} ${raises === 1 ? "raise" : "raises"} · ${secs} sec`;
   if (session.liveId) await patchLive(session.liveId, (s) => { s.status = "voting"; s.endedAt = new Date().toISOString(); });
   const ranked = [...session.offers].sort((a, b) => dealValue(b) - dealValue(a));
-  const board = ranked.map((o) => `#${o.n} ${o.merchant.name}: ${o.discountPct}% off, ${o.pointsMultiplier}x points`).join("\n");
+  const best = ranked[0]?.n;
+  const board = [...session.offers].sort((a, b) => a.n - b.n)
+    .map((o) => `#${o.n}  ${o.merchant.name}${o.n === best ? "  ★ best deal" : ""}\n${o.discountPct}% off + ${o.pointsMultiplier}x points · ${o.slot.time}`).join("\n\n");
+  const nums = session.offers.map((o) => o.n).sort((a, b) => a - b);
+  const voteLine = `Vote: reply ${nums.slice(0, -1).join(", ")}${nums.length > 1 ? " or " : ""}${nums[nums.length - 1]}`;
   const card = await saveCard({
     kind: "board", dayName: session.req.dayName, party: session.req.party, stat,
     rows: ranked.map((o) => ({ n: o.n, name: o.merchant.name, discount: o.discountPct, points: o.pointsMultiplier, perk: o.perk, raised: o.discountPct !== o.startDiscount || o.pointsMultiplier !== o.startPoints })),
   }).catch(() => null);
   return replyWithImage(msg, raises
-    ? `Final offers (${stat}):\n${board}\nReply with a number to vote.`
-    : `Nobody wanted to go higher (${stat}). Reply with a number to vote.`, card);
+    ? `FINAL OFFERS\n${stat}\n\n${board}\n\n${voteLine}`
+    : `Nobody went higher.\n\n${board}\n\n${voteLine}`, card, `Final. ${voteLine}`);
 }
 
 async function bookOffer(msg: Inbound, session: Session, pick: number) {
@@ -304,7 +316,7 @@ async function bookOffer(msg: Inbound, session: Session, pick: number) {
   const bookedCard = (demo: boolean) => saveCard({ kind: "booked", name: offer.merchant.name, time: offer.slot.time, dayName: req.dayName, party: req.party, discount: offer.discountPct, perk: offer.perk, points: offer.pointsMultiplier, address: offer.merchant.address, demo }).catch(() => null);
   if (!LIVE()) {
     await finish("demo", "demo booking");
-    return replyWithImage(msg, bookedText(offer, req, true), await bookedCard(true));
+    return replyWithImage(msg, bookedText(offer, req, true), await bookedCard(true), `You're in. ${offer.merchant.name}, ${req.dayName} ${offer.slot.time}.`);
   }
   try {
     const res = await book(offer.merchant.id, offer.slot, req.party, `PickMe group deal: ${offer.discountPct}% off + ${offer.perk}, ${offer.pointsMultiplier}x Bilt points`);
@@ -312,7 +324,7 @@ async function bookOffer(msg: Inbound, session: Session, pick: number) {
     if (res?.success === false) throw new Error(res?.message ?? "booking failed");
     session.reservationId = JSON.stringify(res).match(/"reservation_id"\s*:\s*"([^"]+)"/)?.[1];
     await finish("bilt", "booked through Bilt");
-    return replyWithImage(msg, bookedText(offer, req, false), await bookedCard(false));
+    return replyWithImage(msg, bookedText(offer, req, false), await bookedCard(false), `You're in. ${offer.merchant.name}, ${req.dayName} ${offer.slot.time}.`);
   } catch (e: any) {
     session.booked = false;
     await saveSession(msg, session);
@@ -324,7 +336,7 @@ async function bookOffer(msg: Inbound, session: Session, pick: number) {
 // ---- Group workouts ----
 async function planWorkout(msg: Inbound, req: PlanRequest) {
   await logEvent({ type: "request", text: `Group asked: "${msg.text}" (${req.query}, ${req.dayName} ${req.date}, ${req.party} people)` });
-  await reply(msg, `On it. Asking studios nearby for a ${req.dayName} ${req.query} class with room for all ${req.party} of you...`);
+  await reply(msg, "On it...");
   let classes: FitClass[] = [];
   try { classes = await findGroupClasses(req, `${req.query} class`); } catch (e: any) { console.error("[fitness]", e.message); }
   if (!classes.length) return reply(msg, `Couldn't find a ${req.query} class on ${req.dayName} with ${req.party} open spots. Try another day or time?`);
@@ -354,7 +366,7 @@ async function studioAuction(msg: Inbound) {
   if (!session) return;
   const started = Date.now();
   await sleep(1200);
-  await reply(msg, "The studios can see each other's offers now...");
+  await reply(msg, "Bidding...");
   await logEvent({ type: "info", text: "Studios see each other's offers and start bidding" });
   if (session.liveId) await patchLive(session.liveId, (s) => { s.status = "bidding"; s.round = 1; });
   let raises = 0;
@@ -365,7 +377,7 @@ async function studioAuction(msg: Inbound) {
       const d = await decide(o, session.offers.filter((x) => x.n !== o.n), session.req, session.prefs);
       if (d.action === "raise" && d.points.to > d.points.from) {
         o.pointsMultiplier = d.points.to; raised = true; raises++;
-        await reply(msg, `#${o.n} ${o.merchant.name} raised: ${o.pointsMultiplier}x Bilt points + ${o.perk} (was ${d.points.from}x).`);
+        await reply(msg, `↑ ${o.merchant.name}: ${o.pointsMultiplier}x pts`);
         await logEvent({ type: "agent", text: `${o.merchant.name}'s agent raised to ${o.pointsMultiplier}x points (was ${d.points.from}x): ${d.reason}` });
         await sleep(1000);
       } else {
@@ -385,10 +397,10 @@ async function studioAuction(msg: Inbound) {
   const secs = Math.round((Date.now() - started) / 1000);
   if (session.liveId) await patchLive(session.liveId, (s) => { s.status = "voting"; s.endedAt = new Date().toISOString(); });
   const board = [...session.offers].sort((a, b) => b.pointsMultiplier - a.pointsMultiplier)
-    .map((o) => { const c = session.classes!.find((x) => x.n === o.n)!; return `#${o.n} ${c.name} at ${o.merchant.name}: ${o.pointsMultiplier}x points + ${o.perk}`; }).join("\n");
+    .map((o) => `#${o.n}  ${o.merchant.name} · ${o.pointsMultiplier}x pts + ${o.perk}`).join("\n");
   return reply(msg, raises
-    ? `Final offers (${session.offers.length} studios, ${raises} ${raises === 1 ? "raise" : "raises"}, ${secs} seconds):\n${board}\nReply with a number to vote.`
-    : "No studio wanted to go higher. Reply with a number to vote.");
+    ? `FINAL OFFERS\n${session.offers.length} studios · ${raises} ${raises === 1 ? "raise" : "raises"} · ${secs} sec\n\n${board}\n\nReply a number to vote.`
+    : `Nobody went higher.\n\n${board}\n\nReply a number to vote.`);
 }
 
 async function bookClass(msg: Inbound, session: Session, pick: number) {
@@ -398,13 +410,13 @@ async function bookClass(msg: Inbound, session: Session, pick: number) {
   const won = session.offers.find((o) => o.n === pick);
   await logEvent({ type: "win", text: `${c.studio} won ${session.req.dayName} ${c.time} for ${session.req.party}${won ? ` (${won.pointsMultiplier}x points + ${won.perk})` : ""}` });
   if (session.liveId) await patchLive(session.liveId, (s) => { s.status = "booked"; s.winner = pick; });
-  const others = `Everyone else: book your own seat in the Bilt app (search ${c.studio}, ${session.req.dayName} ${c.time}). Bilt books one seat per member for now.`;
-  const perkLine = won ? `\n${won.pointsMultiplier}x Bilt points + ${won.perk}.` : "";
-  if (!LIVE()) return reply(msg, `Picked (demo mode): ${c.name} at ${c.studio}, ${session.req.dayName} ${c.time}.${perkLine}\n${others}`);
+  const others = `Everyone else: grab your seat in the Bilt app.`;
+  const perkLine = won ? `\n${won.pointsMultiplier}x pts + ${won.perk}` : "";
+  if (!LIVE()) return reply(msg, `You're in (demo). ${c.studio}, ${session.req.dayName} ${c.time}.${perkLine}\n${others}`);
   try {
     const res = await bookOneSeat(c);
     if (res?.success === false) throw new Error(res?.message ?? "booking failed");
-    return reply(msg, `Booked the organizer's seat: ${c.name} at ${c.studio}, ${session.req.dayName} ${c.time}, paid with Bilt points.\n${others}`);
+    return reply(msg, `You're in. ${c.studio}, ${session.req.dayName} ${c.time}.${perkLine}\n${others}`);
   } catch (e: any) {
     session.booked = false; await saveSession(msg, session);
     return reply(msg, `Couldn't book ${c.name} automatically (${e.message}). Book it in the Bilt app.`);

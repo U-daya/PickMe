@@ -95,14 +95,15 @@ export async function collectOffers(req: PlanRequest, prefs?: Combined): Promise
 
 export function offerText(o: Offer, party: number, pitch?: string | null, askToBook = true) {
   return [
-    `#${o.n} ${o.merchant.name} (${o.merchant.short})`,
-    ...(pitch ? [pitch] : []),
-    `${o.slot.time} for ${party}`,
+    `#${o.n}  ${o.merchant.name}`,
+    `${o.merchant.short} · ${o.slot.time} · table for ${party}`,
+    ...(pitch ? [`"${pitch}"`] : []),
+    "",
     `${o.discountPct}% off + ${o.perk}`,
-    ...(mainPrice(o) ? [`Mains about $${mainPrice(o)} after the discount`] : []),
     `${o.pointsMultiplier}x Bilt points`,
-    ...(o.fit?.good.length ? [`Good for your group: ${o.fit.good.join(", ")}`] : []),
-    ...(o.fit?.warn.length ? [`Heads up: ${o.fit.warn.join(", ")}`] : []),
-    ...(askToBook ? [`Reply ${o.n} to book`] : []),
+    ...(mainPrice(o) ? [`Mains about $${mainPrice(o)} after the discount`] : []),
+    ...(o.fit?.good.length ? [`✓ ${o.fit.good.join(", ")}`] : []),
+    ...(o.fit?.warn.length ? [`! ${o.fit.warn.join(", ")}`] : []),
+    ...(askToBook ? ["", `Reply ${o.n} to book`] : []),
   ].join("\n");
 }

@@ -82,10 +82,8 @@ export async function bookOneSeat(c: FitClass) {
 
 export function classText(c: FitClass, party: number, deal?: { perk: string; points: number }) {
   return [
-    `#${c.n} ${c.name} at ${c.studio}`,
-    `${c.time}${c.instructor ? ` with ${c.instructor}` : ""}`,
-    c.spots != null ? `${c.spots} spots open, room for all ${party}` : `Room for your group`,
-    ...(deal ? [`${deal.points}x Bilt points + ${deal.perk}`] : []),
-    ...(c.points ? [`${c.points.toLocaleString("en-US")} Bilt points a seat`] : []),
+    `#${c.n}  ${c.studio}`,
+    `${c.name} · ${c.time}${c.spots != null ? ` · ${c.spots} spots` : ""}`,
+    ...(deal ? [`${deal.points}x points + ${deal.perk}`] : []),
   ].join("\n");
 }
