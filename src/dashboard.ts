@@ -50,6 +50,21 @@ ${fontCss}
   .row { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
   .name { font-family: "Anton", sans-serif; font-weight: 400; text-transform: uppercase; font-size: 24px; letter-spacing: .01em; margin: 0; line-height: 1.1; }
   .meta { color: var(--muted); font-size: 14px; margin: 4px 0 0; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 16px 0 10px; }
+  .chip { display: flex; flex-direction: column; align-items: flex-start; background: #1B1B1E; border-radius: 12px; padding: 8px 14px; min-width: 72px; }
+  .chip b { font-family: "Anton", sans-serif; font-weight: 400; font-size: 28px; line-height: 1.05; color: var(--paper); }
+  .chip span { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+  .chip.hot { background: var(--gold); }
+  .chip.hot b, .chip.hot span { color: var(--ink); }
+  .perk { margin: 0 0 12px; font-weight: 700; color: var(--paper); }
+  .week { display: flex; gap: 6px; margin-bottom: 12px; }
+  .wd { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; font: 500 13px "DM Mono", monospace; background: #1B1B1E; color: #55524C; }
+  .wd.on { background: #2A2A2D; color: var(--paper); }
+  .wd.slow { background: var(--gold); color: var(--ink); }
+  .nums { display: flex; gap: 18px; color: var(--muted); font-size: 14px; }
+  .nums b { color: var(--paper); font-family: "Anton", sans-serif; font-weight: 400; font-size: 20px; margin-right: 4px; }
+  .nums .paid { color: var(--open); font-weight: 700; }
+  .btn.big { width: 100%; padding: 14px; font-size: 17px; margin-top: 14px; }
   .deal { font-size: 16px; margin: 14px 0 4px; max-width: 58ch; color: #D8D3C9; }
   .deal strong { color: var(--paper); font-weight: 700; }
   .stats { color: var(--muted); font-size: 14px; margin: 0; font-family: "DM Mono", monospace; letter-spacing: .02em; }
@@ -137,9 +152,8 @@ ${dockCss}
 <header>
   <div>
     <div class="brand">PickMe <small>FOR RESTAURANTS</small></div>
-    <h1>Win the group chat on your slow nights.</h1>
-    <p class="lede">When friends ask for plans, your agent checks your real open tables on Bilt and sends your deal straight into their iMessage group. It bids against nearby restaurants with discounts or Bilt points, bids hardest on your slow nights, and never goes past your limits.</p>
-  </div>
+    <h1>Fill your slow nights.</h1>
+ </div>
   <div class="links"><a class="admin-only" href="#results-h">Results</a><a class="admin-only" href="/live" target="_blank" rel="noopener">Big-screen auction</a><a href="/">Home</a><span class="mode" id="mode">Loading</span><span class="me" id="me"></span></div>
 </header>
 
@@ -147,7 +161,7 @@ ${dockCss}
   <h2 id="results-h">Results</h2>
   <div class="tiles" id="tiles"></div>
   <div class="tablewrap"><table>
-    <thead><tr><th>Restaurant</th><th>Plan</th><th class="num">Offers</th><th class="num">Groups won</th><th class="num">Win rate</th><th class="num">Seats filled</th><th class="num">On slow nights</th><th class="num">Avg discount</th><th class="num">Est. revenue</th><th class="num">PickMe fee</th><th class="num">Rating</th></tr></thead>
+    <thead><tr><th>Top places</th><th class="num">Offers</th><th class="num">Won</th><th class="num">Seats</th><th class="num">Revenue</th><th class="num">Rating</th></tr></thead>
     <tbody id="resultRows"></tbody>
   </table></div>
   <p class="note" id="resultNote"></p>
@@ -157,11 +171,10 @@ ${dockCss}
 <main>
   <section aria-labelledby="restos-h">
     <h2 id="restos-h">Restaurants <span class="count" id="restoCount"></span></h2>
-    <div class="import admin-only"><button class="btn" type="button" id="importBtn">Add 100 Bilt restaurants</button><span class="note" id="importNote">Real Bilt places in Meatpacking and nearby, each with its own deal.</span></div>
+    <div class="import admin-only"><button class="btn" type="button" id="importBtn">Add 100 Bilt restaurants</button><span class="note" id="importNote"></span></div>
     <div id="restos"></div>
     <div class="resto off">
-      <p class="name" style="font-size:18px">Add a restaurant</p>
-      <p class="meta">Type its name as it appears on Bilt. We find it and add it switched off.</p>
+      <p class="name" style="font-size:18px">Add your restaurant</p>
       <form class="add" id="addForm">
         <input type="text" id="addName" placeholder="Your restaurant's name on Bilt" aria-label="Restaurant name" required>
         <button class="btn" type="submit">Add restaurant</button>
@@ -171,7 +184,7 @@ ${dockCss}
   </section>
 
   <section class="feed-wrap" aria-labelledby="feed-h">
-    <h2 id="feed-h">Live from group chats</h2>
+    <h2 id="feed-h">Live</h2>
     <div id="liveCard" class="admin-only"></div>
     <div class="feed" id="feed" aria-live="polite"></div>
   </section>
@@ -228,14 +241,19 @@ function statsLine(m) {
   return s.offers + (s.offers === 1 ? " offer sent, " : " offers sent, ") + s.wins + (s.wins === 1 ? " group won. " : " groups won. ") + whopLine + ".";
 }
 
+function numsHtml(m) {
+  const st = m.stats || { offers: 0, wins: 0 };
+  const paid = m.whop && m.whop.status === "active";
+  return '<span><b>' + st.offers + '</b> offers</span><span><b>' + st.wins + '</b> won</span>' + (paid ? '<span class="paid">Whop ✓</span>' : '');
+}
 // Live numbers without redrawing the cards (so a deal being edited isn't wiped)
 function refreshStats() {
   state.merchants.forEach(m => {
     const card = document.querySelector('.resto[data-id="' + m.id + '"]');
     if (!card) return;
-    const el = card.querySelector(".stats");
-    const text = statsLine(m);
-    if (el && el.textContent !== text) el.textContent = text;
+    const el = card.querySelector(".nums");
+    const html = numsHtml(m);
+    if (el && el.innerHTML !== html) el.innerHTML = html;
   });
 }
 
@@ -247,43 +265,51 @@ function renderRestos() {
   const list = showAll ? state.merchants : state.merchants.slice(0, 12);
   el.innerHTML = list.map(m => {
     const r = m.rules;
+    const paid = m.whop && m.whop.status === "active";
+    const chipsHtml = [
+      [r.discountPct + "%", "off"], ["→" + (r.maxDiscountPct ?? r.discountPct) + "%", "max"], [r.pointsMultiplier + "x", "points"], [r.minParty + "+", "group"],
+    ].map((c, i) => '<div class="chip' + (i === 0 ? " hot" : "") + '"><b>' + c[0] + '</b><span>' + c[1] + '</span></div>').join("");
+    const week = DAYS.map(d => '<span class="wd' + ((r.slowNights || []).includes(d) && r.days.includes(d) ? " slow" : r.days.includes(d) ? " on" : "") + '">' + d.charAt(0) + '</span>').join("");
     return '<article class="resto ' + (m.active ? "" : "off") + '" data-id="' + m.id + '">' +
-      '<div class="row"><div><p class="name">' + esc(m.name) + '</p><p class="meta">' + esc(m.short) + ", " + esc(m.address) + '</p></div>' +
+      '<div class="row"><div><p class="name">' + esc(m.name) + '</p><p class="meta">' + esc(m.short) + '</p></div>' +
       '<button class="switch" aria-pressed="' + m.active + '" data-act="toggle" aria-label="' + (m.active ? "Turn off " : "Turn on ") + esc(m.name) + ' agent"><span class="knob"></span>' + (m.active ? "Live" : "Off") + '</button></div>' +
-      '<p class="deal">' + dealSentence(m) + '</p>' +
-      '<p class="stats">' + esc(statsLine(m)) + '</p>' +
-      (m.profile ? '<p class="knows">Agent knows: ' + esc(m.profile.dishes.join(", ") || "no dishes found") + (m.profile.entreePrice ? '. Mains about $' + m.profile.entreePrice : '') + (m.profile.vibe ? '. ' + esc(m.profile.vibe.charAt(0).toUpperCase() + m.profile.vibe.slice(1)) : '') + '.</p>' : '') +
-      '<form class="onboard" data-act="onboard"><label>Restaurant website or menu<input type="text" name="url" placeholder="your-restaurant.com/menu" value="' + esc(m.profile ? m.profile.source : "") + '"></label>' +
-      '<button class="btn quiet" type="submit">' + (m.profile ? "Read again" : "Teach agent from website") + '</button></form>' +
-      '<details><summary>Edit deal</summary><form class="edit" data-act="save">' +
-        '<label>Discount (%)<input type="number" name="discountPct" min="0" max="50" value="' + r.discountPct + '"></label>' +
-        '<label>Most your agent can offer (%)<input type="number" name="maxDiscountPct" min="0" max="60" value="' + (r.maxDiscountPct ?? r.discountPct) + '"></label>' +
-        '<label>Minimum group size<input type="number" name="minParty" min="2" max="20" value="' + r.minParty + '"></label>' +
-        '<label>Bilt points multiplier<input type="number" name="pointsMultiplier" min="1" max="10" value="' + r.pointsMultiplier + '"></label>' +
-        '<label>Groups per night<input type="number" name="capPerNight" min="1" max="10" value="' + r.capPerNight + '"></label>' +
-        '<label>Agent bids with<select name="bidWith">' + [["discount","Discount"],["points","Bilt points"],["both","Both"]].map(o => '<option value="' + o[0] + '"' + ((r.bidWith || "discount") === o[0] ? " selected" : "") + '>' + o[1] + '</option>').join("") + '</select></label>' +
-        '<label>Most points multiplier<input type="number" name="maxPointsMultiplier" min="1" max="10" value="' + (r.maxPointsMultiplier ?? r.pointsMultiplier) + '"></label>' +
-        '<label class="wide">What your kitchen serves (for group preferences)<input type="text" name="tags" value="' + esc((m.tags || []).join(", ")) + '" placeholder="italian, pizza, vegetarian, gluten-free options"></label>' +
+      '<div class="chips">' + chipsHtml + '</div>' +
+      '<p class="perk">+ ' + esc(r.perk) + '</p>' +
+      '<div class="week" title="Gold: slow nights, bids hardest">' + week + '</div>' +
+      '<div class="nums">' + numsHtml(m) + '</div>' +
+      (m.active || paid ? "" : '<button class="btn whop big" type="button" data-act="join">Turn on with Whop</button>') +
+      '<details><summary>Edit</summary>' +
+      '<form class="onboard" data-act="onboard"><label>Website<input type="text" name="url" placeholder="your-restaurant.com/menu" value="' + esc(m.profile ? m.profile.source : "") + '"></label>' +
+      '<button class="btn quiet" type="submit">' + (m.profile ? "Read again" : "Teach agent") + '</button></form>' +
+      (m.profile ? '<p class="knows">' + esc(m.profile.dishes.slice(0, 4).join(" · ") || "no dishes found") + (m.profile.entreePrice ? ' · mains ~$' + m.profile.entreePrice : '') + '</p>' : '') +
+      '<form class="edit" data-act="save">' +
+        '<label>Discount %<input type="number" name="discountPct" min="0" max="50" value="' + r.discountPct + '"></label>' +
+        '<label>Max discount %<input type="number" name="maxDiscountPct" min="0" max="60" value="' + (r.maxDiscountPct ?? r.discountPct) + '"></label>' +
+        '<label>Min group<input type="number" name="minParty" min="2" max="20" value="' + r.minParty + '"></label>' +
+        '<label>Points<input type="number" name="pointsMultiplier" min="1" max="10" value="' + r.pointsMultiplier + '"></label>' +
+        '<label>Groups / night<input type="number" name="capPerNight" min="1" max="10" value="' + r.capPerNight + '"></label>' +
+        '<label>Bids with<select name="bidWith">' + [["discount","Discount"],["points","Bilt points"],["both","Both"]].map(o => '<option value="' + o[0] + '"' + ((r.bidWith || "discount") === o[0] ? " selected" : "") + '>' + o[1] + '</option>').join("") + '</select></label>' +
+        '<label>Max points<input type="number" name="maxPointsMultiplier" min="1" max="10" value="' + (r.maxPointsMultiplier ?? r.pointsMultiplier) + '"></label>' +
+        '<label class="wide">Serves<input type="text" name="tags" value="' + esc((m.tags || []).join(", ")) + '" placeholder="italian, pizza, vegan"></label>' +
         '<label class="wide">Perk<input type="text" name="perk" value="' + esc(r.perk) + '"></label>' +
-        '<div class="wide"><label>Nights you want groups</label><div class="days" data-group="days">' + DAYS.map(d => '<button type="button" class="day" data-day="' + d + '" aria-pressed="' + r.days.includes(d) + '">' + d + '</button>').join("") + '</div></div>' +
-        '<div class="wide"><label>Slow nights (your agent bids hardest)</label><div class="days" data-group="slow">' + DAYS.map(d => '<button type="button" class="day" data-day="' + d + '" aria-pressed="' + (r.slowNights || []).includes(d) + '">' + d + '</button>').join("") + '</div></div>' +
-        '<div class="wide"><button class="btn" type="submit">Save deal</button></div>' +
+        '<div class="wide"><label>Open nights</label><div class="days" data-group="days">' + DAYS.map(d => '<button type="button" class="day" data-day="' + d + '" aria-pressed="' + r.days.includes(d) + '">' + d + '</button>').join("") + '</div></div>' +
+        '<div class="wide"><label>Slow nights</label><div class="days" data-group="slow">' + DAYS.map(d => '<button type="button" class="day" data-day="' + d + '" aria-pressed="' + (r.slowNights || []).includes(d) + '">' + d + '</button>').join("") + '</div></div>' +
+        '<div class="wide"><button class="btn" type="submit">Save</button></div>' +
       '</form></details>' +
-      (m.active ? "" : '<div class="join"><label>Owner email<input type="email" name="email" placeholder="owner@restaurant.com" value="' + esc(m.whop && m.whop.email || "") + '"></label>' +
-        '<button class="btn whop" type="button" data-act="join">Join with Whop</button></div>') +
     '</article>';
   }).join("") + (state.merchants.length > 12 ? '<button class="btn ghost more" type="button" id="moreBtn">' + (showAll ? "Show fewer" : "Show all " + state.merchants.length) + '</button>' : "");
 }
 
 function renderFeed() {
   const feed = document.getElementById("feed");
-  const events = [...state.events].reverse();
-  if (!events.length) { feed.innerHTML = '<p class="empty">Nothing yet. When a group texts PickMe, their request and every offer show up here.</p>'; return; }
+  const events = [...state.events].reverse().filter(e => !(e.type === "agent" && / (held|passed) at /.test(e.text)));
+  if (!events.length) { feed.innerHTML = '<p class="empty">No requests yet.</p>'; return; }
   const atBottom = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 40;
   feed.innerHTML = events.map(e => {
     const id = e.at + e.text; const isNew = seen.size && !seen.has(id); seen.add(id);
     const t = new Date(e.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-    return '<div class="bubble b-' + e.type + (isNew ? " new" : "") + '">' + esc(e.text) + '<time>' + t + '</time></div>';
+    const short = e.text.length > 90 ? e.text.slice(0, 88).replace(/[ ,.:;]+\S*$/, "") + "…" : e.text;
+    return '<div class="bubble b-' + e.type + (isNew ? " new" : "") + '" title="' + esc(e.text) + '">' + esc(short) + '<time>' + t + '</time></div>';
   }).join("");
   events.forEach(e => seen.add(e.at + e.text));
   if (atBottom || !feed.dataset.ready) { feed.scrollTop = feed.scrollHeight; feed.dataset.ready = "1"; }
@@ -294,13 +320,13 @@ function renderResults(r) {
   if (!r) return;
   const t = r.total;
   document.getElementById("tiles").innerHTML = [
-    [t.groups, t.groups === 1 ? "group booked" : "groups booked"], [t.seats, t.seats === 1 ? "seat filled" : "seats filled"], [t.slowSeats, t.slowSeats === 1 ? "seat on slow nights" : "seats on slow nights"], [money(t.revenue), "estimated revenue"], [money(t.fees), "PickMe fees"],
+    [t.groups, "groups"], [t.seats, "seats"], [t.slowSeats, "on slow nights"], [money(t.revenue), "revenue"], [money(t.fees), "our fees"],
   ].map(x => '<div class="tile"><b>' + x[0] + '</b><span>' + x[1] + '</span></div>').join("");
-  document.getElementById("resultRows").innerHTML = r.rows.map(x =>
-    '<tr><td><strong>' + esc(x.name) + '</strong></td><td>' + esc(x.plan) + '</td><td class="num">' + x.offers + '</td><td class="num">' + x.wins + '</td><td class="num">' + x.winRate + '%</td>' +
-    '<td class="num">' + x.seats + '</td><td class="num">' + x.slowSeats + '</td><td class="num">' + (x.avgDiscount == null ? "none yet" : x.avgDiscount + "%") + '</td>' +
-    '<td class="num">' + money(x.revenue) + '</td><td class="num">' + money(x.fee) + '</td><td class="num">' + (x.rating == null ? "none yet" : x.rating + " (" + x.ratingCount + ")") + '</td></tr>').join("");
-  document.getElementById("resultNote").textContent = "Revenue is estimated after discounts, at a main plus a drink when your agent knows your menu prices, or $75 a head otherwise. Fees: " + r.pricing.starter.blurb + " " + r.pricing.pro.blurb;
+  const top = r.rows.filter(x => x.offers > 0).sort((a, b) => b.wins - a.wins || b.offers - a.offers).slice(0, 8);
+  document.getElementById("resultRows").innerHTML = top.length ? top.map(x =>
+    '<tr><td><strong>' + esc(x.name) + '</strong></td><td class="num">' + x.offers + '</td><td class="num">' + x.wins + '</td><td class="num">' + x.seats + '</td>' +
+    '<td class="num">' + money(x.revenue) + '</td><td class="num">' + (x.rating == null ? "·" : x.rating + "★") + '</td></tr>').join("") : '<tr><td colspan="6" class="note">No offers yet.</td></tr>';
+  document.getElementById("resultNote").textContent = "";
   document.getElementById("bookings").innerHTML = r.bookings.length ? '<h2 style="margin:8px 0 0">Upcoming and recent groups</h2>' + r.bookings.map(b =>
     '<div class="bk" data-bk="' + b.id + '"><div><strong>' + esc(b.merchantName) + '</strong>, ' + esc(b.dayName) + ' ' + esc(b.time) + ', ' + b.party + ' people, ' + b.discountPct + '% off + ' + b.pointsMultiplier + 'x points' +
     '<small>' + (b.how === "bilt" ? "Booked through Bilt" : b.how === "resy" ? "Resy link sent" : "Demo booking") + (b.reminderAt ? ", reminder sent" : "") + (b.rating ? ", rated " + b.rating + "/5" : b.ratingAskedAt ? ", rating asked" : "") + (b.notes.length ? ". " + esc(b.notes.join(". ")) : "") + '</small></div>' +
@@ -359,7 +385,7 @@ document.addEventListener("click", async (ev) => {
       toast(on ? "Agent is live" : "Agent turned off"); await load(true);
     }
     if (btn.dataset.act === "join") {
-      const email = card.querySelector("input[name=email]").value.trim();
+      const emailIn = card.querySelector("input[name=email]"); const email = emailIn ? emailIn.value.trim() : "";
       const res = await api("/api/merchants/" + id + "/join", { method: "POST", body: JSON.stringify({ email }) });
       if (res.plan) openCheckout(res.plan, id, email);
       else if (res.checkoutUrl) window.open(res.checkoutUrl, "_blank", "noopener");

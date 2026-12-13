@@ -217,7 +217,7 @@ async function startBidding(msg: Inbound, session: Session) {
     const card = await saveCard({ kind: "offer", n: o.n, name: o.merchant.name, short: o.merchant.short, time: o.slot.time, party: req.party, dayName: req.dayName, discount: o.discountPct, perk: o.perk, points: o.pointsMultiplier, good: o.fit?.good, pitch: pitches[i] }).catch(() => null);
     await replyWithImage(msg, offerText(o, req.party, pitches[i], !willAuction), card, `#${o.n} ${o.merchant.name}`);
     await bumpStat(o.merchant.id, "offers");
-    await logEvent({ type: "offer", merchantId: o.merchant.id, text: `${o.merchant.name} offered ${o.slot.time}, ${dealLine(o)}` });
+    await logEvent({ type: "offer", merchantId: o.merchant.id, text: `${o.merchant.name}: ${o.discountPct}% off + ${o.pointsMultiplier}x, ${o.slot.time}` });
     await patchLive(liveId, (s) => { s.bids.push({ ...toBid(o), slow: isSlow(o, req) }); s.status = willAuction ? "collecting" : "voting"; });
   }
 
@@ -234,7 +234,7 @@ async function auction(msg: Inbound) {
   const started = Date.now();
   await sleep(1500);
   if (!(await showTyping(msg))) await reply(msg, "They're bidding...");
-  await logEvent({ type: "info", text: "Restaurants see each other's offers and start bidding" });
+  await logEvent({ type: "info", text: "Bidding started" });
   if (session.liveId) await patchLive(session.liveId, (s) => { s.status = "bidding"; s.round = 1; });
 
   let raises = 0;
@@ -249,7 +249,7 @@ async function auction(msg: Inbound) {
         raised = true; raises++;
         const was = [d.discount.to !== d.discount.from && `${d.discount.from}%`, d.points.to !== d.points.from && `${d.points.from}x points`].filter(Boolean).join(", ");
         await showTyping(msg); // the group only sees the result; every raise goes to /live and the dashboard
-        await logEvent({ type: "agent", merchantId: o.merchant.id, text: `${o.merchant.name}'s agent raised to ${o.discountPct}% and ${o.pointsMultiplier}x points (was ${was}): ${d.reason}` });
+        await logEvent({ type: "agent", merchantId: o.merchant.id, text: `↑ ${o.merchant.name}: ${o.discountPct}% + ${o.pointsMultiplier}x` });
         await sleep(1200);
       } else {
         await logEvent({ type: "agent", merchantId: o.merchant.id, text: `${o.merchant.name}'s agent ${d.action === "hold" ? "held" : "passed"} at ${o.discountPct}% and ${o.pointsMultiplier}x points: ${d.reason}` });
@@ -378,7 +378,7 @@ async function studioAuction(msg: Inbound) {
       if (d.action === "raise" && d.points.to > d.points.from) {
         o.pointsMultiplier = d.points.to; raised = true; raises++;
         await showTyping(msg);
-        await logEvent({ type: "agent", text: `${o.merchant.name}'s agent raised to ${o.pointsMultiplier}x points (was ${d.points.from}x): ${d.reason}` });
+        await logEvent({ type: "agent", text: `↑ ${o.merchant.name}: ${o.pointsMultiplier}x` });
         await sleep(1000);
       } else {
         await logEvent({ type: "agent", text: `${o.merchant.name}'s agent ${d.action === "pass" ? "passed" : "held"} at ${o.pointsMultiplier}x points: ${d.reason}` });
