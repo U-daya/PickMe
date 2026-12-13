@@ -329,6 +329,9 @@ ${dockCss}
   .gtab i.live { background: var(--red); } .gtab i.won { background: var(--gold); }
   .gtab[aria-selected="true"] { background: var(--gold); border-color: var(--gold); color: var(--ink); }
   .gtab[aria-selected="true"] small { color: rgba(11,11,12,.65); }
+  .simtag { font: 500 10px "DM Mono", monospace; letter-spacing: .08em; font-style: normal; border: 1px solid currentColor; border-radius: 4px; padding: 1px 4px; opacity: .7; }
+  .simctl { display: flex; margin-right: 6px; padding-right: 12px; border-right: 1px solid var(--line); gap: 8px; align-items: center; flex-shrink: 0; }
+  .simnote { color: var(--gold); font-weight: 800; font-size: 13px; }
   .cols.focus { grid-template-columns: minmax(0, 1fr); }
   .cols.focus #colL, .cols.focus #colR { display: none; }
   .cols.focus #colM { border-right: 0; max-width: 1200px; margin: 0 auto; width: 100%; }
@@ -730,9 +733,10 @@ function netSync(A) {
   netBuild();
   // Groups from the log: each request opens a group; offers and raises after it are bids on it; a win closes it
   const sessions = [];
+  const byG = {};
   [...state.events].reverse().forEach(e => {
-    const cur2 = sessions[sessions.length - 1];
-    if (e.type === "request") { const party = +((e.text.match(/([0-9]+) people/) || [])[1] || 4); sessions.push({ id: e.at, at: e.at, party, bids: {}, winner: "" }); return; }
+    const cur2 = e.group ? byG[e.group] : sessions[sessions.length - 1];
+    if (e.type === "request") { const party = +((e.text.match(/([0-9]+) people/) || [])[1] || 4); const s1 = { id: e.group || e.at, at: e.at, party, bids: {}, winner: "" }; sessions.push(s1); if (e.group) byG[e.group] = s1; return; }
     if (!cur2) return;
     if (e.type === "offer") { const n = Object.keys(NET.byName).find(x => e.text.indexOf(x + ":") === 0); const m = e.text.match(/([0-9]+)% off [+] ([0-9]+)x/); if (n && m) cur2.bids[n] = { value: +m[1] + 2 * (+m[2] - 1), out: false }; }
     if (e.type === "agent" && e.text.charAt(0) === "↑") { const n = Object.keys(cur2.bids).find(x => e.text.indexOf(x) === 2); const m = e.text.match(/([0-9]+)% [+] ([0-9]+)x/); if (n && m) cur2.bids[n].value = +m[1] + 2 * (+m[2] - 1); }
@@ -913,8 +917,10 @@ function parseTrace(A, events, until) {
   const t0 = new Date(A.startedAt).getTime() - 5000;
   const who = (txt) => names.find(n => txt.indexOf(n) === 0) || null;
   const rows = [];
+  const tagged = events.some(e => e.group === A.id);
   [...events].reverse().forEach(e => {
-    const at = new Date(e.at).getTime(); if (at < t0 || (until && at > until)) return;
+    const at = new Date(e.at).getTime();
+    if (tagged ? e.group !== A.id : (e.group || at < t0 || (until && at > until))) return;
     const tx = e.text;
     if (e.type === "request") { const q = (tx.match(/"(.+?)"/) || [])[1] || "group request"; rows.push({ at, kind: "request", from: "PickMe", label: "request", note: q }); return; }
     if (e.type === "offer") { const n = who(tx); if (!n) return; const m = tx.slice(n.length).match(/([0-9]+)% off [+] ([0-9]+)x/); rows.push({ at, kind: "open", from: n, label: "offer " + (m ? m[1] + "% + " + m[2] + "x" : "") }); return; }
@@ -1068,10 +1074,12 @@ function groupUntil(A) {
 function renderGtabs() {
   const el = $("gtabs"), show = admin && role === "pickme" && view === "market" && page !== "audit";
   el.hidden = !show; if (!show) return;
-  setHtml(el, '<button type="button" class="gtab" data-group="" aria-selected="' + !groupId + '">All groups</button>' + groups().map(a => {
+  setHtml(el, '<span class="simctl">' + (AU && AU.sim && AU.sim.running ? '<span class="simnote">Simulating...</span>' : '<button type="button" class="btn gold" id="simStart">Simulate a busy night</button>') +
+    (AU && AU.sim && AU.sim.groups ? '<button type="button" class="btn ghost" id="simClear">Clear</button>' : "") + '</span>' +
+    '<button type="button" class="gtab" data-group="" aria-selected="' + !groupId + '">All groups</button>' + groups().map(a => {
     const lead = leader(a), st = a.status === "booked" ? "won" : a.status === "idle" ? "" : "live";
     return '<button type="button" class="gtab" data-group="' + a.id + '" aria-selected="' + (groupId === a.id) + '"><i class="' + st + '"></i>' + a.party + ' &middot; ' + esc(a.dayName) + (a.bids[0] ? " " + esc(a.bids[0].time) : "") +
-      (st === "won" && lead ? '<small>' + esc(lead.name) + '</small>' : st === "live" ? '<small>' + (STATUS[a.status] || "") + '</small>' : "") + '</button>';
+      (st === "won" && lead ? '<small>' + esc(lead.name) + '</small>' : st === "live" ? '<small>' + (STATUS[a.status] || "") + '</small>' : "") + (a.sim ? '<em class="simtag">SIMULATED</em>' : "") + '</button>';
   }).join(""));
 }
 function setGroup(id) {
@@ -1095,7 +1103,8 @@ function setRole(r) {
 // The group chat, rebuilt from the group's auction and the log: what the friends saw on their phones
 function threadHtml(A) {
   const g = groups(), i = g.findIndex(a => a.id === A.id), until = groupUntil(A), t0 = new Date(A.startedAt).getTime() - 90000;
-  const ev = (AU ? AU.events : state.events).filter(e => { const at = new Date(e.at).getTime(); return at >= t0 && (!until || at <= until); });
+  const src = AU ? AU.events : state.events, tagged = src.some(e => e.group === A.id);
+  const ev = src.filter(e => { const at = new Date(e.at).getTime(); return tagged ? e.group === A.id : !e.group && at >= t0 && (!until || at <= until); });
   const find = (re) => ev.find(e => re.test(e.text));
   const out = (t) => '<div class="cv-b cv-out">' + esc(t) + '</div>';
   const pm = (t) => '<div class="cv-b cv-in">' + esc(t) + '</div>';
@@ -1129,7 +1138,7 @@ function renderCustomer() {
   const ticket = '<div class="cv-tkt"><div class="cv-tkl"><small>PICKME &middot; ' + (booked ? "RESERVED" : "LIVE") + '</small><h3>' + (booked ? "YOU&#39;RE IN." : "THEY&#39;RE FIGHTING FOR YOU.") + '</h3>' +
     '<p>' + (booked && w ? esc(w.name) : "Party of " + A.party) + '</p><p style="font-weight:700;font-size:18px;opacity:.85">' + esc(DAYNAME[A.dayName] || A.dayName) + (booked && w && w.perk ? " &middot; " + esc(w.perk) : "") + '</p></div>' +
     '<div class="cv-tkr"><b>' + (booked ? "WON" : "LIVE") + '</b><span>' + (booked ? "the bidding" : "bidding now") + '</span></div></div>';
-  setHtml($("cust"), '<div class="cv-phone"><div class="cv-screen"><div class="cv-top">The group<small>' + (A.party) + ' people &middot; iMessage</small></div><div class="cv-thread" id="thread">' + threadHtml(A) + '</div></div></div><div class="cv-side">' + ticket + '<p class="cv-cap">' + (booked ? "Booked through Bilt. Nobody had to call." : "Places are outbidding each other for this group right now.") + '</p></div>');
+  setHtml($("cust"), '<div class="cv-phone"><div class="cv-screen"><div class="cv-top">The group<small>' + (A.party) + ' people &middot; iMessage</small></div><div class="cv-thread" id="thread">' + threadHtml(A) + '</div></div></div><div class="cv-side">' + ticket + '<p class="cv-cap">' + (A.sim ? "Simulated group. No real booking was made." : booked ? "Booked through Bilt. Nobody had to call." : "Places are outbidding each other for this group right now.") + '</p></div>');
   const th = $("thread"); if (th) th.scrollTop = th.scrollHeight;
 }
 
@@ -1255,6 +1264,8 @@ document.addEventListener("click", async (ev) => {
   const pg = el.closest("[data-page]"); if (pg) return setPage(pg.dataset.page);
   const fl = el.closest("[data-filter]"); if (fl) { auditFilter = fl.dataset.filter; return renderAudit(); }
   if (el.closest("#bPlay")) return playBars();
+  if (el.closest("#simStart")) { const r = await api("/api/sim/start", { method: "POST", body: "{}" }).catch(e => ({ note: e.message })); toast(r.started ? "Simulating a busy night. Made-up groups, no real bookings." : (r.note || "Couldn't start")); groupId = null; return load(); }
+  if (el.closest("#simClear")) { await api("/api/sim/clear", { method: "POST", body: "{}" }).catch(() => null); toast("Simulation cleared"); groupId = null; NET.hubs = {}; return load(); }
   const rl = el.closest("[data-role]"); if (rl) return setRole(rl.dataset.role);
   const gt = el.closest("[data-group]"); if (gt) return setGroup(gt.dataset.group);
   const pick = el.closest("[data-pick]"); if (pick) { role = "owner"; document.querySelectorAll("[data-role]").forEach(b => b.setAttribute("aria-pressed", b.dataset.role === "owner")); return go("place", pick.dataset.pick); }

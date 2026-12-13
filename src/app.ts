@@ -23,6 +23,7 @@ import QRCode from "qrcode";
 import { startLogin, finishLogin, logout, whoIs, whopLoginOn, type Who } from "./whopauth.js";
 import { returnHtml } from "./whopreturn.js";
 import { importPlaces } from "./importer.js";
+import { simulateNight, clearSimulation, simStatus } from "./simulate.js";
 
 export const app = new Hono();
 
@@ -113,7 +114,7 @@ app.get("/whop/return", (c) => c.html(returnHtml));
 // The dashboard key or a Whop admin sees everything. A restaurant owner signed in with Whop sees only their own places.
 const WHO = new WeakMap<Request, Who>();
 const who = (c: any) => WHO.get(c.req.raw)!;
-const ADMIN_ONLY = [/^\/api\/auctions/, /^\/api\/import/, /^\/api\/reset/, /^\/api\/bookings/, /^\/api\/followups/, /^\/api\/live/, /^\/api\/results/];
+const ADMIN_ONLY = [/^\/api\/sim/, /^\/api\/auctions/, /^\/api\/import/, /^\/api\/reset/, /^\/api\/bookings/, /^\/api\/followups/, /^\/api\/live/, /^\/api\/results/];
 const guard = async (c: any, next: any) => {
   const w = whoIs(c);
   if (!w) return c.json({ error: "Sign in with Whop or use the dashboard key" }, 401);
@@ -130,7 +131,10 @@ app.use("/api/*", guard);
 
 app.get("/api/live", async (c) => c.json(await getLive()));
 // Every recent group (newest first) with the event log, for the group tabs and the customer view
-app.get("/api/auctions", async (c) => c.json({ auctions: await getAuctions(), events: await recentEvents() }));
+app.get("/api/auctions", async (c) => c.json({ auctions: await getAuctions(), events: await recentEvents(), sim: await simStatus() }));
+// Demo mode: made-up groups across the real places. No Bilt, no AI, no bookings, no texts.
+app.post("/api/sim/start", async (c) => c.json(await simulateNight(8)));
+app.post("/api/sim/clear", async (c) => { await clearSimulation(); return c.json({ ok: true }); });
 app.get("/api/results", async (c) => c.json(await results()));
 // Owners never see rival names: swap any other place's name in event text for "a rival"
 function hideRivals(events: { text: string }[], all: { id: string; name: string }[], mine: Set<string>) {

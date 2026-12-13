@@ -2,7 +2,7 @@
 // The dashboard shows the latest; the audit log shows all of it.
 import { getJSON, setJSON } from "./store.js";
 
-export type Event = { at: string; type: "request" | "offer" | "win" | "whop" | "info" | "agent" | "change"; text: string; merchantId?: string };
+export type Event = { at: string; type: "request" | "offer" | "win" | "whop" | "info" | "agent" | "change"; text: string; merchantId?: string; group?: string; sim?: boolean };
 
 const KEY = "events";
 const MAX = 500; // also the audit log
@@ -15,4 +15,9 @@ export async function logEvent(e: Omit<Event, "at">) {
 
 export async function recentEvents(): Promise<Event[]> {
   return getJSON<Event[]>(KEY, []);
+}
+
+// Simulated groups (demo mode) can be removed without touching anything real
+export async function clearSimEvents() {
+  await setJSON(KEY, (await getJSON<Event[]>(KEY, [])).filter((e) => !e.sim));
 }

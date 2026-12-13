@@ -15,6 +15,7 @@ export type LiveState = {
   status: "collecting" | "bidding" | "voting" | "booked" | "idle";
   round: number; bids: LiveBid[]; raises: number; startedAt: string; endedAt?: string; winner?: number;
   votes?: Record<string, number>; needed?: number;
+  sim?: boolean; // made up by "Simulate a busy night"; never booked for real
 };
 
 const KEY = "live_auction";
@@ -40,4 +41,21 @@ export function toBid(o: Offer, last: LiveBid["last"] = "opened", reason?: strin
     discount: o.discountPct, points: o.pointsMultiplier, perk: o.perk, value: dealValue(o),
     startDiscount: o.startDiscount ?? o.discountPct, startPoints: o.startPoints ?? o.pointsMultiplier, last, reason,
   };
+}
+
+// Update a group that may no longer be the newest one (simulated groups run side by side)
+export async function patchAuction(id: string, fn: (s: LiveState) => void) {
+  const list = await getAuctions();
+  const s = list.find((x) => x.id === id);
+  if (!s) return;
+  fn(s);
+  await setJSON(HISTORY, list);
+  const live = await getLive();
+  if (live && live.id === id) await setJSON(KEY, s);
+}
+export async function clearSimAuctions() {
+  const list = (await getAuctions()).filter((x) => !x.sim);
+  await setJSON(HISTORY, list);
+  const live = await getLive();
+  if (live?.sim) await setJSON(KEY, list[0] ?? null);
 }
