@@ -25,10 +25,10 @@ function face(kind) {
   const L = { hero: ["RESERVED", "YOU'RE IN.", "Tuesday  ·  Dessert on the house", "WON", "the bidding"],
     ask: ["THE ASK", "DINNER TUESDAY?", "Sent to the group chat", "ASKED", "the group"],
     bids: ["LIVE BIDS", "", "", "BIDDING", "for you"],
-    offer: ["NEW OFFER", "SABLE WANTS YOU.", "Dessert for the table  ·  Bilt points", "OFFER", "just in"] }[kind];
+    offer: ["NEW OFFER", "THEY WANT YOU.", "Dessert for the table  ·  Bilt points", "OFFER", "just in"] }[kind];
   T("PICKME  ·  " + L[0], 110, 200, '400 64px "Anton"');
   if (kind === "bids") {
-    [["SABLE", .92], ["NONNA VEE", .74], ["HOLLIS BAR", .5]].forEach(([n, f], i) => {
+    [["#1", .92], ["#2", .74], ["#3", .5]].forEach(([n, f], i) => {
       const y = 360 + i * 210; T(n, 110, y, '400 104px "Anton"');
       g.fillStyle = "rgba(42,23,2,.22)"; g.fillRect(110, y + 40, 1200, 26); g.fillStyle = "#2A1702"; g.fillRect(110, y + 40, 1200 * f, 26);
     });
@@ -127,7 +127,7 @@ if (how && GL && !reduce && window.gsap && window.ScrollTrigger) {
   const KINDS = ["ask", "offer", "bids", "hero"]; // matches the four step texts
   const steps = [...how.querySelectorAll(".step")], bars = [...how.querySelectorAll(".progress i")];
   const note = document.getElementById("how-note"), noteT = document.getElementById("how-note-t");
-  const NOTES = ["Text your group like normal.", "Places send real deals from open tables on Bilt.", "Their agents outbid each other with discounts and points.", "Vote with one reply. It's booked."];
+  const NOTES = ["On it. Asking places nearby.", "3 offers just came in.", "Someone just raised their offer.", "Booked. See you Tuesday."];
   const mobile = () => innerWidth <= 760;
   function place() {
     S.size();
@@ -162,9 +162,8 @@ if (how && GL && !reduce && window.gsap && window.ScrollTrigger) {
 const board = document.getElementById("board");
 if (board && !reduce) {
   const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ&";
-  const PLACES = { DINNER: ["SABLE", "NONNA VEE", "MARROW ROOM", "LITTLE SAINT"], DRINKS: ["HOLLIS BAR", "NIGHTJAR", "THE LOW ROOM"], BRUNCH: ["LITTLE SAINT", "EARLY BIRD"], SPIN: ["RHYTHM RIDE", "CADENCE"], BARRE: ["HUDSON BARRE", "TUCK STUDIO"] };
+  const PLACES = { DINNER: ["ITALIAN", "SUSHI BAR", "STEAKHOUSE", "TAQUERIA", "THAI"], DRINKS: ["ROOFTOP BAR", "WINE BAR", "SPEAKEASY"], BRUNCH: ["BRUNCH CAFE", "BAKERY"], SPIN: ["SPIN STUDIO", "CYCLE CLUB"], BARRE: ["BARRE STUDIO", "PILATES"] };
   const BIDS = { DINNER: ["25% OFF + DESSERT", "RENT CREDIT", "CHEF'S TABLE", "5X BILT POINTS", "20% OFF"], DRINKS: ["FIRST ROUND FREE", "3X BILT POINTS", "RENT CREDIT"], BRUNCH: ["FREE MIMOSAS", "20% OFF"], SPIN: ["5X BILT POINTS", "FREE SMOOTHIES"], BARRE: ["FREE SMOOTHIES", "3X BILT POINTS"] };
-  const CREWS = ["JESS'S CREW", "THE ROOMMATES", "BIRTHDAY GIRLS", "OFFICE FRIENDS", "THE GROUP CHAT", "SUNDAY CLUB", "BOOK CLUB"];
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
   function flipText(el, text) {
     const tiles = [...el.querySelectorAll("s")];
@@ -180,14 +179,14 @@ if (board && !reduce) {
   const rows = [...board.querySelectorAll(".row[data-plan]")];
   // Countdowns on open rows
   setInterval(() => rows.forEach((r) => { const st = r.querySelector(".st"); if (!st.classList.contains("open")) return;
-    let left = +r.dataset.left - 1; if (left <= 0) { flash(st, "CLAIMED BY " + pick(CREWS), "gone"); return; }
+    let left = +r.dataset.left - 1; if (left <= 0) { flash(st, "CLAIMED", "gone"); return; }
     r.dataset.left = left; st.textContent = "OPEN · " + String(Math.floor(left / 60)).padStart(2, "0") + ":" + String(left % 60).padStart(2, "0") + " LEFT"; }), 1000);
   // Every few seconds something happens
   setInterval(() => {
     const r = pick(rows), plan = r.dataset.plan, st = r.querySelector(".st"), bid = r.querySelector(".bid");
     if (st.classList.contains("hot")) {
       if (Math.random() < .5) { bid.textContent = pick(BIDS[plan]); bid.classList.remove("bump"); void bid.offsetWidth; bid.classList.add("bump"); flash(st, (2 + Math.floor(Math.random() * 3)) + " GROUPS BIDDING", "hot"); }
-      else flash(st, "CLAIMED BY " + pick(CREWS), "gone");
+      else flash(st, "CLAIMED", "gone");
     } else if (st.classList.contains("gone")) {
       // A claimed table rolls off and a new place comes up for bids
       flipText(r.querySelector(".flap"), pick(PLACES[plan])); bid.textContent = pick(BIDS[plan]);

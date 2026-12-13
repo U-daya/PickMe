@@ -20,6 +20,8 @@ import { runDue, sendReminder, askRating } from "./followups.js";
 import { loadCard, renderCard } from "./card.js";
 import { fontFile, tryLinks } from "./ui.js";
 import QRCode from "qrcode";
+import { startLogin, finishLogin, logout, whoIs, whopLoginOn, type Who } from "./whopauth.js";
+import { returnHtml } from "./whopreturn.js";
 
 export const app = new Hono();
 
@@ -99,9 +101,28 @@ app.post("/webhooks/whop", async (c) => {
 });
 
 // ---- Dashboard API ----
+// ---- Sign in with Whop ----
+app.get("/auth/whop", (c) => startLogin(c));
+app.get("/auth/whop/callback", (c) => finishLogin(c));
+app.get("/auth/logout", (c) => logout(c));
+app.get("/auth/me", (c) => { const w = whoIs(c); return c.json({ me: w && w.email ? w : w ? { admin: true, email: "" } : null, whopLogin: whopLoginOn() }); });
+// Where embedded Whop checkout lands after paying (display only: the payment.succeeded webhook does the unlock)
+app.get("/whop/return", (c) => c.html(returnHtml));
+
+// The dashboard key or a Whop admin sees everything. A restaurant owner signed in with Whop sees only their own places.
+const WHO = new WeakMap<Request, Who>();
+const who = (c: any) => WHO.get(c.req.raw)!;
+const ADMIN_ONLY = [/^\/api\/reset/, /^\/api\/bookings/, /^\/api\/followups/, /^\/api\/live/, /^\/api\/results/];
 const guard = async (c: any, next: any) => {
-  const need = process.env.DASHBOARD_KEY;
-  if (need && c.req.header("x-dashboard-key") !== need) return c.json({ error: "Wrong dashboard key" }, 401);
+  const w = whoIs(c);
+  if (!w) return c.json({ error: "Sign in with Whop or use the dashboard key" }, 401);
+  if (!w.admin && ADMIN_ONLY.some((r) => r.test(c.req.path))) return c.json({ error: "Owners can only see their own restaurant" }, 403);
+  const id = c.req.path.match(/^\/api\/merchants\/([^/]+)/)?.[1];
+  if (!w.admin && id) {
+    const m = (await listMerchants()).find((x) => x.id === decodeURIComponent(id));
+    if (m && m.whop?.email?.toLowerCase() !== w.email) return c.json({ error: "That isn't your restaurant" }, 403);
+  }
+  WHO.set(c.req.raw, w);
   await next();
 };
 app.use("/api/*", guard);
@@ -121,12 +142,21 @@ app.post("/api/bookings/:id/:action", async (c) => {
   return c.json({ ok: true });
 });
 
-app.get("/api/state", async (c) => c.json({
-  merchants: await listMerchants(),
-  events: await recentEvents(),
-  bookingMode: process.env.BOOKING_MODE === "live" ? "live" : "dry",
-  whopCheckout: process.env.WHOP_CHECKOUT_URL ?? null,
-}));
+app.get("/api/state", async (c) => {
+  const w = who(c);
+  let merchants = await listMerchants(), events = await recentEvents();
+  if (!w.admin) {
+    merchants = merchants.filter((m) => m.whop?.email?.toLowerCase() === w.email);
+    const mine = new Set(merchants.map((m) => m.id));
+    events = events.filter((e) => e.merchantId && mine.has(e.merchantId));
+  }
+  return c.json({
+    merchants, events, me: w,
+    bookingMode: process.env.BOOKING_MODE === "live" ? "live" : "dry",
+    whopCheckout: process.env.WHOP_CHECKOUT_URL ?? null,
+    whopPlan: process.env.WHOP_PLAN_ID ?? null,
+  });
+});
 
 const clampInt = (v: any, lo: number, hi: number, d: number) => Number.isFinite(+v) ? Math.min(hi, Math.max(lo, Math.round(+v))) : d;
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -165,10 +195,11 @@ app.post("/api/merchants", async (c) => {
   if (!name || typeof name !== "string") return c.json({ error: "Type a restaurant name" }, 400);
   try {
     const r = await findRestaurant(name.trim());
-    if (!r) return c.json({ error: `Couldn't find "${name}" on Bilt in Meatpacking. Check the spelling.` }, 404);
+    if (!r) return c.json({ error: `Couldn't find "${name}" on Bilt. Check the spelling.` }, 404);
     const m = await addMerchant({
       id: r.id, name: r.name, short: r.description?.slice(0, 40) ?? "restaurant", address: r.street ?? "Meatpacking",
       active: false, rules: { ...DEFAULT_RULES },
+      ...(who(c).admin ? {} : { whop: { email: who(c).email } }),
     });
     await logEvent({ type: "info", merchantId: m.id, text: `${m.name} was added to PickMe` });
     return c.json(m);
@@ -178,7 +209,8 @@ app.post("/api/merchants", async (c) => {
 });
 
 app.post("/api/merchants/:id/join", async (c) => {
-  const { email } = await c.req.json().catch(() => ({}));
+  let { email } = await c.req.json().catch(() => ({}));
+  if (!who(c).admin) email = who(c).email;
   const id = c.req.param("id");
   const m = await updateMerchant(id, (x) => { x.whop = { ...x.whop, email: email || x.whop?.email }; });
   if (!m) return c.json({ error: "Restaurant not found" }, 404);
@@ -191,7 +223,7 @@ app.post("/api/merchants/:id/join", async (c) => {
     u.searchParams.set("metadata[merchant_id]", id);
     checkoutUrl = u.toString();
   }
-  return c.json({ checkoutUrl });
+  return c.json({ checkoutUrl, plan: process.env.WHOP_PLAN_ID ?? null });
 });
 
 // String: build the agent from the restaurant's real website

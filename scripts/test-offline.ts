@@ -57,7 +57,7 @@ await step("results and rating", async () => {
 await step("pages, fonts, the try bar and an image card", async () => {
   for (const p of ["/", "/dashboard", "/live"]) { const html = await (await app.request(p)).text(); assert.ok(html.includes("Click here to try PickMe"), `${p} has the try bar`); }
   const home = await (await app.request("/")).text();
-  for (const real of ["Serafina", "Catch NY", "Standard Grill", "Meatpacking"]) assert.ok(!home.includes(real), `home page mentions ${real}`);
+  for (const real of ["Serafina", "Catch NY", "Standard Grill", "Meatpacking", "SABLE", "NONNA", "HOLLIS", "CREW"]) assert.ok(!home.includes(real), `home page mentions ${real}`);
   assert.equal((await app.request("/fonts/anton-400.woff2")).status, 200);
   const t = await (await app.request("/public/try")).json(); assert.ok(t.smsIos.startsWith("sms:+15555550123"));
   assert.ok((await (await app.request("/public/qr.svg")).text()).startsWith("<svg"));

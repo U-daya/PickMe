@@ -6,14 +6,14 @@ import { fontCss, fontPreload, dockCss, dockHtml, dockScript } from "./ui.js";
 import { homeModule } from "./home3d.js";
 
 const ROWS: [string, string, string, string, string, "gone" | "hot" | "open", string, number?][] = [
-  ["SABLE", "DINNER", "7:30", "25% OFF + DESSERT", "6", "gone", "CLAIMED BY JESS'S CREW"],
-  ["RHYTHM RIDE", "SPIN", "9:00", "5X BILT POINTS", "4", "hot", "2 GROUPS BIDDING"],
-  ["HOLLIS BAR", "DRINKS", "10:00", "FIRST ROUND FREE", "8", "open", "OPEN · 14:32 LEFT", 872],
-  ["LITTLE SAINT", "BRUNCH", "11:30", "FREE MIMOSAS", "5", "gone", "CLAIMED BY THE ROOMMATES"],
-  ["NONNA VEE", "DINNER", "9:30", "RENT CREDIT", "6", "hot", "3 GROUPS BIDDING"],
-  ["HUDSON BARRE", "BARRE", "8:00", "FREE SMOOTHIES", "4", "gone", "CLAIMED BY BIRTHDAY GIRLS"],
-  ["NIGHTJAR", "DRINKS", "9:00", "3X BILT POINTS", "6", "open", "OPEN · 06:10 LEFT", 370],
-  ["MARROW ROOM", "DINNER", "8:30", "CHEF'S TABLE", "4", "gone", "CLAIMED BY OFFICE FRIENDS"],
+  ["ITALIAN", "DINNER", "7:30", "25% OFF + DESSERT", "6", "gone", "CLAIMED"],
+  ["SPIN STUDIO", "SPIN", "9:00", "5X BILT POINTS", "4", "hot", "2 GROUPS BIDDING"],
+  ["ROOFTOP BAR", "DRINKS", "10:00", "FIRST ROUND FREE", "8", "open", "OPEN · 14:32 LEFT", 872],
+  ["BRUNCH CAFE", "BRUNCH", "11:30", "FREE MIMOSAS", "5", "gone", "CLAIMED"],
+  ["SUSHI BAR", "DINNER", "9:30", "RENT CREDIT", "6", "hot", "3 GROUPS BIDDING"],
+  ["BARRE STUDIO", "BARRE", "8:00", "FREE SMOOTHIES", "4", "gone", "CLAIMED"],
+  ["WINE BAR", "DRINKS", "9:00", "3X BILT POINTS", "6", "open", "OPEN · 06:10 LEFT", 370],
+  ["STEAKHOUSE", "DINNER", "8:30", "CHEF'S TABLE", "4", "gone", "CLAIMED"],
 ];
 const NAME_TILES = 12;
 const tiles = (n: string) => `<span class="flap">${n.padEnd(NAME_TILES, " ").split("").map((c) => `<s>${c === " " ? "&nbsp;" : c}</s>`).join("")}</span>`;
@@ -189,10 +189,9 @@ ${dockCss}
 <main>
   <section class="board-sec" aria-labelledby="board-h">
     <h2 id="board-h">Tonight's plans are being <span>fought over.</span></h2>
-    <p class="sub">Restaurants, bars and studios are outbidding each other for groups right now. Your group chat isn't in the room.</p>
     <div class="board" id="board" role="table" aria-label="Example board of tonight's plans">
       <span class="example">EXAMPLE</span>
-      <div class="row h" role="row"><span>PLACE</span><span>PLAN</span><span>TIME</span><span>BEST BID</span><span>GROUP</span><span>STATUS</span></div>
+      <div class="row h" role="row"><span>SPOT</span><span>PLAN</span><span>TIME</span><span>BEST BID</span><span>GROUP</span><span>STATUS</span></div>
       ${boardRows}
     </div>
   </section>
@@ -203,11 +202,11 @@ ${dockCss}
       <div class="copy">
         <h2 id="how-h">How it works</h2>
         <div class="steps-txt">
-          <div class="step on"><h3 class="st-h"><span class="step-n">1.</span> Ask the group</h3><p class="st-p">"dinner tuesday, 6 of us", "drinks friday for 4", or "spin saturday, 3 of us".</p></div>
-          <div class="step"><h3 class="st-h"><span class="step-n">2.</span> Places offer</h3><p class="st-p">Each place's agent checks its real open spots on Bilt and sends its owner's deal, matched to what your group likes.</p></div>
-          <div class="step"><h3 class="st-h"><span class="step-n">3.</span> Agents outbid each other</h3><p class="st-p">They see rival offers and raise their discount or Bilt points, round by round, never past the limits each owner set.</p></div>
-          <div class="step"><h3 class="st-h"><span class="step-n">4.</span> Vote and go</h3><p class="st-p">Everyone replies with a number. Majority wins, PickMe books it through Bilt, and reminds you on the day.</p></div>
-          <div class="step final"><h3 class="st-h">That's it. You're in.</h3><p class="st-p">PickMe is just another contact in the group chat you already have. No app to download.</p></div>
+          <div class="step on"><h3 class="st-h"><span class="step-n">1.</span> Ask the group</h3><p class="st-p">"dinner tuesday, 6 of us"</p></div>
+          <div class="step"><h3 class="st-h"><span class="step-n">2.</span> Places offer</h3><p class="st-p">Real open spots on Bilt.</p></div>
+          <div class="step"><h3 class="st-h"><span class="step-n">3.</span> They outbid each other</h3><p class="st-p">More off. More points.</p></div>
+          <div class="step"><h3 class="st-h"><span class="step-n">4.</span> Vote and go</h3><p class="st-p">Reply with a number. Booked.</p></div>
+          <div class="step final"><h3 class="st-h">That's it. You're in.</h3><p class="st-p">No app. Just your group chat.</p></div>
         </div>
         <div class="progress" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></div>
       </div>
@@ -216,29 +215,22 @@ ${dockCss}
   </section>
 
   <section class="places" aria-labelledby="places-h">
-    <h2 id="places-h">For places: pay only <span>when you win.</span></h2>
-    <p class="intro">Groups never pay. Places fill their slow nights and only pay when their agent wins a group. Every fee is a seat that would have been empty.</p>
+    <h2 id="places-h">Places pay <span>only when they win.</span></h2>
     <table class="plans">
-      <thead><tr><th scope="col"><span class="note" style="font-family:Inter Tight;font-size:13px;letter-spacing:.1em">PLAN</span></th><th scope="col">${PRICING.starter.name}</th><th scope="col">${PRICING.pro.name}</th></tr></thead>
+      <thead><tr><th scope="col"></th><th scope="col">${PRICING.starter.name}</th><th scope="col">${PRICING.pro.name}</th></tr></thead>
       <tbody>
         <tr class="price"><th scope="row">Price</th><td>FREE</td><td>$${PRICING.pro.monthly}/MO</td></tr>
-        <tr><th scope="row">Per diner when you win</th><td>$${PRICING.starter.perDiner}</td><td>$${PRICING.pro.perDiner}</td></tr>
-        <tr><th scope="row">Your agent bids with discounts</th><td>YES</td><td>YES</td></tr>
-        <tr><th scope="row">Real Bilt availability, no double booking</th><td>YES</td><td>YES</td></tr>
-        <tr><th scope="row">Nightly group limits</th><td>YES</td><td>YES</td></tr>
-        <tr><th scope="row">Bid with Bilt points as well as discounts</th><td class="no">NO</td><td>YES</td></tr>
+        <tr><th scope="row">Per diner, when you win</th><td>$${PRICING.starter.perDiner}</td><td>$${PRICING.pro.perDiner}</td></tr>
+        <tr><th scope="row">Bid with Bilt points</th><td class="no">NO</td><td>YES</td></tr>
         <tr><th scope="row">Slow-night mode</th><td class="no">NO</td><td>YES</td></tr>
-        <tr><th scope="row">Agent learns your menu from your website</th><td class="no">NO</td><td>YES</td></tr>
-        <tr><th scope="row">Results: seats filled, revenue, ratings</th><td class="no">NO</td><td>YES</td></tr>
       </tbody>
     </table>
-    <p class="note">Pro is billed monthly on Whop.</p>
-
+    <p class="note">Pro is billed on Whop.</p>
     <div class="faq">
-      <div><h3>Won't places just race to the bottom?</h3><p>No. Each owner sets the most their agent can offer, and agents only bid hard on the owner's slow nights. An agent can never go past its limits, even if the AI asks to.</p></div>
-      <div><h3>Why would a place pay?</h3><p>An empty table on a Tuesday earns nothing. A group of six at a discount still brings in real money, plus a new crew who might come back.</p></div>
-      <div><h3>Is the availability real?</h3><p>Yes. Every offer comes from the place's actual open spots through the Bilt Member MCP, and bookings go through Bilt.</p></div>
-      <div><h3>Where does Bilt fit?</h3><p>Bilt has the members, the payments and the reservations. PickMe gives Bilt's places a way to compete for groups inside the chats where plans actually get made.</p></div>
+      <div><h3>Groups pay nothing</h3><p>Places do.</p></div>
+      <div><h3>Real tables</h3><p>Live from Bilt.</p></div>
+      <div><h3>No race to the bottom</h3><p>Owners set the limits.</p></div>
+      <div><h3>Where places come from</h3><p>Bilt dining partners, one neighborhood at a time.</p></div>
     </div>
   </section>
 </main>

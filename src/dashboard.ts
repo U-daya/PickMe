@@ -74,7 +74,7 @@ ${fontCss}
   .day[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: var(--ink); }
   .btn { appearance: none; font: inherit; font-weight: 800; border: 0; border-radius: 10px; padding: 10px 16px; cursor: pointer; background: var(--gold); color: var(--ink); }
   .btn.quiet { background: transparent; color: var(--paper); border: 1px solid var(--line); }
-  .btn.whop { background: #FA4616; color: #fff; }
+  .btn.whop { background: #FA4616; color: #0B0B0C; }
   .btn[disabled] { opacity: .6; cursor: wait; }
   .join, .onboard { margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
   .join label, .onboard label { flex: 1 1 220px; }
@@ -112,6 +112,19 @@ ${fontCss}
   .linkish { appearance: none; border: 0; background: none; font: inherit; font-size: 14px; color: var(--muted); text-decoration: underline; cursor: pointer; padding: 0; }
   .toast { position: fixed; bottom: 92px; left: 50%; transform: translateX(-50%); background: var(--paper); color: var(--ink); padding: 10px 18px; border-radius: 999px; font-weight: 700; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 95; }
   .toast.show { opacity: 1; }
+  .signin, .pay { position: fixed; inset: 0; z-index: 120; display: none; place-items: center; background: rgba(11,11,12,.82); padding: 20px; }
+  .signin.show, .pay.show { display: grid; }
+  .signin-card { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 32px; max-width: 380px; text-align: center; }
+  .signin-card h2 { font-family: "Anton", sans-serif; font-weight: 400; text-transform: uppercase; font-size: 40px; line-height: .95; margin: 0 0 18px; }
+  .signin-card .btn { width: 100%; justify-content: center; text-decoration: none; display: inline-flex; }
+  .signin-card .linkish { margin-top: 14px; }
+  .pay-card { background: #fff; color: #0B0B0C; border-radius: 20px; width: min(520px, 100%); max-height: 92vh; overflow: auto; padding: 20px; position: relative; }
+  .pay-card h2 { font-family: "Anton", sans-serif; font-weight: 400; text-transform: uppercase; font-size: 30px; margin: 0 0 12px; }
+  .pay-x { position: absolute; top: 12px; right: 14px; background: none; border: 0; font-size: 26px; cursor: pointer; color: #0B0B0C; }
+  #whop-checkout { min-height: 420px; }
+  [hidden] { display: none !important; }
+  .me { font-size: 13px; color: var(--muted); }
+  .me a { color: var(--paper); }
 ${dockCss}
 </style>
 </head>
@@ -122,10 +135,10 @@ ${dockCss}
     <h1>Win the group chat on your slow nights.</h1>
     <p class="lede">When friends ask for plans, your agent checks your real open tables on Bilt and sends your deal straight into their iMessage group. It bids against nearby restaurants with discounts or Bilt points, bids hardest on your slow nights, and never goes past your limits.</p>
   </div>
-  <div class="links"><a href="#results-h">Results</a><a href="/live" target="_blank" rel="noopener">Big-screen auction</a><a href="/">Home</a><span class="mode" id="mode">Loading</span></div>
+  <div class="links"><a class="admin-only" href="#results-h">Results</a><a class="admin-only" href="/live" target="_blank" rel="noopener">Big-screen auction</a><a href="/">Home</a><span class="mode" id="mode">Loading</span><span class="me" id="me"></span></div>
 </header>
 
-<section class="results" aria-labelledby="results-h">
+<section class="results admin-only" aria-labelledby="results-h">
   <h2 id="results-h">Results</h2>
   <div class="tiles" id="tiles"></div>
   <div class="tablewrap"><table>
@@ -153,12 +166,26 @@ ${dockCss}
 
   <section class="feed-wrap" aria-labelledby="feed-h">
     <h2 id="feed-h">Live from group chats</h2>
-    <div id="liveCard"></div>
+    <div id="liveCard" class="admin-only"></div>
     <div class="feed" id="feed" aria-live="polite"></div>
   </section>
 </main>
-<footer class="foot"><button class="linkish" type="button" id="resetBtn">Reset demo data</button></footer>
+<footer class="foot admin-only"><button class="linkish" type="button" id="resetBtn">Reset demo data</button></footer>
 <div class="toast" id="toast" role="status"></div>
+<div class="signin" id="signin" role="dialog" aria-modal="true" aria-labelledby="signin-h">
+  <div class="signin-card">
+    <h2 id="signin-h">Your restaurant dashboard</h2>
+    <a class="btn whop" href="/auth/whop">Sign in with Whop</a>
+    <button class="linkish" type="button" id="useKey">I have a dashboard key</button>
+  </div>
+</div>
+<div class="pay" id="pay" role="dialog" aria-modal="true" aria-labelledby="pay-h">
+  <div class="pay-card">
+    <button class="pay-x" type="button" id="payX" aria-label="Close">&times;</button>
+    <h2 id="pay-h">Turn on your agent</h2>
+    <div id="whop-checkout"></div>
+  </div>
+</div>
 ${dockHtml}
 
 <script>
@@ -290,12 +317,13 @@ async function load(full) {
     if (full || ids !== lastIds) renderRestos(); else refreshStats(); // redraw only if a restaurant was added or switched
     lastIds = ids;
     renderFeed(); renderMode();
+    document.getElementById("signin").classList.remove("show");
+    document.getElementById("me").innerHTML = state.me && state.me.email ? esc(state.me.name || state.me.email) + ' &middot; <a href="/auth/logout">Sign out</a>' : "";
+    if (state.me && !state.me.admin) document.querySelectorAll(".admin-only").forEach(el => el.hidden = true);
     api("/api/results").then(renderResults).catch(() => {});
     api("/api/live").then(renderLive).catch(() => {});
   } catch (e) {
-    if (/key/i.test(e.message)) {
-      const k = prompt("Dashboard key"); if (k) { key = k; try { localStorage.setItem("pickme_key", k); } catch (_) {} return load(true); }
-    }
+    if (/sign in|key/i.test(e.message)) { document.getElementById("signin").classList.add("show"); return; }
     document.getElementById("mode").textContent = e.message;
   }
 }
@@ -323,7 +351,9 @@ document.addEventListener("click", async (ev) => {
     if (btn.dataset.act === "join") {
       const email = card.querySelector("input[name=email]").value.trim();
       const res = await api("/api/merchants/" + id + "/join", { method: "POST", body: JSON.stringify({ email }) });
-      if (res.checkoutUrl) window.open(res.checkoutUrl, "_blank", "noopener"); else toast("Add WHOP_CHECKOUT_URL to turn on Whop checkout");
+      if (res.plan) openCheckout(res.plan, id, email);
+      else if (res.checkoutUrl) window.open(res.checkoutUrl, "_blank", "noopener");
+      else toast("Add WHOP_PLAN_ID to turn on Whop checkout");
     }
   } catch (e) { toast(e.message); }
 });
@@ -372,6 +402,39 @@ document.getElementById("resetBtn").addEventListener("click", async () => {
 
 load(true);
 setInterval(() => load(false), 4000);
+
+// Whop embedded checkout: the owner pays without leaving the dashboard. The payment.succeeded webhook turns the agent on.
+function whopElements() {
+  if (window.WhopElements) return Promise.resolve(window.WhopElements);
+  return new Promise((ok, fail) => {
+    const sc = document.createElement("script"); sc.src = "https://cdn.whop.com/elements/amber/elements.js"; sc.setAttribute("data-whop-elements", "");
+    sc.onload = () => window.WhopElements ? ok(window.WhopElements) : fail(new Error("Whop checkout didn't load")); sc.onerror = () => fail(new Error("Whop checkout didn't load"));
+    document.head.appendChild(sc);
+  });
+}
+async function openCheckout(plan, merchantId, email) {
+  const box = document.getElementById("whop-checkout"); box.innerHTML = "";
+  document.getElementById("pay").classList.add("show");
+  try {
+    const Whop = await whopElements();
+    const handle = Whop().checkout.create({
+      plan, metadata: { merchant_id: merchantId },
+      returnUrl: location.origin + "/whop/return?merchant=" + encodeURIComponent(merchantId),
+      onComplete: (done) => { if (done && done.result === "payment") { closeCheckout(); toast("Paid. Turning your agent on..."); setTimeout(() => load(true), 2500); } },
+    });
+    if (handle && typeof handle.mount === "function") handle.mount("#whop-checkout"); else handle.create("checkout").mount("#whop-checkout");
+  } catch (e) {
+    closeCheckout();
+    if (state.whopCheckout) window.open(state.whopCheckout, "_blank", "noopener"); else toast(e.message);
+  }
+}
+function closeCheckout() { document.getElementById("pay").classList.remove("show"); document.getElementById("whop-checkout").innerHTML = ""; }
+document.getElementById("payX").addEventListener("click", closeCheckout);
+document.getElementById("useKey").addEventListener("click", () => {
+  const k = prompt("Dashboard key"); if (k) { key = k; try { localStorage.setItem("pickme_key", k); } catch (_) {} load(true); }
+});
+if (new URLSearchParams(location.search).get("login") === "failed") setTimeout(() => toast("Whop sign-in didn't work. Try again."), 300);
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeCheckout(); });
 </script>
 <script>${dockScript}</script>
 </body>
