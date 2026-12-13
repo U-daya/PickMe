@@ -130,6 +130,16 @@ app.use("/api/*", guard);
 
 app.get("/api/live", async (c) => c.json(await getLive()));
 app.get("/api/results", async (c) => c.json(await results()));
+// Owners never see rival names: swap any other place's name in event text for "a rival"
+function hideRivals(events: { text: string }[], all: { id: string; name: string }[], mine: Set<string>) {
+  const rivals = all.filter((m) => !mine.has(m.id) && m.name.length > 2).map((m) => m.name).sort((a, b) => b.length - a.length);
+  return events.map((e) => {
+    let text = e.text;
+    for (const n of rivals) if (text.includes(n)) text = text.split(n).join("a rival");
+    return text === e.text ? e : { ...e, text };
+  });
+}
+
 // Owner-safe view of the live auction and results: only their own places by name, rivals unnamed.
 // An admin can pass ?id= to see any place the way its owner does.
 app.get("/api/mine", async (c) => {
@@ -151,7 +161,19 @@ app.get("/api/mine", async (c) => {
     };
   }
   return c.json({ live: liveOut, rows: r.rows.filter((x) => ids.has(x.id)), bookings: r.bookings.filter((b) => ids.has(b.merchantId)), losses: r.losses.filter((l) => ids.has(l.merchantId)).map((l) => (w.admin ? l : { ...l, winner: "Another place" })), pricing: r.pricing,
-    events: (await recentEvents()).filter((e) => e.merchantId && ids.has(e.merchantId)) });
+    events: ((evs) => (w.admin ? evs : hideRivals(evs, all, ids)))((await recentEvents()).filter((e) => e.merchantId && ids.has(e.merchantId)).slice(0, 80)) });
+});
+
+// Audit log: every event, newest first. Owners get their own places; an admin gets everything, or one place with ?id=
+app.get("/api/audit", async (c) => {
+  const w = who(c);
+  const all = await listMerchants();
+  const id = c.req.query("id");
+  const ids = w.admin ? (id ? new Set([id]) : null) : new Set(all.filter((m) => m.whop?.email?.toLowerCase() === w.email).map((m) => m.id));
+  const names = Object.fromEntries(all.map((m) => [m.id, m.name]));
+  const events = (await recentEvents()).filter((e) => !ids || (e.merchantId && ids.has(e.merchantId)));
+  const shown = w.admin ? events : hideRivals(events, all, ids!);
+  return c.json({ events: shown.map((e: any) => ({ ...e, place: e.merchantId ? names[e.merchantId] : undefined })) });
 });
 app.post("/api/followups/run", async (c) => c.json({ done: await runDue() }));
 // Demo buttons: send the day-of reminder or the rating question now instead of waiting for the schedule
@@ -174,6 +196,7 @@ app.get("/api/state", async (c) => {
     const mine = new Set(merchants.map((m) => m.id));
     events = events.filter((e) => e.merchantId && mine.has(e.merchantId));
   }
+  events = events.slice(0, 80);
   return c.json({
     merchants, events, me: w,
     bookingMode: process.env.BOOKING_MODE === "live" ? "live" : "dry",
@@ -192,7 +215,9 @@ app.patch("/api/merchants/:id", async (c) => {
     const cur = (await listMerchants()).find((x) => x.id === c.req.param("id"));
     if (cur?.whop?.status !== "active") return c.json({ error: "Join with Whop to turn your agent on" }, 402);
   }
+  let before: any = null;
   const m = await updateMerchant(c.req.param("id"), (x) => {
+    before = { ...x.rules, tags: x.tags };
     if (typeof body.active === "boolean") x.active = body.active;
     if (Array.isArray(body.tags)) x.tags = body.tags.filter((t: any) => typeof t === "string" && t.trim()).map((t: string) => t.trim().toLowerCase().slice(0, 30)).slice(0, 12);
     if (body.rules) {
@@ -216,6 +241,13 @@ app.patch("/api/merchants/:id", async (c) => {
     }
   });
   if (!m) return c.json({ error: "Restaurant not found" }, 404);
+  if (body.rules && before) {
+    const label: Record<string, [string, string]> = { discountPct: ["Starting discount", "%"], maxDiscountPct: ["Max discount", "%"], pointsMultiplier: ["Starting points", "x"], maxPointsMultiplier: ["Max points", "x"], minParty: ["Smallest group", ""], capPerNight: ["Groups per night", ""], perk: ["Perk", ""], bidWith: ["Raises with", ""], days: ["Open nights", ""], slowNights: ["Slow nights", ""] };
+    const show = (v: any, u: string) => Array.isArray(v) ? (v.join(", ") || "none") : v + u;
+    const changes = Object.entries(label).filter(([k]) => JSON.stringify((before as any)[k]) !== JSON.stringify((m.rules as any)[k]))
+      .map(([k, [name, u]]) => `${name} ${show((before as any)[k], u)} to ${show((m.rules as any)[k], u)}`);
+    if (changes.length) await logEvent({ type: "change", merchantId: m.id, text: `${who(c).admin ? "Admin" : "Owner"} changed ${changes.join("; ")}` });
+  }
   if (typeof body.active === "boolean") await logEvent({ type: "info", merchantId: m.id, text: `${m.name} ${m.active ? "turned its agent on" : "turned its agent off"}` });
   return c.json(m);
 });

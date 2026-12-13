@@ -40,23 +40,12 @@ ${fontCss}
   .pill b { color: var(--gold); font-weight: 700; }
   .linkish { appearance: none; border: 0; background: none; font-size: 13px; color: var(--muted); text-decoration: underline; cursor: pointer; padding: 0; }
 
-  /* Ticker */
-  .tape { overflow: hidden; border-bottom: 1px solid var(--line); height: 34px; }
-  .tape-in { display: flex; width: max-content; height: 100%; align-items: center; }
-  .tape-run { display: flex; gap: 34px; padding-right: 34px; white-space: nowrap; font: 500 13px "DM Mono", monospace; color: var(--muted); }
-  .tk b { font-family: "Inter Tight", sans-serif; font-weight: 800; color: var(--paper); margin-right: 7px; }
-  .tk .up { color: var(--gold); margin-left: 7px; } .tk .dn { color: var(--red); margin-left: 7px; }
-  .tk.me b, .tk.win { color: var(--gold); }
-  .tape-empty { padding: 0 20px; font-size: 13px; color: var(--muted); line-height: 34px; }
   @media (prefers-reduced-motion: no-preference) {
-    .tape-in.run { animation: tape var(--dur, 40s) linear infinite; }
-    .tape:hover .tape-in { animation-play-state: paused; }
     .live.on i { animation: beat 1.4s ease-in-out infinite; }
     .chg { animation: chg 1.6s ease-out; }
     .feed li.new { animation: slide .5s ease-out; }
     .verdict.behind { animation: warn 1.8s ease-in-out infinite; }
   }
-  @keyframes tape { to { transform: translateX(-50%); } }
   @keyframes beat { 50% { opacity: .3; } }
   @keyframes chg { 0% { background: var(--gold); color: var(--ink); } 100% { background: transparent; } }
   @keyframes slide { from { opacity: 0; transform: translateY(-8px); background: rgba(255,194,26,.18); } to { opacity: 1; transform: none; } }
@@ -163,6 +152,57 @@ ${fontCss}
   .dot { width: 7px; height: 7px; border-radius: 50%; background: #3A3A3E; display: inline-block; margin-right: 8px; vertical-align: middle; }
   .dot.on { background: var(--red); }
 
+  /* Race */
+  .racehead { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 0 0 10px; font-size: 13px; color: var(--muted); }
+  .racehead b { font-size: 16px; color: var(--paper); }
+  .timer { font-family: "DM Mono", monospace; color: var(--paper); margin-left: 6px; }
+  .lane { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 14px; align-items: center; padding: 7px 0; }
+  .ln .nm { font-weight: 800; font-size: 15px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ln small { display: block; color: var(--muted); font-size: 12px; }
+  .best { font-style: normal; font-size: 11px; font-weight: 800; background: var(--gold); color: var(--ink); padding: 1px 6px; border-radius: 99px; vertical-align: 2px; }
+  .trk { position: relative; height: 40px; background: var(--soft); border-radius: 8px; }
+  .fill { height: 100%; min-width: 96px; background: #3A3A3E; border-radius: 8px; display: flex; align-items: center; justify-content: flex-end; padding-right: 12px; transition: width 1s cubic-bezier(.2,.8,.2,1), background .3s; }
+  .lbl { font: 500 16px "DM Mono", monospace; white-space: nowrap; }
+  .lane.me .fill { background: var(--gold); color: var(--ink); }
+  .lane.me .nm { color: var(--gold); }
+  .lane.out { opacity: .45; }
+  .cap { position: absolute; top: -6px; bottom: -6px; border-left: 2px dashed var(--red); }
+  .cap span { position: absolute; bottom: 100%; left: 4px; font-size: 11px; font-weight: 700; color: var(--red); white-space: nowrap; }
+  .thinking { display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--paper); margin: 0 0 10px; }
+  .dots { display: inline-flex; gap: 4px; } .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); }
+  @media (prefers-reduced-motion: no-preference) {
+    .lane.bump .fill { animation: bump 1s ease-out; }
+    .dots i { animation: dot 1.2s ease-in-out infinite; } .dots i:nth-child(2) { animation-delay: .15s; } .dots i:nth-child(3) { animation-delay: .3s; }
+    .feed li.new > span { animation: type .9s steps(28, end); }
+  }
+  @media (prefers-reduced-motion: reduce) { .fill { transition: none; } }
+  @keyframes bump { 0% { box-shadow: 0 0 0 0 rgba(255,194,26,.9); } 100% { box-shadow: 0 0 0 10px rgba(255,194,26,0); } }
+  @keyframes dot { 0%, 100% { opacity: .25; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-3px); } }
+  @keyframes type { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+
+  /* Deal as bullets */
+  ul.deal { list-style: none; margin: 0; padding: 0; }
+  ul.deal li { display: grid; grid-template-columns: 110px 1fr; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+  ul.deal li span { color: var(--muted); font-size: 13px; padding-top: 1px; }
+  ul.deal b { font-weight: 800; } ul.deal b.g { color: var(--gold); }
+  h2.chg-h { margin-top: 22px; }
+
+  /* Tabs and audit log */
+  .tabs { display: flex; gap: 2px; border: 1px solid var(--line); border-radius: 9px; padding: 2px; }
+  .tabs button { appearance: none; border: 0; background: none; padding: 5px 12px; border-radius: 7px; font-weight: 700; font-size: 13px; color: var(--muted); cursor: pointer; }
+  .tabs button[aria-selected="true"] { background: var(--paper); color: var(--ink); }
+  .audit { padding: 16px 20px 100px; }
+  .filters { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 0 0 12px; }
+  .filters button { appearance: none; border: 1px solid var(--line); background: none; border-radius: 99px; padding: 5px 12px; font-size: 13px; font-weight: 700; color: var(--muted); cursor: pointer; }
+  .filters button[aria-pressed="true"] { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+  .filters input { width: 260px; margin-left: auto; }
+  .audit td { white-space: normal; vertical-align: top; }
+  .audit td.t { white-space: nowrap; font: 400 13px "DM Mono", monospace; color: var(--muted); }
+  .tag { display: inline-block; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+  .tag.win { background: var(--gold); border-color: var(--gold); color: var(--ink); }
+  .tag.raise { color: var(--gold); border-color: var(--gold); }
+  .tag.change { color: var(--paper); border-color: var(--paper); }
+  .tag.request { color: var(--red); border-color: var(--red); }
   /* Judge-facing place view */
   .headact { display: flex; align-items: center; gap: 14px; }
   .paid { font-weight: 800; font-size: 13px; color: var(--gold); }
@@ -200,6 +240,7 @@ ${dockCss}
   <h1 class="brand">PICKME</h1>
   <button class="back" type="button" id="backBtn" hidden>Market</button>
   <div class="where" id="where"></div>
+  <div class="tabs" role="tablist"><button type="button" role="tab" data-page="main" aria-selected="true">Dashboard</button><button type="button" role="tab" data-page="audit" aria-selected="false">Audit log</button></div>
   <div class="headact" id="headAct"></div>
   <span class="live" id="liveDot"><i></i><span id="liveTxt">Quiet</span></span>
   <div class="right">
@@ -210,9 +251,9 @@ ${dockCss}
     <button class="linkish admin-only" type="button" id="resetBtn" hidden>Reset demo</button>
   </div>
 </header>
-<div class="tape" aria-label="Live offers"><div class="tape-in" id="tapeIn"></div></div>
 <div class="strip" id="strip"></div>
-<div class="cols">
+<section class="audit" id="audit" hidden></section>
+<div class="cols" id="cols">
   <section class="col" id="colL"></section>
   <section class="col" id="colM"></section>
   <section class="col" id="colR"></section>
@@ -241,7 +282,7 @@ const CALM = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 let state = { merchants: [], events: [], me: null, bookingMode: "dry" };
 let admin = false, view = "place", selectedId = null, query = "";
 let market = null, live = null, mine = null;
-let lastTape = "", prevBids = {}, seenFeed = null, lastWins = null, rulesSig = "";
+let prevBids = {}, seenFeed = null, lastWins = null, rulesSig = "";
 let key = "";
 try { key = new URLSearchParams(location.search).get("key") || localStorage.getItem("pickme_key") || ""; if (key) localStorage.setItem("pickme_key", key); } catch (e) {}
 
@@ -286,61 +327,77 @@ function leader(A) {
 }
 const STATUS = { collecting: "Collecting offers", bidding: "Bidding", voting: "Group is voting", booked: "Booked", idle: "No offers" };
 
-function renderTape() {
-  const A = L(), items = [];
-  if (A && A.bids) A.bids.forEach(b => {
-    const d = b.discount - b.startDiscount, p = b.points - b.startPoints;
-    const mv = b.last === "raised" ? '<span class="up">&#9650; ' + (d > 0 ? "+" + d + "%" : "+" + p + "x") + '</span>' : b.last === "passed" ? '<span class="dn">&#9660; out</span>' : "";
-    items.push('<span class="tk' + (b.me ? " me" : "") + '"><b>' + esc(b.me && !admin ? "You" : b.name) + '</b>' + b.discount + '% &middot; ' + b.points + 'x' + mv + '</span>');
-  });
-  const evs = (admin && view === "market" ? state.events : (mine ? mine.events : [])) || [];
-  evs.filter(e => e.type === "win" || e.type === "request" || e.type === "offer").slice(0, 10).forEach(e => {
-    const t = e.text.length > 64 ? e.text.slice(0, 62).replace(/[ ,.:;]+[^ ]*$/, "") + "..." : e.text;
-    items.push('<span class="tk' + (e.type === "win" ? " win" : "") + '">' + esc(t) + '</span>');
-  });
-  const html = items.join("");
-  if (html === lastTape) return;
-  lastTape = html;
-  const box = $("tapeIn");
-  if (!items.length) { box.className = "tape-in"; box.innerHTML = '<span class="tape-empty">Offers show up here the moment a group asks.</span>'; return; }
-  box.innerHTML = '<div class="tape-run">' + html + '</div><div class="tape-run" aria-hidden="true">' + html + '</div>';
-  box.style.setProperty("--dur", Math.max(24, items.length * 5) + "s");
-  box.className = "tape-in run";
+// The live auction as a race: one lane per place. Bars slide forward when an agent raises,
+// so judges can see the bidding without reading numbers. Lanes are kept between polls so the bars glide.
+let raceA = null;
+const fmtDeal = (b) => (b.discount ? b.discount + "%" : "") + (b.discount && b.points ? " + " : "") + (b.points ? b.points + "x" : "");
+function elapsed(A) {
+  if (!A || !A.startedAt) return "";
+  const end = A.endedAt && A.status !== "bidding" && A.status !== "collecting" ? new Date(A.endedAt).getTime() : Date.now();
+  const s = Math.max(0, Math.round((end - new Date(A.startedAt).getTime()) / 1000));
+  return s > 5999 ? "" : Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
 }
-
-// The live auction as a table. Cells that changed since the last poll flash gold.
-function auctionHtml(A, opts) {
+function renderRace(box, A, mineView) {
+  raceA = A;
   if (!A || !A.bids || !A.bids.length) {
-    const msg = A && A.status && !admin && A.in === false ? "A group is asking, but your place wasn't a fit this time." : "No group is asking right now. When one does, the bidding shows here.";
-    return '<h2>Right now</h2><p class="empty">' + msg + '</p>';
+    const msg = A && A.status && !admin && A.in === false ? "A group is asking, but your place wasn't a fit this time." : "No group is asking right now. When one does, the race starts here.";
+    box.dataset.id = ""; setHtml(box, '<div class="racehead"><b>Right now</b></div><p class="empty">' + msg + '</p>');
+    return;
   }
-  const lead = leader(A);
-  const rows = [...A.bids].sort((a, b) => b.value - a.value).map(b => {
-    const was = prevBids[b.n] || {}, c = (k) => was[k] != null && was[k] !== b[k] ? " chg" : "";
-    const mv = b.last === "raised" ? '<td class="mv up">&#9650; raised</td>' : b.last === "passed" ? '<td class="mv dn">&#9660; out</td>' : b.last === "held" ? '<td class="mv eq">held</td>' : '<td class="mv eq">opened</td>';
-    const name = b.me && !admin ? "You" : b.name;
-    return '<tr class="' + (b.me ? "me " : "") + (lead && b.n === lead.n ? "lead " : "") + (b.last === "passed" ? "out" : "") + '"><td>' + esc(name) + '</td><td class="n' + c("discount") + '">' + b.discount + '%</td><td class="n' + c("points") + '">' + b.points + 'x</td><td class="n">' + esc(b.time || "") + '</td>' + mv + '</tr>';
-  }).join("");
-  prevBids = {}; A.bids.forEach(b => prevBids[b.n] = { discount: b.discount, points: b.points });
-  const head = esc(STATUS[A.status] || A.status) + ", group of " + A.party + (A.dayName ? ", " + esc(A.dayName) : "") + (A.raises ? ", " + plural(A.raises, "raise", "raises") : "");
-  let verdict = "";
+  if (box.dataset.id !== A.id) {
+    delete box.dataset.h;
+    box.innerHTML = '<div class="racehead"><b id="raceTitle"></b><span><span id="raceStatus"></span> <span class="timer" id="raceTimer"></span></span></div>' +
+      (admin && A.ask ? '<p class="ask">"' + esc(A.ask) + '"</p>' : "") + '<div class="lanes" id="lanes"></div><div id="raceVerdict"></div>';
+    box.dataset.id = A.id; box.dataset.scale = "0";
+  }
+  const m = cur(), r = m && mineView ? m.rules : null;
   const me = A.bids.find(b => b.me);
-  if (opts.mine && me) {
-    const m = cur(), r = m ? m.rules : null;
+  const myMax = r && me ? Math.max(r.maxDiscountPct ?? r.discountPct, me.discount) + 2 * (Math.max(r.maxPointsMultiplier ?? r.pointsMultiplier, me.points) - 1) : 0;
+  // The scale only grows during an auction, so bars never shrink when someone else raises
+  const scale = Math.max(+box.dataset.scale || 0, ...A.bids.map(b => b.value * 1.15), myMax * 1.08, 20);
+  box.dataset.scale = scale;
+  const lead = leader(A);
+  $("raceTitle").textContent = "Group of " + A.party + (A.dayName ? ", " + A.dayName : "");
+  $("raceStatus").textContent = (STATUS[A.status] || A.status) + (A.raises ? ", " + plural(A.raises, "raise", "raises") : "");
+  $("raceTimer").textContent = elapsed(A);
+  const lanes = $("lanes");
+  [...A.bids].sort((a, b) => a.n - b.n).forEach(b => {
+    let el = document.getElementById("lane-" + b.n);
+    if (!el) {
+      el = document.createElement("div"); el.id = "lane-" + b.n; el.className = "lane";
+      el.innerHTML = '<div class="ln"><span class="nm"></span><small></small></div><div class="trk"><div class="fill" style="width:0"><span class="lbl"></span></div></div>';
+      lanes.appendChild(el);
+    }
+    const name = b.me && !admin ? "You" : b.name;
+    el.querySelector(".nm").innerHTML = esc(name) + (lead && b.n === lead.n ? ' <em class="best">' + (A.status === "booked" ? "won" : "best") + '</em>' : "");
+    el.querySelector("small").textContent = b.last === "passed" ? "dropped out" : b.last === "raised" ? "just raised" : b.last === "held" ? "holding" : (b.short || "opened");
+    el.classList.toggle("me", !!b.me); el.classList.toggle("out", b.last === "passed");
+    const fill = el.querySelector(".fill");
+    fill.style.width = Math.min(100, (b.value / scale) * 100) + "%";
+    el.querySelector(".lbl").textContent = fmtDeal(b);
+    if (el.dataset.v && +el.dataset.v !== b.value && !CALM) { el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump"); }
+    el.dataset.v = b.value;
+    let cap = el.querySelector(".cap");
+    if (b.me && myMax) {
+      if (!cap) { cap = document.createElement("i"); cap.className = "cap"; cap.innerHTML = "<span>your max</span>"; el.querySelector(".trk").appendChild(cap); }
+      cap.style.left = Math.min(100, (myMax / scale) * 100) + "%";
+    } else if (cap) cap.remove();
+  });
+  // One plain line: who's ahead and what your agent can still do
+  let v = "";
+  if (mineView && me) {
     const ahead = lead && me.n === lead.n;
-    const gap = lead ? lead.value - me.value : 0;
-    const roomD = r ? Math.max(0, (r.maxDiscountPct ?? r.discountPct) - me.discount) : 0;
-    const roomP = r ? Math.max(0, (r.maxPointsMultiplier ?? r.pointsMultiplier) - me.points) : 0;
-    const room = roomD || roomP ? "Room left under your max: " + (roomD ? roomD + "%" : "") + (roomD && roomP ? " and " : "") + (roomP ? roomP + "x points" : "") + "." : "Your agent is at your max.";
-    if (A.status === "booked") verdict = ahead ? '<p class="verdict ahead">You won this group.</p>' : '<p class="verdict behind">Another place won this group.</p>';
-    else if (ahead) verdict = '<p class="verdict ahead">You have the best deal.<small>' + room + '</small></p>';
-    else verdict = '<p class="verdict behind">You are ' + gap + (gap === 1 ? " point" : " points") + ' behind.<small>' + (me.last === "passed" ? "Your agent dropped out. " : "") + room + '</small></p>';
-  } else if (lead) {
-    verdict = '<p class="verdict ahead">' + esc(lead.name) + (A.status === "booked" ? " won." : " has the best deal.") + '</p>';
-  }
-  return '<h2><span>Right now</span><span>' + head + '</span></h2>' + (admin && A.ask ? '<p class="ask">"' + esc(A.ask) + '"</p>' : "") +
-    '<table class="book"><thead><tr><th>Place</th><th class="n">Discount</th><th class="n">Points</th><th class="n">Table</th><th class="n">Last move</th></tr></thead><tbody>' + rows + '</tbody></table>' + verdict;
+    const roomD = r ? Math.max(0, (r.maxDiscountPct ?? r.discountPct) - me.discount) : 0, roomP = r ? Math.max(0, (r.maxPointsMultiplier ?? r.pointsMultiplier) - me.points) : 0;
+    const room = roomD || roomP ? "Your agent can still go to " + [roomD ? (me.discount + roomD) + "%" : "", roomP ? (me.points + roomP) + "x" : ""].filter(Boolean).join(" and ") + "." : "Your agent is at your max.";
+    const rival = lead && !ahead ? (admin ? lead.name : lead.name) : "";
+    if (A.status === "booked") v = ahead ? '<p class="verdict ahead">You won this group.</p>' : '<p class="verdict behind">' + esc(rival) + ' won this group.</p>';
+    else if (A.status === "voting") v = '<p class="verdict ' + (ahead ? "ahead" : "behind") + '">' + (ahead ? "You have the best deal. The group is voting." : esc(rival) + " has the best deal. The group is voting.") + '</p>';
+    else v = ahead ? '<p class="verdict ahead">You have the best deal.<small>' + room + '</small></p>'
+      : '<p class="verdict behind">' + esc(rival) + ' is ahead: ' + fmtDeal(lead) + ' vs your ' + fmtDeal(me) + '.<small>' + (me.last === "passed" ? "Your agent dropped out." : room) + '</small></p>';
+  } else if (lead) v = '<p class="verdict ahead">' + esc(lead.name) + (A.status === "booked" ? " won." : " has the best deal.") + '</p>';
+  setHtml($("raceVerdict"), v);
 }
+setInterval(() => { const t = $("raceTimer"); if (t && raceA) t.textContent = elapsed(raceA); }, 1000);
 
 function bookingsHtml(list, withName) {
   if (!list.length) return '<p class="empty">No groups yet. When a group picks ' + (withName ? "a place" : "you") + ', they show up here.</p>';
@@ -376,7 +433,13 @@ function lossesHtml(losses, m) {
     '<table><thead><tr><th>When</th><th class="n">People</th><th class="n">You</th><th class="n">Winner</th><th class="n">Behind by</th><th>Why</th></tr></thead><tbody>' + rows + '</tbody></table>';
 }
 
-// The agent's reasoning, newest first. New lines slide in.
+// While the bidding is on: "Your agent is deciding" with moving dots
+function thinkingHtml(A, mineView) {
+  const on = A && A.bids && A.bids.length && (A.status === "bidding" || A.status === "collecting");
+  if (!on || (mineView && !A.bids.some(b => b.me))) return "";
+  return '<p class="thinking">' + (mineView ? "Your agent is deciding" : "Agents are deciding") + '<span class="dots"><i></i><i></i><i></i></span></p>';
+}
+// The agent's reasoning, newest first. New lines type in.
 function feedHtml(events, title) {
   const list = events.filter(e => e.type === "agent" || e.type === "offer" || e.type === "win").slice(0, 60);
   if (!list.length) return '<h2>' + title + '</h2><p class="empty">Nothing yet. When a group asks, every offer, raise and the reason behind it shows here.</p>';
@@ -395,17 +458,21 @@ function feedHtml(events, title) {
 /* ---------- Place view (owner) ---------- */
 function stepper(k, v, unit, gold) { return '<div class="ctl"><button class="pm" type="button" data-step="' + k + '" data-d="-1" aria-label="Lower">&minus;</button><b class="' + (gold ? "g" : "") + '">' + v + unit + '</b><button class="pm" type="button" data-step="' + k + '" data-d="1" aria-label="Raise">+</button></div>'; }
 function days(group, on, enabled) { return '<div class="days ' + (group === "slowNights" ? "slow" : "") + '" data-group="' + group + '">' + DAYS.map(d => '<button type="button" class="day" data-day="' + d + '" aria-pressed="' + on.includes(d) + '"' + (enabled && !enabled.includes(d) ? " disabled" : "") + ' aria-label="' + d + '">' + d.charAt(0) + '</button>').join("") + '</div>'; }
-function dealSentence(m) {
+function dealBullets(m) {
   const r = m.rules, studio = m.kind === "studio";
   const maxD = r.maxDiscountPct ?? r.discountPct, maxP = r.maxPointsMultiplier ?? r.pointsMultiplier;
   const slow = (r.slowNights || []).filter(d => r.days.includes(d));
-  return '<p class="deal">Groups of <b>' + r.minParty + '+</b> get ' + (studio ? "" : '<b>' + r.discountPct + '% off</b>, ') + '<b>' + r.pointsMultiplier + 'x Bilt points</b> and <b>' + esc(r.perk) + '</b>. ' +
-    'To win a group, your agent can go up to ' + (studio ? "" : '<b class="g">' + maxD + '%</b> and ') + '<b class="g">' + maxP + 'x</b>' + (slow.length ? ', all the way on <b class="g">' + slow.join(", ") + '</b>' : "") + '.</p>';
+  return '<ul class="deal">' +
+    '<li><span>Who</span><b>Groups of ' + r.minParty + ' or more</b></li>' +
+    '<li><span>Opens with</span><b>' + (studio ? "" : r.discountPct + '% off + ') + r.pointsMultiplier + 'x Bilt points</b></li>' +
+    '<li><span>Can go up to</span><b class="g">' + (studio ? "" : maxD + '% off + ') + maxP + 'x</b></li>' +
+    '<li><span>Tries hardest</span>' + (slow.length ? '<b class="g">' + slow.join(", ") + '</b>' : "<b>No slow nights set</b>") + '</li>' +
+    '<li><span>Perk</span><b>' + esc(r.perk) + '</b></li></ul>';
 }
 function rulesHtml(m) {
   const r = m.rules, studio = m.kind === "studio";
-  return '<h2 class="big">Your deal</h2>' + dealSentence(m) +
-    '<p class="hint" style="margin-top:14px">Change it here. Your agent picks it up on the next group.</p>' +
+  return '<h2 class="big">Your deal</h2>' + dealBullets(m) +
+    '<h2 class="chg-h">Change it</h2>' +
     (studio ? "" : '<div class="rule"><span>Discount<small>start, then the most it can go</small></span><div class="ctl2">' + stepper("discountPct", r.discountPct, "%") + '<span class="to">to</span>' + stepper("maxDiscountPct", r.maxDiscountPct ?? r.discountPct, "%", true) + '</div></div>') +
     '<div class="rule"><span>Bilt points<small>start, then the most it can go</small></span><div class="ctl2">' + stepper("pointsMultiplier", r.pointsMultiplier, "x") + '<span class="to">to</span>' + stepper("maxPointsMultiplier", r.maxPointsMultiplier ?? r.pointsMultiplier, "x", true) + '</div></div>' +
     '<div class="rule stack"><span>Perk</span><input type="text" name="perk" value="' + esc(r.perk) + '" maxlength="80" aria-label="Perk"></div>' +
@@ -457,7 +524,9 @@ function renderPlace() {
   if (rs !== rulesSig && !typing) { const open = $("colL").querySelector("details[open]"); $("colL").innerHTML = rulesHtml(m); if (open) $("colL").querySelector("details").open = true; rulesSig = rs; }
 
   // Middle: what the agent is thinking
-  setHtml($("colM"), '<h2 class="big">What your agent is thinking</h2><div class="sec" style="margin-top:0">' + auctionHtml(L(), { mine: true }) + '</div><div class="sec">' + feedHtml(mine ? mine.events || [] : [], "Every move and why") + '</div>');
+  if (!$("raceBox")) $("colM").innerHTML = '<h2 class="big">What your agent is thinking</h2><div class="race" id="raceBox"></div><div class="sec" id="feedBox"></div>';
+  renderRace($("raceBox"), L(), true);
+  setHtml($("feedBox"), thinkingHtml(L(), true) + feedHtml(mine ? mine.events || [] : [], "Every move and why"));
 
   // Right: money
   const row = (mine ? mine.rows : []).find(x => x.id === m.id) || { offers: 0, wins: 0, seats: 0, slowSeats: 0, revenue: 0, discountGiven: 0, fee: 0, kept: 0 };
@@ -473,7 +542,7 @@ function renderPlace() {
 
 /* ---------- Market view (admin) ---------- */
 function renderMarket() {
-  $("strip").hidden = false; setHtml($("headAct"), "");
+  $("strip").hidden = page === "audit"; setHtml($("headAct"), "");
   setHtml($("where"), '<b>Market</b><span>' + state.merchants.length + ' places, ' + state.merchants.filter(m => m.active).length + ' agents on</span>');
   const t = market ? market.total : { groups: 0, seats: 0, slowSeats: 0, revenue: 0, fees: 0 };
   const paying = state.merchants.filter(m => m.whop && m.whop.status === "active").length;
@@ -500,8 +569,10 @@ function renderMarket() {
   const board = top.length ? '<table><thead><tr><th>Place</th><th class="n">Offers</th><th class="n">Won</th><th class="n">Win rate</th><th class="n">Seats</th><th class="n">Money</th><th class="n">Close losses</th></tr></thead><tbody>' +
     top.map(x => '<tr class="click" data-pick="' + x.id + '"><td><strong>' + esc(x.name) + '</strong></td><td class="n">' + x.offers + '</td><td class="n">' + x.wins + '</td><td class="n">' + x.winRate + '%</td><td class="n">' + x.seats + '</td><td class="n">' + money(x.revenue) + '</td><td class="n" style="color:' + (close[x.id] ? "var(--gold)" : "var(--muted)") + '">' + (close[x.id] || 0) + '</td></tr>').join("") + '</tbody></table><p class="hint" style="margin-top:6px">Close losses: lost by 3 points or less. Those places should raise their max.</p>'
     : '<p class="empty">No offers yet. Tag @PickMe in a group chat to start.</p>';
-  setHtml($("colM"), '<div class="sec">' + auctionHtml(live, { mine: false }) + '</div><div class="sec"><h2>Top places</h2>' + board + '</div><div class="sec"><h2>Groups</h2>' + bookingsHtml(market ? market.bookings : [], true) + '</div>');
-  setHtml($("colR"), feedHtml(state.events, "Every agent’s reasoning"));
+  if (!$("raceBox")) $("colM").innerHTML = '<h2 class="big">Right now</h2><div class="race" id="raceBox"></div><div class="sec" id="mBoard"></div><div class="sec" id="mGroups"></div>';
+  renderRace($("raceBox"), live, false);
+  setHtml($("mBoard"), '<h2>Top places</h2>' + board); setHtml($("mGroups"), '<h2>Groups</h2>' + bookingsHtml(market ? market.bookings : [], true));
+  setHtml($("colR"), thinkingHtml(live, false) + feedHtml(state.events, "Every agent’s reasoning"));
 }
 function renderPlist() {
   const q = query.trim().toLowerCase();
@@ -511,18 +582,55 @@ function renderPlist() {
     (list.length > 150 ? '<p class="hint">' + (list.length - 150) + ' more. Search to find them.</p>' : list.length ? "" : '<p class="hint">No match.</p>'));
 }
 
+/* ---------- Audit log ---------- */
+let page = "main", audit = null, auditFilter = "all", auditQuery = "";
+const KIND = (e) => e.type === "agent" ? (e.text.charAt(0) === "↑" ? "raise" : "decision") : e.type;
+const KIND_LABEL = { request: "Group asked", offer: "Offer sent", raise: "Raised", decision: "Held or passed", win: "Booked", whop: "Whop", info: "Info", change: "Setting changed" };
+const FILTERS = [["all", "All"], ["request", "Group requests"], ["bids", "Offers and raises"], ["win", "Bookings"], ["change", "Setting changes"], ["other", "Other"]];
+function inFilter(e) {
+  const k = KIND(e);
+  if (auditFilter === "all") return true;
+  if (auditFilter === "bids") return k === "offer" || k === "raise" || k === "decision";
+  if (auditFilter === "other") return k === "info" || k === "whop";
+  return k === auditFilter;
+}
+function renderAudit() {
+  const box = $("audit");
+  if (!box.querySelector(".filters")) {
+    box.innerHTML = '<h2 class="big">Audit log</h2><p class="hint">Everything that happened, newest first: what groups asked, every offer and raise with the agent’s reason, bookings, and every setting change.</p>' +
+      '<div class="filters">' + FILTERS.map(f => '<button type="button" data-filter="' + f[0] + '" aria-pressed="' + (auditFilter === f[0]) + '">' + f[1] + '</button>').join("") +
+      '<input type="search" id="auditSearch" placeholder="Search the log" aria-label="Search the log" value="' + esc(auditQuery) + '"></div><div id="auditRows"></div>';
+  }
+  box.querySelectorAll("[data-filter]").forEach(b => b.setAttribute("aria-pressed", b.dataset.filter === auditFilter));
+  const q = auditQuery.trim().toLowerCase();
+  const list = (audit ? audit.events : []).filter(inFilter).filter(e => !q || (e.text + " " + (e.place || "")).toLowerCase().includes(q));
+  const showPlace = admin && view === "market";
+  setHtml($("auditRows"), list.length ? '<table><thead><tr><th>Time</th><th>What</th>' + (showPlace ? "<th>Place</th>" : "") + '<th>Details</th></tr></thead><tbody>' + list.map(e => {
+    const k = KIND(e), d = new Date(e.at);
+    return '<tr><td class="t">' + d.toLocaleDateString([], { month: "short", day: "numeric" }) + " " + d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" }) + '</td><td><span class="tag ' + k + '">' + (KIND_LABEL[k] || k) + '</span></td>' +
+      (showPlace ? '<td>' + esc(e.place || "") + '</td>' : "") + '<td>' + esc(e.text) + '</td></tr>';
+  }).join("") + '</tbody></table><p class="hint" style="margin-top:8px">' + plural(list.length, "entry", "entries") + '. The log keeps the latest 500.</p>' : '<p class="empty">Nothing here yet.</p>');
+}
+function setPage(p) {
+  page = p;
+  document.querySelectorAll("[data-page]").forEach(b => b.setAttribute("aria-selected", b.dataset.page === p));
+  $("audit").hidden = p !== "audit"; $("cols").hidden = p === "audit"; $("strip").hidden = p === "audit" || !(admin && view === "market");
+  load();
+}
+
 /* ---------- Load loop ---------- */
 function render() {
   const A = L();
   const on = !!(A && A.bids && A.bids.length && A.status !== "booked" && A.status !== "idle");
   $("liveDot").classList.toggle("on", on); $("liveTxt").textContent = on ? "Live auction" : "Quiet";
   $("backBtn").hidden = !(admin && view === "place");
-  renderTape();
+  if (page === "audit") { if (admin && view === "market") setHtml($("where"), "<b>Market</b>"); else if (cur()) setHtml($("where"), "<b>" + esc(cur().name) + "</b>"); renderAudit(); return; }
   if (admin && view === "market") renderMarket(); else renderPlace();
 }
 function go(v, id) {
   view = v; if (id) selectedId = id;
-  rulesSig = ""; prevBids = {}; seenFeed = null; lastWins = null; lastTape = "";
+  if (page === "audit") { page = "main"; document.querySelectorAll("[data-page]").forEach(b => b.setAttribute("aria-selected", b.dataset.page === "main")); $("audit").hidden = true; $("cols").hidden = false; }
+  rulesSig = ""; prevBids = {}; seenFeed = null; lastWins = null; raceA = null;
   ["strip", "colL", "colM", "colR", "headAct"].forEach(x => { $(x).innerHTML = ""; delete $(x).dataset.h; delete $(x).dataset.sig; });
   load();
 }
@@ -538,6 +646,7 @@ async function load() {
     if (!selectedId || !state.merchants.some(m => m.id === selectedId)) selectedId = state.merchants.length && !admin ? state.merchants[0].id : selectedId;
     $("mode").innerHTML = state.bookingMode === "live" ? "Bookings <b>live on Bilt</b>" : "Bookings <b>demo mode</b>";
     $("me").innerHTML = state.me && state.me.email ? esc(state.me.name || state.me.email) + ' &middot; <a href="/auth/logout">Sign out</a>' : "";
+    if (page === "audit") { audit = await api("/api/audit" + (admin && view === "place" && selectedId ? "?id=" + encodeURIComponent(selectedId) : "")).catch(() => null); render(); return; }
     if (admin && view === "market") { [market, live] = await Promise.all([api("/api/results").catch(() => null), api("/api/live").catch(() => null)]); }
     else if (admin) { [mine, live] = await Promise.all([api("/api/mine?id=" + encodeURIComponent(selectedId || "")).catch(() => null), api("/api/live").catch(() => null)]); }
     else { mine = await api("/api/mine").catch(() => null); }
@@ -556,6 +665,8 @@ async function saveRules(patch, msg) {
 }
 document.addEventListener("click", async (ev) => {
   const el = ev.target;
+  const pg = el.closest("[data-page]"); if (pg) return setPage(pg.dataset.page);
+  const fl = el.closest("[data-filter]"); if (fl) { auditFilter = fl.dataset.filter; return renderAudit(); }
   const pick = el.closest("[data-pick]"); if (pick) return go("place", pick.dataset.pick);
   if (el.closest("#backBtn")) return go("market");
   const m = cur();
@@ -592,7 +703,7 @@ document.addEventListener("click", async (ev) => {
   } catch (e) { toast(e.message); }
 });
 document.addEventListener("change", (ev) => { if (ev.target.id === "placeSel") go("place", ev.target.value); });
-document.addEventListener("input", (ev) => { if (ev.target.id === "placeSearch") { query = ev.target.value; renderPlist(); } });
+document.addEventListener("input", (ev) => { if (ev.target.id === "placeSearch") { query = ev.target.value; renderPlist(); } if (ev.target.id === "auditSearch") { auditQuery = ev.target.value; renderAudit(); } });
 document.addEventListener("keydown", (ev) => {
   if (ev.key === "Escape") closeCheckout();
   if (ev.key === "Enter" && ev.target.name === "perk") { ev.preventDefault(); ev.target.blur(); saveRules({ perk: ev.target.value }, "Perk saved"); }
@@ -645,8 +756,9 @@ async function openCheckout(plan, merchantId) {
 }
 function closeCheckout() { $("pay").classList.remove("show"); $("whop-checkout").innerHTML = ""; }
 
-load();
-setInterval(load, 3000);
+// Poll faster while an auction is running, so the race glides
+async function loop() { await load(); const A = L(); const hot = A && A.bids && A.bids.length && (A.status === "bidding" || A.status === "collecting"); setTimeout(loop, hot ? 1500 : 3000); }
+loop();
 </script>
 <script>${dockScript}</script>
 </body>

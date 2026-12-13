@@ -1,10 +1,11 @@
-// A short activity feed for the dashboard: requests, offers, wins, Whop changes.
+// Everything that happens: requests, offers, raises, wins, Whop changes, rule changes.
+// The dashboard shows the latest; the audit log shows all of it.
 import { getJSON, setJSON } from "./store.js";
 
-export type Event = { at: string; type: "request" | "offer" | "win" | "whop" | "info" | "agent"; text: string; merchantId?: string };
+export type Event = { at: string; type: "request" | "offer" | "win" | "whop" | "info" | "agent" | "change"; text: string; merchantId?: string };
 
 const KEY = "events";
-const MAX = 60;
+const MAX = 500; // also the audit log
 
 export async function logEvent(e: Omit<Event, "at">) {
   const list = await getJSON<Event[]>(KEY, []);
