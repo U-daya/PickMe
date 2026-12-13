@@ -163,6 +163,11 @@ const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 app.patch("/api/merchants/:id", async (c) => {
   const body = await c.req.json().catch(() => ({}));
+  // Owners turn their agent on by paying on Whop; only the payment webhook (or an admin) can switch an unpaid agent on
+  if (!who(c).admin && body.active === true) {
+    const cur = (await listMerchants()).find((x) => x.id === c.req.param("id"));
+    if (cur?.whop?.status !== "active") return c.json({ error: "Join with Whop to turn your agent on" }, 402);
+  }
   const m = await updateMerchant(c.req.param("id"), (x) => {
     if (typeof body.active === "boolean") x.active = body.active;
     if (Array.isArray(body.tags)) x.tags = body.tags.filter((t: any) => typeof t === "string" && t.trim()).map((t: string) => t.trim().toLowerCase().slice(0, 30)).slice(0, 12);
