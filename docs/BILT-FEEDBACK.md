@@ -27,7 +27,12 @@ Notes from building PickMe at EEG/Hack @ Bilt (December 2026). Each item is some
 **What we hit:** Bilt Checkout in the hackathon is pinned to one merchant in staging, so friends can't prepay their share of a restaurant deal.
 **What it would unlock:** Each friend prepays their share in the chat. Restaurants get a guaranteed table with no no-shows, which is the main reason they would offer a deal.
 
-## 7. Smaller things
+## 7. Ratings, reviews and price level
+**What we hit:** `omnisearch` returns names, areas and cuisines, but no ratings, reviews or price level. When a group says "anywhere, best rated", there is nothing from Bilt to rank by.
+**What we built instead:** Our own ranking from group ratings after dinner, how often groups picked a place, and Bilt's "similar to places this member books".
+**What it would unlock:** Better picks on the first try, and price level would let PickMe match a group's budget ("cheap eats", "nice dinner").
+
+## 8. Smaller things
 - `get_reservation_availability` sometimes returns the same time twice (once per platform). A `bookable_in_app` flag per slot would save every client the `platform_info` lookup.
 - No tool changes a reservation's party size or time. When a group goes from 6 to 5, PickMe can only tell the restaurant through its own dashboard; a `modify_reservation` tool would keep Bilt's record right.
 - `get_classes_at_location` doesn't document its response fields (class id, start time, open spots, points price), so clients have to guess.
