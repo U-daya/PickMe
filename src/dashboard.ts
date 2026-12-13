@@ -152,7 +152,28 @@ ${fontCss}
   .dot { width: 7px; height: 7px; border-radius: 50%; background: #3A3A3E; display: inline-block; margin-right: 8px; vertical-align: middle; }
   .dot.on { background: var(--red); }
 
-  #swarm { display: block; width: 100%; height: 500px; }
+  #net { display: block; width: 100%; height: 340px; border: 1px solid var(--line); border-radius: 10px; background: #0E0E0F; }
+  /* Live trace */
+  .tracebox { border: 1px solid var(--line); border-radius: 10px; padding: 6px 6px 4px; background: #0E0E0F; }
+  #traceHead { border-bottom: 1px solid var(--line); }
+  .tracewrap { max-height: 440px; overflow-y: auto; }
+  svg.trace { display: block; }
+  svg.trace .ln { font: 800 13px "Inter Tight", sans-serif; fill: var(--paper); }
+  svg.trace .ln.pm { fill: var(--muted); } svg.trace .ln.lead { fill: var(--gold); } svg.trace .ln.gone { fill: var(--dim); }
+  svg.trace .life { stroke: #2E2E31; stroke-width: 1; stroke-dasharray: 3 4; } svg.trace .life.pm { stroke: #3A3A3E; stroke-dasharray: none; }
+  svg.trace .ts { font: 400 12px "DM Mono", monospace; fill: var(--dim); }
+  svg.trace .msg { stroke-width: 1.5; } svg.trace .head { fill: none; stroke-width: 1.5; stroke-linejoin: round; }
+  svg.trace .req { stroke: #9A958C; } svg.trace .open { stroke: #9A958C; } svg.trace .raise { stroke: var(--gold); } svg.trace .book { stroke: var(--gold); stroke-width: 2.5; }
+  svg.trace .hit { fill: #9A958C; } svg.trace .hit.raise { fill: var(--gold); stroke: none; }
+  svg.trace .lab { font: 500 13px "DM Mono", monospace; fill: var(--paper); stroke: none; }
+  svg.trace .lab.raise, svg.trace .lab.book { fill: var(--gold); } svg.trace .lab.pass { fill: var(--red); } svg.trace .lab.hold { fill: #D8D3C9; }
+  svg.trace .note { font: 400 12px "Inter Tight", sans-serif; fill: var(--muted); }
+  svg.trace .x { stroke: var(--red); stroke-width: 2; fill: none; } svg.trace .holdbox { fill: none; stroke: #D8D3C9; stroke-width: 1.5; }
+  svg.trace .mark { stroke: #2A2A2D; stroke-dasharray: 2 3; }
+  .tracefoot { display: flex; gap: 22px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin: 8px 2px 0; } .tracefoot b { font: 500 14px "DM Mono", monospace; color: var(--paper); margin-right: 4px; }
+  @media (prefers-reduced-motion: no-preference) { svg.trace .row.new { animation: rowin .5s ease-out; } svg.trace .row.new .msg { stroke-dasharray: 1000; animation: drawl .5s ease-out; } }
+  @keyframes rowin { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes drawl { from { stroke-dashoffset: 1000; } to { stroke-dashoffset: 0; } }
   /* The pull */
   .arena { position: relative; height: 340px; margin: 4px 0 6px; }
   .ring { position: absolute; left: 12%; right: 12%; top: 14%; bottom: 14%; border: 1px dashed var(--line); border-radius: 50%; }
@@ -597,148 +618,232 @@ function renderPlace() {
   lastWins = row.wins;
 }
 
-/* ---------- Agents talking (admin market view) ----------
-   Every place is a dim dot in the background. The agents competing for the current group sit around it,
-   joined by a faint channel. Each move is a message: a packet flies from the agent to every rival,
-   the rival lights up when it lands, and a bubble shows what the agent said. Canvas, one loop. */
-const SW = { parts: [], byName: {}, ripples: [], live: null, raf: 0, t: 0, w: 0, h: 0, sigs: {}, group: { x: 0, y: 0 }, packets: [], bubbles: {}, glow: {} };
-function rand(seed) { let x = 0; for (let i = 0; i < seed.length; i++) x = (x * 31 + seed.charCodeAt(i)) | 0; return () => { x = (x * 1103515245 + 12345) | 0; return ((x >>> 0) % 10000) / 10000; }; }
-// What an agent "says" to the others for its latest move
-function agentLine(b) {
-  const deal = fmtDeal(b), why = b.reason ? " " + b.reason.replace(/[.]+$/, "") + "." : "";
-  if (b.last === "raised") return "Raising to " + deal + "." + why;
-  if (b.last === "held") return "Holding at " + deal + "." + why;
-  if (b.last === "passed") return "I'm out at " + deal + "." + why;
-  return "Opening at " + deal + ".";
-}
-function say(name, text, delay) {
-  setTimeout(() => {
-    SW.bubbles[name] = { text, t: 0 };
-    // The message goes to every other agent still in the negotiation
-    (SW.live ? SW.live.bids : []).forEach(o => { if (o.name !== name && o.last !== "passed") SW.packets.push({ from: name, to: o.name, t: 0 }); });
-  }, delay || 0);
-}
-function swarmSync(merchants, A) {
-  const keep = {};
-  merchants.slice(0, 1500).forEach(m => {
-    let p = SW.byName[m.name];
-    if (!p) { const r = rand(m.id); p = { name: m.name, ha: r() * 6.283, hd: 0.4 + r() * 0.6, ph: r() * 6.28, sp: 0.3 + r() * 0.7, x: null, y: null, vx: 0, vy: 0 }; SW.parts.push(p); SW.byName[m.name] = p; }
-    p.on = m.active; keep[m.name] = 1;
+/* ---------- The PickMe network (admin market view) ----------
+   Left: every place's agent as a node in a tangled network. Right: the PickMe hub. Threads run from the
+   network into the hub; the agents in the current negotiation get gold threads, and each real move they
+   make sends a pulse down their thread. Thin lines, a faint grid, slow motion only. Canvas, one loop. */
+const NET = { nodes: [], byName: {}, edges: [], key: "", raf: 0, t: 0, w: 0, h: 0, pulses: [], sigs: {}, liveId: "", bidders: [] };
+function seeded(seed) { let x = 0; for (let i = 0; i < seed.length; i++) x = (x * 31 + seed.charCodeAt(i)) | 0; return () => { x = (x * 1103515245 + 12345) | 0; return ((x >>> 0) % 100000) / 100000; }; }
+function netBuild() {
+  // Up to 320 nodes drawn; the count label shows the real total
+  const list = [...state.merchants].sort((a, b) => (b.active - a.active)).slice(0, 320);
+  const key = list.map(m => m.id).join();
+  if (key === NET.key) { list.forEach(m => { const n = NET.byName[m.name]; if (n) n.on = m.active; }); return; }
+  NET.key = key; NET.nodes = []; NET.byName = {};
+  list.forEach(m => {
+    const r = seeded(m.id);
+    // A soft blob: radius biased toward the middle
+    const a = r() * 6.283, d = Math.sqrt(r()) * (0.8 + r() * 0.25);
+    const n = { name: m.name, on: m.active, u: Math.cos(a) * d, v: Math.sin(a) * d, ph: r() * 6.283 };
+    NET.nodes.push(n); NET.byName[m.name] = n;
   });
-  SW.parts = SW.parts.filter(p => keep[p.name] || p.bid);
-  SW.parts.forEach(p => { p.bid = null; });
-  const fresh = A && SW.live && SW.live.id !== A.id;
-  SW.live = A && A.bids && A.bids.length ? A : null;
-  if (fresh) { SW.bubbles = {}; SW.packets = []; }
-  if (!SW.live) return;
+  // Each node links to its 2 nearest neighbours, plus a few long links so it reads as one tangled network
+  NET.edges = [];
+  NET.nodes.forEach((n, i) => {
+    const near = NET.nodes.map((o, j) => [j, (o.u - n.u) ** 2 + (o.v - n.v) ** 2]).filter(x => x[0] !== i).sort((a, b) => a[1] - b[1]).slice(0, 2);
+    near.forEach(([j]) => NET.edges.push([i, j]));
+    if (i % 9 === 0) NET.edges.push([i, (i * 37 + 11) % NET.nodes.length]);
+  });
+}
+function netSync(A) {
+  netBuild();
+  NET.bidders = A && A.bids ? A.bids.map(b => ({ name: b.name, b, out: b.last === "passed" })) : [];
   const lead = leader(A);
-  const ranked = [...A.bids].filter(b => b.last !== "passed").sort((a, b) => b.value - a.value);
-  A.bids.forEach((b, i) => {
-    let p = SW.byName[b.name];
-    if (!p) { p = { name: b.name, ha: 0, hd: 0.8, ph: 0, sp: 0.5, x: null, y: null, vx: 0, vy: 0, on: true }; SW.parts.push(p); SW.byName[b.name] = p; }
-    p.bid = { b, rank: ranked.indexOf(b), lead: lead && lead.n === b.n, out: b.last === "passed", slot: i };
-    const k = A.id + ":" + b.n, sig = b.value + "|" + b.last + "|" + (b.reason || "");
-    if (SW.sigs[k] !== sig) { say(b.name, agentLine(b), SW.sigs[k] == null ? i * 700 : 0); SW.sigs[k] = sig; }
+  NET.lead = lead ? lead.name : "";
+  NET.booked = A && A.status === "booked";
+  if (A && A.id !== NET.liveId) { NET.liveId = A.id; NET.bidders.forEach((x, i) => NET.pulses.push({ name: x.name, t: -i * 0.15, dir: -1 })); }
+  if (A && A.bids) A.bids.forEach(b => {
+    const k = A.id + ":" + b.n, sig = b.value + "|" + b.last;
+    if (NET.sigs[k] != null && NET.sigs[k] !== sig) NET.pulses.push({ name: b.name, t: 0, dir: 1 });
+    NET.sigs[k] = sig;
   });
 }
-function swarmStart(canvas) {
+function netStart(canvas) {
   const ctx = canvas.getContext("2d");
-  const size = () => { const r = canvas.getBoundingClientRect(), d = window.devicePixelRatio || 1; SW.w = r.width; SW.h = r.height; canvas.width = r.width * d; canvas.height = r.height * d; ctx.setTransform(d, 0, 0, d, 0, 0); };
+  const size = () => { const r = canvas.getBoundingClientRect(), d = window.devicePixelRatio || 1; NET.w = r.width; NET.h = r.height; canvas.width = r.width * d; canvas.height = r.height * d; ctx.setTransform(d, 0, 0, d, 0, 0); };
   size(); window.addEventListener("resize", size);
-  cancelAnimationFrame(SW.raf);
-  const frame = () => { if (!document.body.contains(canvas)) return; SW.t += 1 / 60; draw(ctx); SW.raf = requestAnimationFrame(frame); };
+  cancelAnimationFrame(NET.raf);
+  const frame = () => { if (!document.body.contains(canvas)) return; NET.t += CALM ? 0 : 1 / 60; netDraw(ctx); NET.raf = requestAnimationFrame(frame); };
   frame();
 }
-function wrap(ctx, text, max) {
-  const words = text.split(" "), lines = []; let line = "";
-  words.forEach(w => { const t = line ? line + " " + w : w; if (ctx.measureText(t).width > max && line) { lines.push(line); line = w; } else line = t; });
-  if (line) lines.push(line);
-  if (lines.length > 3) { lines.length = 3; lines[2] = lines[2].replace(/[ ,.;:]*[^ ]*$/, "") + "..."; }
-  return lines;
-}
-function rrect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
-function draw(ctx) {
-  const { w, h, t } = SW, cx = w / 2, cy = h / 2, A = SW.live;
+function netDraw(ctx) {
+  const { w, h, t } = NET;
   ctx.clearRect(0, 0, w, h);
-  // The market in the background: every place as a still, dim dot
-  SW.parts.forEach(p => {
-    if (p.bid && !p.bid.out) return;
-    const tx = cx + Math.cos(p.ha) * p.hd * w * 0.48, ty = cy + Math.sin(p.ha) * p.hd * h * 0.46;
-    if (p.x == null || !p.bid) { p.x = p.x == null ? tx : p.x + (tx - p.x) * 0.05; p.y = p.y == null ? ty : p.y + (ty - p.y) * 0.05; }
-    ctx.fillStyle = p.on ? "rgba(217,59,36,.45)" : "rgba(154,149,140,.18)";
-    ctx.beginPath(); ctx.arc(p.x, p.y, p.on ? 2 : 1.5, 0, 6.283); ctx.fill();
+  // Faint blueprint grid
+  ctx.strokeStyle = "rgba(245,241,232,.035)"; ctx.lineWidth = 1;
+  for (let x = 0; x < w; x += 28) { ctx.beginPath(); ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, h); ctx.stroke(); }
+  for (let y = 0; y < h; y += 28) { ctx.beginPath(); ctx.moveTo(0, y + .5); ctx.lineTo(w, y + .5); ctx.stroke(); }
+  const bx = w * 0.27, by = h * 0.5, rx = w * 0.22, ry = h * 0.4;          // network blob
+  const hx = w * 0.78, hy = h * 0.5, hr = Math.min(h * 0.4, w * 0.17);       // hub
+  const pos = (n) => [bx + n.u * rx + Math.sin(t * 0.3 + n.ph) * 1.2, by + n.v * ry + Math.cos(t * 0.25 + n.ph) * 1.2];
+  const bidding = new Set(NET.bidders.filter(x => !x.out).map(x => x.name));
+  // Network links
+  ctx.lineWidth = 0.7;
+  NET.edges.forEach(([i, j]) => {
+    const a = NET.nodes[i], b = NET.nodes[j]; if (!a || !b) return;
+    const [x1, y1] = pos(a), [x2, y2] = pos(b);
+    ctx.strokeStyle = a.on && b.on ? "rgba(217,59,36,.32)" : "rgba(217,59,36,.12)";
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo((x1 + x2) / 2 + (y2 - y1) * 0.15, (y1 + y2) / 2 - (x2 - x1) * 0.15, x2, y2); ctx.stroke();
   });
-  if (!A) { ctx.fillStyle = "#9A958C"; ctx.font = "600 14px 'Inter Tight', sans-serif"; ctx.textAlign = "center"; ctx.fillText("Waiting for a group to ask. The agents that compete will start talking here.", cx, cy); return; }
-  // Agents in the negotiation: fixed seats around the group, moving in with momentum
-  const bidders = SW.parts.filter(p => p.bid && !p.bid.out), n = A.bids.length;
-  SW.parts.filter(p => p.bid).forEach(p => {
-    const a = -Math.PI / 2 + (p.bid.slot / n) * Math.PI * 2;
-    let tx = cx + Math.cos(a) * w * 0.34, ty = cy + Math.sin(a) * h * 0.29;
-    if (p.bid.out) { tx = cx + Math.cos(a) * w * 0.4; ty = cy + Math.sin(a) * h * 0.36; }
-    if (p.x == null) { p.x = tx; p.y = ty; }
-    if (CALM) { p.x = tx; p.y = ty; } else { p.vx = (p.vx + (tx - p.x) * 0.012) * 0.86; p.vy = (p.vy + (ty - p.y) * 0.012) * 0.86; p.x += p.vx; p.y += p.vy; }
+  // Threads from the network into the hub's port: a bundle that narrows as it reaches PickMe
+  const port = [hx - hr - 6, hy];
+  const thread = (x, y, k) => { const c1x = x + (port[0] - x) * 0.45, c2x = port[0] - (port[0] - x) * 0.25, py = port[1] + (k - 0.5) * 10; return [x, y, c1x, y, c2x, py, port[0], py]; };
+  const threadNodes = NET.nodes.filter((n, i) => i % 7 === 0 || bidding.has(n.name));
+  threadNodes.forEach((n, i) => {
+    const [x, y] = pos(n), k = i / Math.max(1, threadNodes.length - 1), c = thread(x, y, k), hot = bidding.has(n.name);
+    ctx.strokeStyle = hot ? (n.name === NET.lead ? "rgba(255,194,26,.95)" : "rgba(255,194,26,.55)") : "rgba(217,59,36,.16)";
+    ctx.lineWidth = hot ? 1.6 : 0.6;
+    ctx.beginPath(); ctx.moveTo(c[0], c[1]); ctx.bezierCurveTo(c[2], c[3], c[4], c[5], c[6], c[7]); ctx.stroke();
+    n.thread = c;
   });
-  // The channel: faint links between every pair of agents still talking
-  ctx.strokeStyle = "rgba(245,241,232,.08)"; ctx.lineWidth = 1;
-  for (let i = 0; i < bidders.length; i++) for (let j = i + 1; j < bidders.length; j++) { ctx.beginPath(); ctx.moveTo(bidders[i].x, bidders[i].y); ctx.lineTo(bidders[j].x, bidders[j].y); ctx.stroke(); }
-  // The group they're competing for, in the middle
-  const party = Math.min(12, Math.max(2, A.party || 4)), booked = A.status === "booked";
-  const lp = SW.parts.find(p => p.bid && p.bid.lead);
-  const gx = booked && lp ? cx + (lp.x - cx) * 0.45 : cx, gy = booked && lp ? cy + (lp.y - cy) * 0.45 : cy;
-  SW.group.x = SW.group.x ? SW.group.x + (gx - SW.group.x) * 0.04 : gx; SW.group.y = SW.group.y ? SW.group.y + (gy - SW.group.y) * 0.04 : gy;
-  for (let i = 0; i < party; i++) { const a = (i / party) * 6.283; ctx.fillStyle = booked ? "#FFC21A" : "#F5F1E8"; ctx.beginPath(); ctx.arc(SW.group.x + Math.cos(a) * 11, SW.group.y + Math.sin(a) * 11, 4.5, 0, 6.283); ctx.fill(); }
-  ctx.fillStyle = "#9A958C"; ctx.font = "700 12px 'Inter Tight', sans-serif"; ctx.textAlign = "center"; ctx.fillText(booked ? "booked" : "group of " + A.party, SW.group.x, SW.group.y + 30);
-  // Messages in flight: a packet travels from the agent that spoke to each rival
-  SW.packets = SW.packets.filter(m => m.t < 1);
-  SW.packets.forEach(m => {
-    const a = SW.byName[m.from], b = SW.byName[m.to]; if (!a || !b || a.x == null || b.x == null) { m.t = 1; return; }
-    m.t += CALM ? 1 : 0.018;
-    const e = m.t < .5 ? 2 * m.t * m.t : 1 - Math.pow(-2 * m.t + 2, 2) / 2;
-    const mx = (a.x + b.x) / 2 + (cy - (a.y + b.y) / 2) * 0.25, my = (a.y + b.y) / 2 + ((a.x + b.x) / 2 - cx) * 0.25;
-    ctx.strokeStyle = "rgba(255,194,26,.22)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.quadraticCurveTo(mx, my, b.x, b.y); ctx.stroke();
-    const px = (1 - e) * (1 - e) * a.x + 2 * (1 - e) * e * mx + e * e * b.x, py = (1 - e) * (1 - e) * a.y + 2 * (1 - e) * e * my + e * e * b.y;
-    ctx.fillStyle = "#FFC21A"; ctx.beginPath(); ctx.arc(px, py, 4, 0, 6.283); ctx.fill();
-    if (m.t >= 1) SW.glow[m.to] = 1;
+  // Nodes
+  NET.nodes.forEach(n => {
+    const [x, y] = pos(n), hot = bidding.has(n.name);
+    if (hot) { ctx.fillStyle = "rgba(255,194,26,.18)"; ctx.beginPath(); ctx.arc(x, y, 9, 0, 6.283); ctx.fill(); }
+    ctx.fillStyle = hot ? "#FFC21A" : n.on ? "rgba(255,92,64,.95)" : "rgba(217,59,36,.4)";
+    ctx.beginPath(); ctx.arc(x, y, hot ? 3.6 : n.on ? 2.2 : 1.5, 0, 6.283); ctx.fill();
   });
-  // Agents
-  SW.parts.filter(p => p.bid).forEach(p => {
-    const b = p.bid.b, lead = p.bid.lead, out = p.bid.out, g = SW.glow[p.name] || 0;
-    if (g > 0) { ctx.strokeStyle = "rgba(255,194,26," + g * .8 + ")"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, 12 + (1 - g) * 14, 0, 6.283); ctx.stroke(); SW.glow[p.name] = Math.max(0, g - 0.03); }
-    ctx.globalAlpha = out ? .45 : 1;
-    ctx.fillStyle = lead ? "#FFC21A" : "#D93B24"; ctx.beginPath(); ctx.arc(p.x, p.y, lead ? 10 : 8, 0, 6.283); ctx.fill();
-    ctx.textAlign = "center"; ctx.fillStyle = lead ? "#FFC21A" : "#F5F1E8"; ctx.font = "800 13px 'Inter Tight', sans-serif";
-    const above = p.y > cy; const ny = above ? p.y + 26 : p.y - 30;
-    ctx.fillText(b.name.length > 26 ? b.name.slice(0, 25) + "..." : b.name, p.x, ny);
-    ctx.fillStyle = lead ? "#FFC21A" : "#9A958C"; ctx.font = "500 13px 'DM Mono', monospace"; ctx.fillText(fmtDeal(b) + (lead ? (booked ? "  won" : "  best") : out ? "  out" : ""), p.x, ny + 16);
-    ctx.globalAlpha = 1;
+  // Pulses: a real move travels down its agent's thread into PickMe (dir 1), a request goes out (dir -1)
+  NET.pulses = NET.pulses.filter(p => p.t < 1);
+  NET.pulses.forEach(p => {
+    p.t += CALM ? 1 : 0.012; if (p.t < 0) return;
+    const n = NET.byName[p.name]; if (!n || !n.thread) return;
+    const c = n.thread, e = p.dir > 0 ? p.t : 1 - p.t, u = 1 - e;
+    const x = u * u * u * c[0] + 3 * u * u * e * c[2] + 3 * u * e * e * c[4] + e * e * e * c[6];
+    const y = u * u * u * c[1] + 3 * u * u * e * c[3] + 3 * u * e * e * c[5] + e * e * e * c[7];
+    ctx.fillStyle = p.dir > 0 ? "#FFC21A" : "#F5F1E8"; ctx.beginPath(); ctx.arc(x, y, 2.6, 0, 6.283); ctx.fill();
+    ctx.fillStyle = p.dir > 0 ? "rgba(255,194,26,.25)" : "rgba(245,241,232,.2)"; ctx.beginPath(); ctx.arc(x, y, 6, 0, 6.283); ctx.fill();
   });
-  // Speech bubbles: what each agent last said to the others
-  SW.parts.filter(p => p.bid).forEach(p => {
-    const bub = SW.bubbles[p.name]; if (!bub) return;
-    bub.t += 1 / 60; const life = 7, a = bub.t < .3 ? bub.t / .3 : bub.t > life - 1 ? Math.max(0, life - bub.t) : 1;
-    if (a <= 0) return;
-    ctx.font = "500 12px 'Inter Tight', sans-serif";
-    const lines = wrap(ctx, bub.text, 210), bw = Math.max(...lines.map(l => ctx.measureText(l).width)) + 20, bh = lines.length * 16 + 12;
-    const above = p.y > cy;
-    let bx = p.x - bw / 2, by = above ? p.y + 52 : p.y - 50 - bh;
-    bx = Math.max(6, Math.min(w - bw - 6, bx)); by = Math.max(6, Math.min(h - bh - 6, by));
-    ctx.globalAlpha = a; ctx.fillStyle = "#1F1F22"; rrect(ctx, bx, by, bw, bh, 10); ctx.fill();
-    ctx.strokeStyle = p.bid.lead ? "rgba(255,194,26,.6)" : "rgba(245,241,232,.15)"; ctx.lineWidth = 1; ctx.stroke();
-    ctx.fillStyle = "#F5F1E8"; ctx.textAlign = "left"; lines.forEach((l, i) => ctx.fillText(l, bx + 10, by + 20 + i * 16));
-    ctx.globalAlpha = 1;
-  });
+  // The hub: rings, spokes and a slow outer ring, drawn like a technical part
+  ctx.save(); ctx.translate(hx, hy);
+  const ring = (r, a, wdt) => { ctx.strokeStyle = "rgba(245,241,232," + a + ")"; ctx.lineWidth = wdt; ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.283); ctx.stroke(); };
+  ring(hr, .16, 1); ring(hr * 0.78, .22, 1); ring(hr * 0.52, .3, 1.2); ring(hr * 0.2, .55, 1.4);
+  ctx.save(); ctx.rotate(t * 0.05); ctx.strokeStyle = "rgba(255,194,26,.5)"; ctx.lineWidth = 2; ctx.setLineDash([hr * 0.12, hr * 0.08]); ctx.beginPath(); ctx.arc(0, 0, hr * 0.9, 0, 6.283); ctx.stroke(); ctx.restore();
+  ctx.setLineDash([]);
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4; ctx.save(); ctx.rotate(a);
+    ctx.strokeStyle = "rgba(245,241,232,.28)"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(hr * 0.22, -3); ctx.lineTo(hr * 1.06, -3); ctx.moveTo(hr * 0.22, 3); ctx.lineTo(hr * 1.06, 3); ctx.stroke();
+    ctx.strokeStyle = "rgba(255,194,26,.45)"; ctx.strokeRect(hr * 0.56, -6, hr * 0.14, 12);
+    ctx.restore();
+  }
+  const busy = NET.bidders.length && !NET.booked;
+  ctx.fillStyle = NET.booked ? "#FFC21A" : busy ? "rgba(255,194,26," + (0.55 + 0.25 * Math.sin(t * 2)) + ")" : "rgba(245,241,232,.5)";
+  ctx.beginPath(); ctx.arc(0, 0, hr * 0.12, 0, 6.283); ctx.fill();
+  ctx.restore();
+  // Labels
+  ctx.font = "700 12px 'Inter Tight', sans-serif"; ctx.fillStyle = "#9A958C"; ctx.textAlign = "left";
+  ctx.fillText(state.merchants.length.toLocaleString("en-US") + " restaurant agents", 12, 20);
+  ctx.textAlign = "center"; ctx.fillStyle = "#F5F1E8"; ctx.font = "800 13px 'Inter Tight', sans-serif";
+  ctx.fillText("PICKME", hx, hy + hr + 22);
+  ctx.fillStyle = "#9A958C"; ctx.font = "500 12px 'Inter Tight', sans-serif";
+  ctx.fillText(NET.booked ? "booked " + NET.lead : busy ? NET.bidders.filter(x => !x.out).length + " agents negotiating" : "waiting for a group", hx, hy + hr + 38);
 }
-function renderSwarm(A) {
+function renderNet(A) {
+  const box = $("netBox");
+  if (!box.querySelector("canvas")) { box.innerHTML = '<canvas id="net" aria-label="Every restaurant agent as a network, with the agents in the current negotiation feeding into PickMe"></canvas>'; netSync(A); netStart($("net")); }
+  else netSync(A);
+}
+
+/* ---------- Live trace (admin market view) ----------
+   The negotiation as a sequence trace: one lane for the group (PickMe) and one per competing agent.
+   Every row is a real logged message with its real time: the request, each offer, each raise broadcast
+   to the rivals, each hold or drop-out with its reason, and the booking. New rows draw in; nothing bounces. */
+let traceSeen = new Set();
+function parseTrace(A, events) {
+  if (!A || !A.bids) return [];
+  const names = A.bids.map(b => b.name).sort((a, b) => b.length - a.length);
+  const t0 = new Date(A.startedAt).getTime() - 90000;
+  const who = (txt) => names.find(n => txt.indexOf(n) === 0) || null;
+  const rows = [];
+  [...events].reverse().forEach(e => {
+    const at = new Date(e.at).getTime(); if (at < t0) return;
+    const tx = e.text;
+    if (e.type === "request") { const q = (tx.match(/"(.+?)"/) || [])[1] || "group request"; rows.push({ at, kind: "request", from: "PickMe", label: "request", note: q }); return; }
+    if (e.type === "offer") { const n = who(tx); if (!n) return; const m = tx.slice(n.length).match(/([0-9]+)% off [+] ([0-9]+)x/); rows.push({ at, kind: "open", from: n, label: "offer " + (m ? m[1] + "% + " + m[2] + "x" : "") }); return; }
+    if (e.type === "agent" && tx.charAt(0) === "↑") { const n = who(tx.slice(2)); if (!n) return; const m = tx.match(/([0-9]+)% [+] ([0-9]+)x/); rows.push({ at, kind: "raise", from: n, label: "raise " + (m ? m[1] + "% + " + m[2] + "x" : "") }); return; }
+    if (e.type === "agent") {
+      const n = who(tx); if (!n) return;
+      const m = tx.match(/(held|passed) at ([0-9]+)% and ([0-9]+)x points: (.*)$/);
+      if (m) rows.push({ at, kind: m[1] === "held" ? "hold" : "pass", from: n, label: (m[1] === "held" ? "hold " : "out at ") + m[2] + "% + " + m[3] + "x", note: m[4] });
+      return;
+    }
+    if (e.type === "win") { const n = who(tx); if (n) rows.push({ at, kind: "book", from: "PickMe", to: n, label: "booked", note: (tx.match(/won (.+?) [(]/) || [])[1] || "" }); return; }
+    if (e.type === "info" && /Bidding started/.test(tx)) rows.push({ at, kind: "mark", label: "bidding opened: agents can see each other's offers" });
+  });
+  // Attach the reason the live state has for raises (the log line only has the numbers)
+  rows.sort((a, b) => a.at - b.at);
+  A.bids.forEach(b => { if (b.last !== "raised" || !b.reason) return; const r = [...rows].reverse().find(x => x.kind === "raise" && x.from === b.name); if (r && !r.note) r.note = b.reason; });
+  return rows;
+}
+function renderTrace(A) {
   const box = $("swarmBox");
-  if (!box.querySelector("canvas")) { box.innerHTML = '<div class="racehead"><b id="swTitle"></b><span><span id="swStatus"></span> <span class="timer" id="raceTimer"></span></span></div><canvas id="swarm" aria-label="The agents competing for the current group, and the messages they send each other"></canvas><div id="swVerdict"></div>'; swarmStart($("swarm")); }
   raceA = A;
-  swarmSync(state.merchants, A);
+  if (!box.querySelector("#traceWrap")) box.innerHTML = '<div class="racehead"><b id="swTitle"></b><span><span id="swStatus"></span> <span class="timer" id="raceTimer"></span></span></div><div class="tracebox"><div id="traceHead"></div><div class="tracewrap" id="traceWrap"></div></div><div class="tracefoot" id="traceFoot"></div><div id="swVerdict"></div>';
   const on = state.merchants.filter(m => m.active).length;
-  $("swTitle").textContent = state.merchants.length.toLocaleString("en-US") + " places, " + on + " agents on" + (A && A.bids ? ", " + A.bids.filter(b => b.last !== "passed").length + " bidding" : "");
-  $("swStatus").textContent = A && A.bids ? (STATUS[A.status] || A.status) + ", group of " + A.party + (A.raises ? ", " + plural(A.raises, "raise", "raises") : "") : "";
+  $("swTitle").textContent = state.merchants.length.toLocaleString("en-US") + " places, " + on + " agents on" + (A && A.bids ? ", " + A.bids.length + " in this negotiation" : "");
+  $("swStatus").textContent = A && A.bids ? (STATUS[A.status] || A.status) + ", group of " + A.party : "";
   $("raceTimer").textContent = elapsed(A);
+  if (!A || !A.bids || !A.bids.length) { setHtml($("traceHead"), ""); setHtml($("traceWrap"), '<p class="empty">No negotiation running. When a group asks @PickMe, every message between the agents is traced here.</p>'); setHtml($("traceFoot"), ""); setHtml($("swVerdict"), ""); return; }
+  const rows = parseTrace(A, state.events);
+  const lanes = ["PickMe"].concat([...A.bids].sort((a, b) => a.n - b.n).map(b => b.name));
   const lead = leader(A);
-  setHtml($("swVerdict"), A && lead ? '<p class="verdict ahead">' + (A.status === "booked" ? "The group picked " + esc(lead.name) + "." : esc(lead.name) + " is pulling the group with " + fmtDeal(lead) + ".") + '</p>' + (A.ask ? '<p class="ask" style="margin-top:4px">"' + esc(A.ask) + '"</p>' : "") : "");
+  const W = 1000, TL = 92, TR = 56, laneX = (i) => TL + 60 + i * ((W - TL - TR - 120) / Math.max(1, lanes.length - 1));
+  const RH = 46, HEAD = 40, H = HEAD + rows.length * RH + 16;
+  const outAt = {}; rows.forEach((r, i) => { if (r.kind === "pass") outAt[r.from] = i; });
+  let head = '<svg class="trace" viewBox="0 0 ' + W + ' 30" width="100%" aria-hidden="true">';
+  let svg = '<svg class="trace" viewBox="0 ' + (HEAD - 12) + ' ' + W + ' ' + (H - HEAD + 12) + '" width="100%" role="img" aria-label="Messages between the agents in this negotiation">';
+  lanes.forEach((n, i) => {
+    const x = laneX(i), isLead = lead && n === lead.name, end = outAt[n] != null ? HEAD + outAt[n] * RH + 30 : H - 8;
+    const nm = n.length > 18 ? n.slice(0, 17) + "..." : n;
+    head += '<text x="' + x + '" y="20" text-anchor="middle" class="ln' + (i === 0 ? " pm" : isLead ? " lead" : outAt[n] != null ? " gone" : "") + '">' + esc(nm) + '</text>';
+    svg += '<line x1="' + x + '" y1="' + (HEAD - 12) + '" x2="' + x + '" y2="' + end + '" class="life' + (i === 0 ? " pm" : "") + '"/>';
+  });
+  head += '</svg>';
+  let prev = null;
+  rows.forEach((r, i) => {
+    const y = HEAD + i * RH + 18, key = r.at + r.kind + r.from, isNew = traceSeen.size && !traceSeen.has(key);
+    const d = new Date(r.at);
+    const ts = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0") + ":" + String(d.getSeconds()).padStart(2, "0");
+    const delta = prev ? "+" + ((r.at - prev) / 1000).toFixed(1) + "s" : ""; prev = r.at;
+    let g = '<text x="8" y="' + (y + 4) + '" class="ts">' + ts + '</text><text x="' + (W - 6) + '" y="' + (y + 4) + '" text-anchor="end" class="ts">' + delta + '</text>';
+    const fi = lanes.indexOf(r.from), fx = laneX(Math.max(0, fi));
+    const arrow = (x1, x2, cls) => { const dir = x2 > x1 ? 1 : -1; return '<line x1="' + x1 + '" y1="' + y + '" x2="' + (x2 - dir * 6) + '" y2="' + y + '" class="msg ' + cls + '"/><path d="M' + (x2 - dir * 8) + ' ' + (y - 4) + ' L' + x2 + ' ' + y + ' L' + (x2 - dir * 8) + ' ' + (y + 4) + '" class="head ' + cls + '"/>'; };
+    const labelAt = (x, anchor, cls) => '<text x="' + x + '" y="' + (y - 7) + '" text-anchor="' + anchor + '" class="lab ' + cls + '">' + esc(r.label) + '</text>' + (r.note ? '<text x="' + x + '" y="' + (y + 17) + '" text-anchor="' + anchor + '" class="note">' + esc(r.note.length > 70 ? r.note.slice(0, 68) + "..." : r.note) + '</text>' : "");
+    if (r.kind === "request") {
+      const last = laneX(lanes.length - 1); g += arrow(fx, last, "req");
+      for (let k = 1; k < lanes.length; k++) g += '<circle cx="' + laneX(k) + '" cy="' + y + '" r="3" class="hit"/>';
+      g += labelAt(fx + 10, "start", "req");
+    } else if (r.kind === "open") {
+      g += arrow(fx, laneX(0), "open"); g += labelAt(fx - 10, "end", "open");
+    } else if (r.kind === "raise") {
+      // Broadcast to every rival still in: line spans the lanes, a dot where each rival receives it
+      const others = lanes.map((n, k) => k).filter(k => k > 0 && k !== fi && (outAt[lanes[k]] == null || outAt[lanes[k]] > i));
+      const xs = others.map(laneX), lo = Math.min(fx, ...xs), hi = Math.max(fx, ...xs);
+      if (hi > fx) g += arrow(fx, hi, "raise"); if (lo < fx) g += arrow(fx, lo, "raise");
+      xs.forEach(x => g += '<circle cx="' + x + '" cy="' + y + '" r="3" class="hit raise"/>');
+      g += labelAt(fx + (fx > W / 2 ? -10 : 10), fx > W / 2 ? "end" : "start", "raise");
+    } else if (r.kind === "hold" || r.kind === "pass") {
+      g += r.kind === "pass" ? '<path d="M' + (fx - 6) + ' ' + (y - 6) + ' L' + (fx + 6) + ' ' + (y + 6) + ' M' + (fx + 6) + ' ' + (y - 6) + ' L' + (fx - 6) + ' ' + (y + 6) + '" class="x"/>' : '<rect x="' + (fx - 5) + '" y="' + (y - 5) + '" width="10" height="10" class="holdbox"/>';
+      g += labelAt(fx + (fx > W / 2 ? -14 : 14), fx > W / 2 ? "end" : "start", r.kind);
+    } else if (r.kind === "book") {
+      const ti = lanes.indexOf(r.to); g += arrow(fx, laneX(ti), "book"); g += labelAt((fx + laneX(ti)) / 2, "middle", "book");
+    } else if (r.kind === "mark") {
+      g += '<line x1="' + TL + '" y1="' + y + '" x2="' + (W - TR) + '" y2="' + y + '" class="mark"/><text x="' + (W / 2) + '" y="' + (y - 6) + '" text-anchor="middle" class="note">' + esc(r.label) + '</text>';
+    }
+    svg += '<g class="' + (isNew ? "row new" : "row") + '">' + g + '</g>';
+  });
+  svg += '</svg>';
+  setHtml($("traceHead"), head);
+  const wrap = $("traceWrap"), atEnd = wrap.scrollHeight - wrap.scrollTop - wrap.clientHeight < 30;
+  if (setHtml(wrap, svg) && (atEnd || !wrap.dataset.ready)) { wrap.scrollTop = wrap.scrollHeight; wrap.dataset.ready = "1"; }
+  rows.forEach(r => traceSeen.add(r.at + r.kind + r.from)); if (!traceSeen.size) traceSeen.add("x");
+  // Footer: real numbers from the trace
+  const agentRows = rows.filter(r => r.kind === "raise" || r.kind === "hold" || r.kind === "pass" || r.kind === "open");
+  const gaps = []; for (let i = 1; i < agentRows.length; i++) gaps.push(agentRows[i].at - agentRows[i - 1].at);
+  const avg = gaps.length ? (gaps.reduce((a, b) => a + b, 0) / gaps.length / 1000).toFixed(1) + "s" : "-";
+  setHtml($("traceFoot"), '<span><b>' + rows.length + '</b> messages</span><span><b>' + rows.filter(r => r.kind === "raise").length + '</b> raises</span><span><b>' + rows.filter(r => r.kind === "pass").length + '</b> dropped out</span><span><b>' + avg + '</b> between agent moves</span>');
+  setHtml($("swVerdict"), lead ? '<p class="verdict ahead">' + (A.status === "booked" ? "Booked: " + esc(lead.name) + " with " + fmtDeal(lead) + "." : esc(lead.name) + " has the best offer: " + fmtDeal(lead) + ".") + '</p>' + (A.ask ? '<p class="ask" style="margin-top:4px">"' + esc(A.ask) + '"</p>' : "") : "");
 }
 
 /* ---------- Market view (admin) ---------- */
@@ -770,8 +875,8 @@ function renderMarket() {
   const board = top.length ? '<table><thead><tr><th>Place</th><th class="n">Offers</th><th class="n">Won</th><th class="n">Win rate</th><th class="n">Seats</th><th class="n">Money</th><th class="n">Close losses</th></tr></thead><tbody>' +
     top.map(x => '<tr class="click" data-pick="' + x.id + '"><td><strong>' + esc(x.name) + '</strong></td><td class="n">' + x.offers + '</td><td class="n">' + x.wins + '</td><td class="n">' + x.winRate + '%</td><td class="n">' + x.seats + '</td><td class="n">' + money(x.revenue) + '</td><td class="n" style="color:' + (close[x.id] ? "var(--gold)" : "var(--muted)") + '">' + (close[x.id] || 0) + '</td></tr>').join("") + '</tbody></table><p class="hint" style="margin-top:6px">Close losses: lost by 3 points or less. Those places should raise their max.</p>'
     : '<p class="empty">No offers yet. Tag @PickMe in a group chat to start.</p>';
-  if (!$("swarmBox")) $("colM").innerHTML = '<h2 class="big">Agents negotiating, live</h2><div id="swarmBox"></div><div class="sec" id="mBoard"></div><div class="sec" id="mGroups"></div>';
-  renderSwarm(live);
+  if (!$("swarmBox")) $("colM").innerHTML = '<h2 class="big">The PickMe network</h2><div id="netBox"></div><h2 class="big" style="margin-top:22px">Agents negotiating, live trace</h2><div id="swarmBox"></div><div class="sec" id="mBoard"></div><div class="sec" id="mGroups"></div>';
+  renderNet(live); renderTrace(live);
   setHtml($("mBoard"), '<h2>Top places</h2>' + board); setHtml($("mGroups"), '<h2>Groups</h2>' + bookingsHtml(market ? market.bookings : [], true));
   setHtml($("colR"), thinkingHtml(live, false) + feedHtml(state.events, "Every agent’s reasoning"));
 }
