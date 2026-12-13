@@ -80,5 +80,5 @@ export function tryLinks() {
 
 // The logo: the P of PICKME is an auction bidding paddle (round face, wooden handle with a taped grip).
 // The face colour is --paddle (red by default).
-export const logoSvg = `<svg class="paddle" viewBox="0 0 24 40" aria-hidden="true"><rect x="1.5" y="12" width="7" height="28" rx="2" fill="#C8961E"/><rect x="1.5" y="31" width="7" height="9" rx="2" fill="#2A1702"/><path d="M1.5 31.5h7M1.5 34.5h7M1.5 37.5h7" stroke="#C8961E" stroke-width=".7"/><path d="M1.5 3a3 3 0 0 1 3-3H12a11.5 11.5 0 0 1 0 23H4.5a3 3 0 0 1-3-3Z" fill="var(--paddle, #D93B24)"/><path d="M4 2.5H12a9 9 0 0 1 0 18H4Z" fill="none" stroke="#FFC21A" stroke-width=".9" opacity=".7"/></svg>`;
+export const logoSvg = `<svg class="paddle" viewBox="0 0 25 40" aria-hidden="true"><rect x="2" y="14" width="7" height="26" rx="2" fill="#C8961E"/><rect x="2" y="31" width="7" height="9" rx="2" fill="#2A1702"/><path d="M2 31.5h7M2 34.5h7M2 37.5h7" stroke="#C8961E" stroke-width=".7"/><circle cx="12.5" cy="11.5" r="11.5" fill="var(--paddle, #D93B24)"/><circle cx="12.5" cy="11.5" r="9.2" fill="none" stroke="#FFC21A" stroke-width=".9" opacity=".7"/></svg>`;
 export const logoHtml = `${logoSvg}<span aria-hidden="true">ICKME</span>`;
