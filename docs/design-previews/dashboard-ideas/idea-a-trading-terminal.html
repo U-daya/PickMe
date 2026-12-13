@@ -1,0 +1,43 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="fonts.css"><style>
+*{box-sizing:border-box} body{margin:0;background:#050506;color:#F2EEE6;font-family:"Inter Tight",sans-serif;height:100vh;overflow:hidden}
+.tick{height:36px;border-bottom:1px solid #1E1E21;display:flex;align-items:center;white-space:nowrap;overflow:hidden;font-size:14px;padding:0 16px;gap:28px;color:#9A958C}
+.tick .lbl{background:#FFC21A;color:#000;padding:2px 10px;font-weight:800;font-size:12px;letter-spacing:.08em}
+.tick b{color:#F2EEE6} .g{color:#FFC21A} .r{color:#D93B24}
+.top{display:flex;align-items:center;justify-content:space-between;padding:16px 22px;border-bottom:1px solid #1E1E21}
+.name{font-family:Anton;font-size:40px;line-height:1} .name small{display:block;font-family:"Inter Tight";font-size:14px;color:#9A958C;margin-top:6px}
+.stats{display:flex;gap:44px} .stats div b{font-family:Anton;font-size:44px;font-weight:400;line-height:1;display:block} .stats div span{font-size:14px;color:#9A958C}
+.grid{display:grid;grid-template-columns:280px 1fr 300px;grid-template-rows:1fr 120px;gap:1px;background:#1E1E21;height:calc(100vh - 36px - 89px)}
+.p{background:#050506;padding:20px;overflow:hidden} .h{font-size:13px;color:#9A958C;font-weight:700;margin-bottom:14px;letter-spacing:.02em}
+.deal{font-family:Anton;font-size:64px;line-height:1;color:#FFC21A} .deal small{font-family:"Inter Tight";font-size:18px;color:#F2EEE6;display:block;margin-top:8px;font-weight:700}
+.line{font-size:15px;color:#C9C4BA;margin-top:14px} .line b{color:#F2EEE6}
+.bigbtn{display:block;text-align:center;padding:16px;border-radius:12px;font-weight:800;font-size:17px;margin-top:14px} .b1{background:#FFC21A;color:#000} .b2{border:1px solid #2A2A2D}
+.now{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.now .q{font-size:18px} .now .q b{font-weight:800}
+.pill{background:#FFC21A;color:#0B0B0C;font-weight:900;padding:8px 16px;border-radius:999px;font-size:18px;letter-spacing:.02em}
+.chart{height:calc(100% - 60px)}
+.hr{display:grid;grid-template-columns:52px 1fr 24px;gap:10px;align-items:center;margin-bottom:14px;font-size:15px} .hr span{color:#9A958C} .hr b{text-align:right}
+.bar{height:14px;background:#141416;border-radius:7px;overflow:hidden} .bar i{display:block;height:100%;background:#FFC21A;border-radius:7px}
+.tip{font-size:14px;color:#C9C4BA;margin-top:18px;line-height:1.4} .tip b{color:#FFC21A}
+.strip{grid-column:1/4;display:flex;flex-direction:column} .row{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;flex:1}
+.sl{border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;justify-content:center} .sl b{font-size:16px} .sl span{font-size:13px}
+.open{background:#141416;color:#9A958C} .won{background:#FFC21A;color:#0B0B0C} .lost{background:#2A1210;color:#E8705F}
+.ex{position:fixed;right:14px;bottom:8px;font-size:11px;color:#5E5A53;letter-spacing:.1em}
+</style></head><body>
+<div class="tick"><span class="lbl">LIVE</span><span><b>New group</b> · 6 people · Thu 7:30</span><span class="g">▲ You raised to 22%</span><span class="r">▼ A rival dropped out</span><span><b>New group</b> · 4 people · tonight 8:00</span><span class="g">▲ You won a table for 4</span></div>
+<div class="top"><div class="name">NONNA VEE<small>Italian · West Village · <span class="g">● Your agent is on</span></small></div>
+<div class="stats"><div><b>12/20</b><span>tables filled tonight</span></div><div><b class="g">4</b><span>groups won today</span></div><div><b>$1,840</b><span>money from PickMe today</span></div></div></div>
+<div class="grid">
+ <div class="p"><div class="h">YOUR DEAL</div><div class="deal">15% OFF<small>+ free dessert</small></div>
+  <div class="line">Your agent can go up to <b>25%</b> to win a group.</div>
+  <div class="line">Tries hardest on <b>Mon, Tue, Wed</b>.</div>
+  <a class="bigbtn b1">Bid harder tonight</a><a class="bigbtn b2">Pause my agent</a></div>
+ <div class="p"><div class="now"><div class="q">Right now: <b>group of 6, Thu 7:30</b></div><div class="pill">YOU'RE WINNING</div></div>
+  <div class="h">Your offer vs the best other offer</div><div class="chart"><svg viewBox="0 0 760 280" width="100%" height="100%" font-family="DM Mono">
+<path d="M20.0,204.4 L44.0,178.7 L68.0,178.7 L92.0,178.7 L116.0,152.9 L140.0,152.9 L164.0,140.0 L188.0,140.0 L212.0,140.0 L236.0,140.0 L260.0,114.2 L284.0,114.2 L308.0,114.2 L332.0,101.3 L356.0,101.3 L380.0,88.4 L404.0,88.4 L428.0,114.2 L452.0,114.2 L476.0,127.1 L500.0,127.1 L524.0,127.1 L548.0,114.2 L572.0,114.2 L596.0,114.2 L620.0,127.1 L644.0,127.1 L668.0,127.1 L692.0,127.1 L716.0,114.2 L740.0,114.2" fill="none" stroke="#D93B24" stroke-width="3" stroke-dasharray="6 6"/>
+<path d="M20.0,191.6 L44.0,191.6 L68.0,178.7 L92.0,165.8 L116.0,165.8 L140.0,152.9 L164.0,152.9 L188.0,152.9 L212.0,140.0 L236.0,127.1 L260.0,127.1 L284.0,127.1 L308.0,114.2 L332.0,114.2 L356.0,101.3 L380.0,101.3 L404.0,101.3 L428.0,101.3 L452.0,101.3 L476.0,101.3 L500.0,101.3 L524.0,101.3 L548.0,101.3 L572.0,101.3 L596.0,101.3 L620.0,101.3 L644.0,101.3 L668.0,101.3 L692.0,101.3 L716.0,101.3 L740.0,101.3" fill="none" stroke="#FFC21A" stroke-width="5"/>
+<circle cx="740.0" cy="101.3" r="8" fill="#FFC21A"/>
+<text x="610" y="85.3" fill="#FFC21A" font-size="20" font-weight="800">You 22%</text>
+<text x="610" y="146.2" fill="#D93B24" font-size="18" font-weight="700">Others 21%</text></svg></div></div>
+ <div class="p"><div class="h">WHO WANTS A TABLE TONIGHT</div><div class="hr"><span>5 PM</span><div class="bar"><i style="width:11%"></i></div><b>1</b></div><div class="hr"><span>6 PM</span><div class="bar"><i style="width:33%"></i></div><b>3</b></div><div class="hr"><span>7 PM</span><div class="bar"><i style="width:66%"></i></div><b>6</b></div><div class="hr"><span>7:30</span><div class="bar"><i style="width:44%"></i></div><b>4</b></div><div class="hr"><span>8 PM</span><div class="bar"><i style="width:88%"></i></div><b>8</b></div><div class="hr"><span>9 PM</span><div class="bar"><i style="width:22%"></i></div><b>2</b></div><div class="tip">Busiest at <b>8 PM</b>. You have 2 tables left then.</div></div>
+ <div class="p strip"><div class="h">YOUR TABLES TONIGHT</div><div class="row"><div class="sl open"><b>5</b><span>Open</span></div><div class="sl won"><b>6</b><span>Filled</span></div><div class="sl won"><b>6:30</b><span>Filled</span></div><div class="sl lost"><b>7</b><span>Lost</span></div><div class="sl won"><b>7:30</b><span>Filled</span></div><div class="sl open"><b>8</b><span>Open</span></div><div class="sl open"><b>8:30</b><span>Open</span></div><div class="sl won"><b>9</b><span>Filled</span></div><div class="sl lost"><b>9:30</b><span>Lost</span></div><div class="sl open"><b>10</b><span>Open</span></div></div></div>
+</div><div class="ex">EXAMPLE</div></body></html>

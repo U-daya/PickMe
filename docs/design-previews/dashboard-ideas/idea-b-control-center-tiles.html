@@ -1,0 +1,38 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="fonts.css"><style>
+*{box-sizing:border-box} body{margin:0;height:100vh;overflow:hidden;font-family:"Inter Tight",sans-serif;color:#fff;
+ background:#0B0B0C;color:#F5F1E8}
+.top{display:flex;justify-content:space-between;align-items:flex-end;padding:22px 34px 10px}
+.top h1{font-family:Anton;font-weight:400;font-size:44px;margin:0;line-height:1} .top span{color:#9A958C;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(6,1fr);grid-auto-rows:1fr;gap:16px;padding:14px 34px 28px;height:calc(100vh - 92px)}
+.t{background:#161618;border-radius:24px;padding:20px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
+.t .k{font-size:14px;color:#9A958C;font-weight:700} .t .v{font-family:Anton;font-size:46px;line-height:1}
+.t .s{font-size:14px;color:#9A958C}
+.on{background:#F5F1E8;color:#0B0B0C} .on .k,.on .s{color:rgba(10,10,12,.6)}
+.green{background:#D93B24;color:#F5F1E8} .green .k,.green .s{color:rgba(245,241,232,.8)}
+.gold{background:#FFC21A;color:#1A1200} .gold .k,.gold .s{color:rgba(26,18,0,.65)}
+.ico{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:22px;background:rgba(255,255,255,.14)}
+.on .ico{background:#0A0A0C;color:#fff} .green .ico{background:rgba(4,33,10,.15)} .gold .ico{background:rgba(26,18,0,.12)}
+.slider{grid-row:span 2;align-items:center;padding:18px 0} .slider .track{width:82px;flex:1;margin:14px 0;border-radius:24px;background:#2A2A2D;position:relative;overflow:hidden}
+.slider .fill{position:absolute;bottom:0;left:0;right:0;height:62%;background:#F5F1E8} .slider .mark{position:absolute;left:0;right:0;bottom:62%;text-align:center;font-family:Anton;font-size:28px;color:#0A0A0C;transform:translateY(120%)}
+.wide{grid-column:span 2} .big{grid-column:span 2;grid-row:span 2}
+.vs{display:flex;flex-direction:column;gap:10px} .bid{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-radius:16px;background:#222225;font-weight:700}
+.bid.me{background:#FFC21A;color:#0B0B0C} .bid b{font-family:Anton;font-size:26px;font-weight:400}
+.days{display:flex;gap:6px} .days i{flex:1;height:34px;border-radius:10px;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:13px;background:rgba(26,18,0,.14)} .days i.y{background:#1A1200;color:#FFC21A}
+.ex{position:fixed;right:14px;bottom:8px;font-size:11px;color:rgba(255,255,255,.35);letter-spacing:.1em}
+</style></head><body>
+<div class="top"><div><h1>NONNA VEE</h1><span>Italian · West Village</span></div><span>Tonight, Thu</span></div>
+<div class="grid">
+ <div class="t on" style="justify-content:flex-end"><div><div class="v">ON</div><div class="s">Your agent</div></div></div>
+ <div class="t green" style="justify-content:flex-end"><div><div class="v">Paid</div><div class="s">Pro · Whop</div></div></div>
+ <div class="t big"><div class="k">LIVE · GROUP OF 6 · 7:30</div><div class="vs"><div class="bid me"><span>You</span><b>22%</b></div><div class="bid"><span>Rival A</span><b>21%</b></div><div class="bid"><span>Rival B</span><b>18%</b></div></div><div class="s" style="color:#FFC21A;font-weight:800;font-size:20px">You're winning</div></div>
+ <div class="t slider"><div class="k">MAX DISCOUNT</div><div class="track"><div class="fill"></div><div class="mark">25%</div></div><div class="s">Start 15%</div></div>
+ <div class="t slider"><div class="k">MAX POINTS</div><div class="track"><div class="fill" style="height:50%"></div><div class="mark" style="bottom:50%">5x</div></div><div class="s">Start 3x</div></div>
+ <div class="t gold wide"><div class="k">SLOW NIGHTS · bids hardest</div><div class="days"><i class="y">M</i><i class="y">T</i><i class="y">W</i><i>T</i><i>F</i><i>S</i><i>S</i></div></div>
+ <div class="t"><div class="k">PERK</div><div><div class="v" style="font-size:30px">Free dessert</div></div></div>
+ <div class="t"><div class="k">MENU</div><div><div class="v" style="font-size:30px">Menu ✓</div><div class="s">from your website</div></div></div>
+ <div class="t wide"><div class="k">TONIGHT</div><div style="display:flex;gap:30px"><div><div class="v">12/20</div><div class="s">tables filled</div></div><div><div class="v" style="color:#FFC21A">4</div><div class="s">groups won</div></div></div></div>
+ <div class="t wide" style="grid-row:span 2"><div class="k">WHO'S ASKING</div><div style="display:flex;align-items:flex-end;gap:10px;height:220px">
+   <i style="flex:1;height:15%;background:#333336;border-radius:6px"></i><i style="flex:1;height:40%;background:#333336;border-radius:6px"></i><i style="flex:1;height:75%;background:#333336;border-radius:6px"></i><i style="flex:1;height:100%;background:#FFC21A;border-radius:6px"></i><i style="flex:1;height:30%;background:#333336;border-radius:6px"></i></div><div class="s" style="display:flex;justify-content:space-between"><span>6</span><span>7</span><span>7:30</span><span style="color:#FFC21A">8 PM</span><span>9</span></div></div>
+ <div class="t wide"><div class="k">MONEY TODAY</div><div><div class="v">$1,840</div></div></div>
+ <div class="t wide"><div class="k">GROUP RATING</div><div><div class="v">4.8★</div></div></div>
+</div><div class="ex">EXAMPLE</div></body></html>
