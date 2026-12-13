@@ -42,13 +42,16 @@ function occasionOk(m: Merchant, occasion: PlanRequest["occasion"]) {
   return true;
 }
 
-export async function collectOffers(req: PlanRequest, prefs?: Combined): Promise<{ offers: Offer[]; declined: string[]; funnel: Funnel }> {
+type Ranked = { m: Merchant; f: ReturnType<typeof fit> | null; score: number };
+
+// Average group rating (1-5) after dinner, if any
+const avgRating = (m: Merchant) => m.ratings?.length ? m.ratings.reduce((x, y) => x + y, 0) / m.ratings.length : 0;
+
+// Step 1, no Bilt calls: everyone on PickMe -> the places that fit this group, best first
+export async function rankPlaces(req: PlanRequest, prefs?: Combined) {
   const all = (await listMerchants()).filter((m) => m.active && (m.kind ?? "restaurant") === "restaurant");
   const declined: string[] = [];
-  // 1) Filters that need no Bilt call: day, group size, nightly cap, group's no-gos, the occasion, a cuisine they named
-  const passing: { m: Merchant; f: ReturnType<typeof fit> | null; score: number }[] = [];
-  const otherCuisine: typeof passing = []; // used only if nothing serves the cuisine they named
-  const otherArea: typeof passing = [];    // used only if nothing is in the area they named
+  const passing: Ranked[] = [], otherCuisine: Ranked[] = [], otherArea: Ranked[] = [];
   for (const m of all) {
     if (!m.rules.days.includes(req.dayName)) { declined.push(`${m.name}: not offering ${req.dayName}`); continue; }
     if (req.party < m.rules.minParty) { declined.push(`${m.name}: needs ${m.rules.minParty}+ people`); continue; }
@@ -57,8 +60,10 @@ export async function collectOffers(req: PlanRequest, prefs?: Combined): Promise
     if (f?.skip) { declined.push(`${m.name}: the group said no to ${m.tags?.[0] ?? m.short}`); continue; }
     const deal = m.rules.discountPct + 2 * (m.rules.pointsMultiplier - 1);
     const slowBonus = (m.rules.slowNights ?? []).includes(req.dayName) ? 6 : 0; // slow-night places are hungrier
-    const near = !req.area && HOME.some((h) => (m.area ?? m.address ?? "").includes(h)) ? 5 : 0; // no area named: nearby first
-    const entry = { m, f, score: (f?.score ?? 0) * 10 + deal + slowBonus + near + Math.random() * 4 };
+    const near = !req.area && !req.anywhere && HOME.some((h) => (m.area ?? m.address ?? "").includes(h)) ? 5 : 0; // nothing named: nearby first
+    // "Anywhere": best rated by groups, most picked, and places Bilt says match what this member books
+    const quality = avgRating(m) * (req.anywhere ? 6 : 2) + Math.min(m.stats?.wins ?? 0, 5) * (req.anywhere ? 3 : 1) + (m.liked ? (req.anywhere ? 8 : 3) : 0);
+    const entry = { m, f, score: (f?.score ?? 0) * 10 + deal + slowBonus + near + quality + Math.random() * 4 };
     if (req.area && !`${m.area ?? ""} ${m.address}`.toLowerCase().includes(req.area.toLowerCase())) { otherArea.push(entry); continue; }
     const cuisine = req.query && req.kind === "dining" ? req.query.replace(/s$/, "") : null;
     const tagText = `${(m.tags ?? []).join(" ")} ${m.short} ${m.name}`.toLowerCase();
@@ -67,15 +72,24 @@ export async function collectOffers(req: PlanRequest, prefs?: Combined): Promise
   if (!passing.length) passing.push(...otherCuisine);
   if (!passing.length) passing.push(...otherArea);
   passing.sort((a, b) => b.score - a.score);
-  // Nightly caps are a store read each, so only check them for the best candidates
-  const shortlist: typeof passing = [];
-  for (const p of passing) {
+  return { total: all.length, passing, declined };
+}
+
+// The 3 neighborhoods with the most fitting places, for "Where?"
+export function areaChoices(passing: Ranked[]) {
+  const count = new Map<string, number>();
+  for (const p of passing) { const a = (p.m.area ?? "").replace(/^The /, "").replace(" District", ""); if (a) count.set(a, (count.get(a) ?? 0) + 1); }
+  return [...count.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([a]) => a);
+}
+
+// Step 2: real open tables on Bilt for the best candidates, a few at a time, until enough places can compete
+export async function checkTables(req: PlanRequest, passing: Ranked[], declined: string[] = []) {
+  const shortlist: Ranked[] = [];
+  for (const p of passing) { // nightly caps are a store read each, so only check the best candidates
     if (shortlist.length >= SHORTLIST) break;
     if ((await winsOn(p.m.id, req.date)) >= p.m.rules.capPerNight) { declined.push(`${p.m.name}: already has ${p.m.rules.capPerNight} groups that night`); continue; }
     shortlist.push(p);
   }
-
-  // 2) Real open tables on Bilt, a few at a time, until we have enough places to compete
   const [from, to] = req.occasion === "lunch" || req.occasion === "brunch" ? ["11:00", "15:00"] : req.occasion === "drinks" ? ["20:00", "23:00"] : ["17:00", "22:00"];
   const found: any[] = [];
   let checked = 0;
@@ -99,9 +113,14 @@ export async function collectOffers(req: PlanRequest, prefs?: Combined): Promise
     }));
     found.push(...res.filter(Boolean));
   }
-  const offers = found.sort((a, b) => b.score - a.score).slice(0, MAX_OFFERS)
-    .map(({ score, ...o }, i) => ({ ...o, n: i + 1 }) as Offer);
-  return { offers, declined, funnel: { total: all.length, fit: passing.length, checked, open: found.length } };
+  const offers = found.sort((a, b) => b.score - a.score).slice(0, MAX_OFFERS).map(({ score, ...o }, i) => ({ ...o, n: i + 1 }) as Offer);
+  return { offers, checked, open: found.length };
+}
+
+export async function collectOffers(req: PlanRequest, prefs?: Combined): Promise<{ offers: Offer[]; declined: string[]; funnel: Funnel }> {
+  const { total, passing, declined } = await rankPlaces(req, prefs);
+  const { offers, checked, open } = await checkTables(req, passing, declined);
+  return { offers, declined, funnel: { total, fit: passing.length, checked, open } };
 }
 
 export function offerText(o: Offer, party: number, pitch?: string | null, askToBook = true) {

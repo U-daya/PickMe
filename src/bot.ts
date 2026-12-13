@@ -1,7 +1,7 @@
 // The group chat brain: preferences -> plan request -> competing offers -> automatic auction -> vote -> book
 // -> day-of follow-through (reminder, headcount, running late, rating).
-import { parsePlan, type PlanRequest } from "./parse.js";
-import { collectOffers, offerText, type Offer } from "./offers.js";
+import { parsePlan, AREAS, type PlanRequest } from "./parse.js";
+import { rankPlaces, areaChoices, checkTables, offerText, type Offer } from "./offers.js";
 import { book, cancel } from "./bilt/dining.js";
 import { reply, replyWithImage, showTyping, type Inbound } from "./chat/sendblue.js";
 import { getJSON, setJSON, k } from "./store.js";
@@ -24,6 +24,7 @@ type Session = {
   booked?: boolean; createdAt: string; winner?: number; reservationId?: string; bookingId?: string;
   votes?: Record<string, number>; voters?: number; round?: number; raises?: number; liveId?: string;
   awaitingGo?: boolean; // places are lined up; bidding starts when someone says yes
+  awaitingArea?: string[]; // PickMe asked "Where?" with these neighborhoods (then Anywhere)
 };
 const MAX_ROUNDS = 3; // agents keep bidding until nobody raises, at most this many rounds
 const SESSION_TTL_MS = 3 * 60 * 60 * 1000; // offers expire after 3 hours
@@ -141,6 +142,22 @@ export async function handle(msg: Inbound) {
   }
 
   // 0b) Places are lined up: a yes starts the bidding, a no drops it
+  if (session?.awaitingArea && !isNewPlan) {
+    const t = text.replace(/@?\bpick ?me\b[,:!]?\s*/g, "").trim();
+    const choices = session.awaitingArea;
+    const num = t.match(/^#?([1-9])\b/)?.[1];
+    let area: string | null | undefined;
+    if (num && +num <= choices.length) area = choices[+num - 1];
+    else if ((num && +num === choices.length + 1) || /\b(any|anywhere|wherever|idc|don'?t care|dont care|best|whatever|either)\b/.test(t)) area = null;
+    else area = choices.find((c) => t.includes(c.toLowerCase())) ?? (Object.entries(AREAS).find(([k]) => new RegExp(`\\b${k}\\b`).test(t))?.[1]);
+    if (area !== undefined) {
+      const req = { ...session.req, ...(area ? { area } : { anywhere: true }) };
+      session.awaitingArea = undefined; await saveSession(msg, session);
+      await logEvent({ type: "info", text: `Group picked ${area ?? "anywhere (best rated)"}` });
+      const ranked = await rankPlaces(req, session.prefs);
+      return lineUp(msg, req, session.prefs ?? combine({}), session.liveId!, session.voters ?? 1, ranked, true);
+    }
+  }
   const goText = text.replace(/@?\bpick ?me\b[,:!]?\s*/g, "").trim();
   if (session?.awaitingGo && !isNewPlan) {
     if (/^(yes|yess+|y|yeah|yea|yep|yup|sure|ok|okay|go|go ahead|do it|let'?s go|lets do it|bet|send it|👍)[!. ]*$/.test(goText)) {
@@ -185,23 +202,37 @@ export async function handle(msg: Inbound) {
   await logEvent({ type: "request", text: `Group asked: "${msg.text}" (${req.dayName} ${req.date}, ${req.party} people${prefs.people ? `; ${summary(prefs).replace(/^Your group's preferences /, "")}` : ""})` });
   const liveId = Math.random().toString(36).slice(2, 10);
   await setLive({ id: liveId, ask: msg.text, dayName: req.dayName, party: req.party, occasion: req.occasion, status: "collecting", round: 0, bids: [], raises: 0, startedAt: new Date().toISOString() });
-  const what = req.occasion === "drinks" ? "drinks spot" : `${req.occasion} deal`;
-  await reply(msg, "On it...");
-  const { offers, declined, funnel } = await collectOffers(req, prefs);
-  console.log(`[offers] ${offers.length} offers. Funnel ${JSON.stringify(funnel)}. Declined: ${declined.slice(0, 20).join("; ") || "none"}`);
-  await logEvent({ type: "info", text: `Checked ${funnel.total} places: ${funnel.fit} fit the group, ${funnel.open} had tables, top ${offers.length} compete` });
-  if (!offers.length) {
-    await patchLive(liveId, (s) => { s.status = "idle"; s.endedAt = new Date().toISOString(); });
-    return reply(msg, `Nothing open ${req.dayName} for ${req.party}. Another night?`);
-  }
-
+  const ranked = await rankPlaces(req, prefs);
+  console.log(`[offers] ${ranked.total} places, ${ranked.passing.length} fit. Declined: ${ranked.declined.slice(0, 15).join("; ") || "none"}`);
   const bot = (process.env.SENDBLUE_FROM_NUMBER ?? "").replace(/\D/g, "");
   const voters = msg.groupId ? msg.participants.filter((p) => p.replace(/\D/g, "") !== bot).length || 1 : 1;
-  await saveSession(msg, { kind: "dining", req, offers, prefs, createdAt: new Date().toISOString(), votes: {}, voters, liveId, raises: 0, awaitingGo: true });
+
+  // Lots of places fit and nobody named an area: ask one question before checking tables
+  const choices = !req.area ? areaChoices(ranked.passing) : [];
+  if (ranked.passing.length > 8 && choices.length >= 2) {
+    await saveSession(msg, { kind: "dining", req, offers: [], prefs, createdAt: new Date().toISOString(), votes: {}, voters, liveId, raises: 0, awaitingArea: choices });
+    const what = req.query ? `${req.query} spots` : req.occasion === "drinks" ? "bars" : `${req.occasion} spots`;
+    await logEvent({ type: "info", text: `${ranked.passing.length} of ${ranked.total} places fit. Asked the group where` });
+    return reply(msg, `${ranked.passing.length} ${what} fit. Where?\n${[...choices, "Anywhere (best rated)"].map((c, i) => `${i + 1} ${c}`).join(" · ")}`);
+  }
+  await reply(msg, "On it...");
+  return lineUp(msg, req, prefs, liveId, voters, ranked, false);
+}
+
+// Check real tables for the best places, then either ask "Reply yes" or (after "Where?") start right away
+async function lineUp(msg: Inbound, req: PlanRequest, prefs: Combined, liveId: string, voters: number, ranked: Awaited<ReturnType<typeof rankPlaces>>, goNow: boolean) {
+  const { offers, checked, open } = await checkTables(req, ranked.passing, ranked.declined);
+  console.log(`[offers] checked ${checked}, open ${open}, ${offers.length} compete`);
+  await logEvent({ type: "info", text: `Checked ${ranked.total} places: ${ranked.passing.length} fit the group, ${open} had tables, top ${offers.length} compete` });
+  if (!offers.length) {
+    await patchLive(liveId, (s) => { s.status = "idle"; s.endedAt = new Date().toISOString(); });
+    return reply(msg, `Nothing open ${req.dayName} for ${req.party}${req.area ? ` in ${req.area}` : ""}. Another night?`);
+  }
+  const session: Session = { kind: "dining", req, offers, prefs, createdAt: new Date().toISOString(), votes: {}, voters, liveId, raises: 0, awaitingGo: !goNow };
+  await saveSession(msg, session);
   await patchLive(liveId, (s) => { s.status = "collecting"; });
-  const head = funnel.total > offers.length
-    ? `${funnel.total} checked → ${funnel.fit} fit → ${funnel.open} open`
-    : `${offers.length} open ${req.dayName}`;
+  if (goNow) return startBidding(msg, session);
+  const head = ranked.total > offers.length ? `${ranked.total} checked → ${ranked.passing.length} fit → ${open} open` : `${offers.length} open ${req.dayName}`;
   return reply(msg, `${head}\nReply yes and the top ${offers.length} fight for you.`);
 }
 

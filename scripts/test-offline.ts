@@ -56,12 +56,12 @@ await step("100 places narrow down to 4 that compete", async () => {
   const { listMerchants, saveMerchants, DEFAULT_RULES } = await import("../src/merchants.js");
   const list = await listMerchants();
   const kinds = ["italian", "sushi", "steakhouse", "wine bar", "mexican", "korean"];
-  for (let i = 0; i < 100; i++) list.push({ kind: "restaurant", id: "fake" + i, name: "Place " + i, short: kinds[i % 6], address: "x", area: i % 2 ? "Chelsea" : "Williamsburg", active: true,
+  for (let i = 0; i < 100; i++) list.push({ kind: "restaurant", id: "fake" + i, name: "Place " + i, short: kinds[i % 6], address: "x", area: ["Williamsburg", "Chelsea", "SoHo"][Math.floor(i / 6) % 3], active: true,
     rules: { ...DEFAULT_RULES, days: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], minParty: 2 + (i % 5), discountPct: 5 + (i % 4) * 5, maxDiscountPct: 30, pointsMultiplier: 1 + (i % 3), maxPointsMultiplier: 5, capPerNight: 2, bidWith: "both", slowNights: ["Tue"] },
     tags: [kinds[i % 6]], stats: { offers: 0, wins: 0 } } as any);
   await saveMerchants(list);
-  await say("+1222", "@pickme italian dinner thursday, 4 of us?"); has(take(), /^1\d\d checked → \d+ fit → \d+ open\nReply yes/, "funnel and ask");
-  await say("+1111", "yeah"); const m = take();
+  await say("+1222", "@pickme italian dinner thursday, 4 of us?"); has(take(), /^\d+ italian spots fit\. Where\?\n1 \w+ · 2 \w+ · 3 \w+ · 4 Anywhere \(best rated\)$/, "asks where");
+  await say("+1111", "anywhere"); const m = take();
   const offers = m.filter((x) => /^#\d /.test(x));
   assert.ok(offers.length >= 2 && offers.length <= 4, `2 to 4 offers, got ${offers.length}`);
   has(m, /^Final\./, "they competed");
@@ -71,7 +71,16 @@ await step("a named area only brings places from there", async () => {
   await say("+1333", "@PickMe dinner in williamsburg friday, 3 of us"); has(take(), /Reply yes/, "lined up");
   await say("+1111", "yes"); const m = take();
   const picks = m.filter((x) => /^#\d Place (\d+)/.test(x)).map((x) => +x.match(/Place (\d+)/)![1]);
-  assert.ok(picks.length >= 2 && picks.every((n) => n % 2 === 0), `only Williamsburg places, got ${picks}`);
+  assert.ok(picks.length >= 2 && picks.every((n) => Math.floor(n / 6) % 3 === 0), `only Williamsburg places, got ${picks}`);
+  await say("+1111", "1"); await say("+1222", "1"); take();
+});
+await step("answering Where? with a number picks that area", async () => {
+  await say("+1333", "@PickMe italian dinner sunday, 4 of us"); const q = take().join("\n");
+  const first = q.match(/\n1 (\w+)/)?.[1]; assert.ok(first, `asked where, got ${q}`);
+  await say("+1222", "1"); const m = take();
+  const picks = m.filter((x) => /^#\d Place (\d+)/.test(x)).map((x) => +x.match(/Place (\d+)/)![1]);
+  const areaOf = (n: number) => ["Williamsburg", "Chelsea", "SoHo"][Math.floor(n / 6) % 3];
+  assert.ok(picks.length >= 1 && picks.every((n) => areaOf(n) === first), `only ${first}, got ${picks}`);
   await say("+1111", "1"); await say("+1222", "1"); take();
 });
 await step("results and rating", async () => {

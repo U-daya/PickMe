@@ -78,6 +78,7 @@ export async function importPlaces(): Promise<{ added: number; restaurants: numb
       list.push({
         kind: studio ? "studio" : "restaurant", id, name: m.name, short: (m.description ?? tags[0] ?? (studio ? job.q : "restaurant")).slice(0, 40),
         address: m.address?.street ?? job.area, area: m.address?.neighborhood ?? job.area.replace(" District", ""),
+        liked: (m.ranking?.why ?? []).some((w: string) => /similar to places/i.test(w)),
         active: true, rules: rulesFor(id, studio), tags: tags.length ? tags : [studio ? job.q : "restaurant"], stats: { offers: 0, wins: 0 },
       });
       added++;

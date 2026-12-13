@@ -24,6 +24,7 @@ export type Merchant = {
   short: string;
   address: string;
   area?: string; // neighborhood, from the Bilt search it was imported with
+  liked?: boolean; // Bilt ranked it "similar to places this member books"
   active: boolean; // only active (paying) restaurants can send offers
   rules: Rules;
   whop?: { email?: string; membershipId?: string; status?: string; updatedAt?: string };

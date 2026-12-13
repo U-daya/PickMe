@@ -7,6 +7,7 @@ export type PlanRequest = {
   preferredTime: string; // "19:30"
   occasion: "dinner" | "lunch" | "brunch" | "drinks" | "workout";
   area?: string; // a neighborhood they named, like "williamsburg"
+  anywhere?: boolean; // they said any area is fine: best-rated places first
   query?: string; // for workouts: "spin", "barre", "yoga"; for food: a cuisine like "italian" or "sushi"
 };
 
