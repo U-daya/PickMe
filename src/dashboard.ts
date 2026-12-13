@@ -153,7 +153,11 @@ ${fontCss}
   .dot { width: 7px; height: 7px; border-radius: 50%; background: #3A3A3E; display: inline-block; margin-right: 8px; vertical-align: middle; }
   .dot.on { background: var(--red); }
 
-  #net { display: block; width: 100%; height: 460px; border: 1px solid var(--line); border-radius: 10px; background: #0E0E0F; }
+  #net { display: block; width: 100%; height: 520px; border: 1px solid var(--line); border-radius: 10px; background: #0E0E0F; }
+  .netwrap { position: relative; }
+  .netwrap #net3d { position: absolute; inset: 1px; width: calc(100% - 2px); height: calc(100% - 2px); border-radius: 10px; pointer-events: none; }
+  .netwrap.three #net { background: transparent; position: relative; }
+  .netwrap.three { background: #080707; border-radius: 10px; }
   /* Live trace */
   .tracebox { border: 1px solid var(--line); border-radius: 10px; padding: 6px 6px 4px; background: #0E0E0F; }
   #traceHead { border-bottom: 1px solid var(--line); }
@@ -459,6 +463,8 @@ ${dockCss}
   </div>
 </div>
 ${dockHtml}
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+<script type="module">import * as THREE from "three"; window.THREE = THREE; window.dispatchEvent(new Event("three-ready"));</script>
 <button type="button" class="simfriends admin-only" id="pairFriends" hidden>Simulate friends</button>
 
 <script>
@@ -764,7 +770,7 @@ function netBuild() {
   const order = list.map(m => [m, seeded(m.id + "pos")()]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
   order.forEach((m, i) => {
     const y = 1 - (i + 0.5) / N * 2, r = Math.sqrt(1 - y * y), th = golden * i, d = 0.95 + seeded(m.id)() * 0.06;
-    const n = { name: m.name, area: m.area || "", on: m.active, x: Math.cos(th) * r * d, y: y * d, z: Math.sin(th) * r * d };
+    const n = { name: m.name, area: m.area || "", on: m.active, ph: seeded(m.id + "ph")(), x: Math.cos(th) * r * d, y: y * d, z: Math.sin(th) * r * d };
     NET.nodes.push(n); NET.byName[m.name] = n;
   });
   NET.areas = [...new Set(list.map(m => m.area).filter(Boolean))];
@@ -820,15 +826,16 @@ function netStart(canvas) {
   let drag = null;
   canvas.style.cursor = "grab"; canvas.style.touchAction = "none";
   canvas.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, ry: NET.ry || 0, rx: NET.rx || 0 }; canvas.setPointerCapture(e.pointerId); canvas.style.cursor = "grabbing"; });
-  canvas.addEventListener("pointermove", (e) => { if (!drag) return; NET.ry = drag.ry + (e.clientX - drag.x) * 0.008; NET.rx = Math.max(-1.2, Math.min(1.2, drag.rx + (e.clientY - drag.y) * 0.008)); if (CALM) netDraw(ctx); });
+  canvas.addEventListener("pointermove", (e) => { if (!drag) return; NET.ry = drag.ry + (e.clientX - drag.x) * 0.008; NET.rx = Math.max(-1.2, Math.min(1.2, drag.rx + (e.clientY - drag.y) * 0.008)); if (CALM) { net3Draw(); netDraw(ctx); } });
   const end = () => { drag = null; canvas.style.cursor = "grab"; };
   canvas.addEventListener("pointerup", end); canvas.addEventListener("pointercancel", end);
   cancelAnimationFrame(NET.raf);
-  const frame = () => { if (!document.body.contains(canvas)) return; NET.t += CALM ? 0 : 1 / 60; netDraw(ctx); NET.raf = requestAnimationFrame(frame); };
+  const frame = () => { if (!document.body.contains(canvas)) return; NET.t += CALM ? 0 : 1 / 60; net3Draw(); netDraw(ctx); NET.raf = requestAnimationFrame(frame); };
   frame();
 }
 function netDraw(ctx) {
-  const { w, h, t } = NET, cx = w / 2, cy = h / 2, R = Math.min(w, h) * 0.4;
+  const { w, h, t } = NET; NET.bob = CALM ? 0 : Math.sin(t * 0.7) * 7;
+  const cx = w / 2, cy = h / 2 + NET.bob, R = Math.min(w, h) * 0.4;
   ctx.clearRect(0, 0, w, h);
   const ay = t * 0.06 + (NET.ry || 0), ax = 0.3 + (NET.rx || 0), cyA = Math.cos(ay), syA = Math.sin(ay), cxA = Math.cos(ax), sxA = Math.sin(ax);
   const P = (x, y, z) => {
@@ -837,11 +844,12 @@ function netDraw(ctx) {
     const f = 3.2 / (3.2 - z2);
     return { x: cx + x1 * R * f, y: cy + y2 * R * f, f, d: (z2 + 1) / 2 };
   };
-  ctx.strokeStyle = "rgba(245,241,232,.06)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy, R * 1.03, 0, 6.283); ctx.stroke();
-  // Restaurants: separate lights, back to front
-  NET.nodes.map(n => [n, P(n.x, n.y, n.z)]).sort((a, b) => a[1].d - b[1].d).forEach(([n, p]) => {
-    const a = 0.18 + 0.82 * p.d, r = (n.on ? 2.4 : 1.4) * p.f;
-    if (n.on) { ctx.fillStyle = "rgba(217,59,36," + (0.14 * a) + ")"; ctx.beginPath(); ctx.arc(p.x, p.y, r * 3, 0, 6.283); ctx.fill(); }
+  if (!NET3.ok) { ctx.strokeStyle = "rgba(245,241,232,.06)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy, R * 1.03, 0, 6.283); ctx.stroke(); }
+  // Restaurants: separate lights, back to front (with the 3D ball on, the ones behind it are hidden)
+  NET.nodes.map(n => [n, P(n.x * 1.06, n.y * 1.06, n.z * 1.06)]).sort((a, b) => a[1].d - b[1].d).forEach(([n, p]) => {
+    const pu = CALM ? 0.5 : 0.5 + 0.5 * Math.sin(t * 1.7 + (n.ph || 0) * 6.283);
+    const a = 0.18 + 0.82 * p.d, r = (n.on ? 2.2 + 0.9 * pu : 1.4) * p.f;
+    if (n.on) { ctx.fillStyle = "rgba(217,59,36," + ((0.08 + 0.16 * pu) * a) + ")"; ctx.beginPath(); ctx.arc(p.x, p.y, r * (1.8 + 0.9 * pu), 0, 6.283); ctx.fill(); }
     ctx.fillStyle = n.on ? "rgba(255,120,92," + a + ")" : "rgba(154,149,140," + (0.45 * a) + ")"; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 6.283); ctx.fill();
   });
   // Hubs: one golden pass per group. The live group sits at the core, earlier groups around it, dimmer.
@@ -860,7 +868,7 @@ function netDraw(ctx) {
     const top = Math.max(1, ...g.bids.map(b => b.value));
     g.bids.forEach(b => {
       const n = NET.byName[b.name]; if (!n) return;
-      const np = P(n.x, n.y, n.z), k = b.value / top;
+      const np = P(n.x * 1.06, n.y * 1.06, n.z * 1.06), k = b.value / top;
       const won = g.booked && b.name === g.winner;
       ctx.strokeStyle = won ? "rgba(255,194,26," + (0.95 * g.alpha) + ")" : b.out ? "rgba(154,149,140," + (0.25 * g.alpha) + ")" : b.lead ? "rgba(255,194,26," + (0.8 * g.alpha) + ")" : "rgba(255,214,120," + ((0.15 + 0.45 * k) * g.alpha) + ")";
       ctx.lineWidth = (won ? 2.6 : b.lead ? 2 : 0.8 + 1.2 * k) * (g.live ? 1 : 0.6);
@@ -874,7 +882,7 @@ function netDraw(ctx) {
   NET.pulses.forEach(m => {
     m.t += CALM ? 1 : 0.02; if (m.t < 0) return;
     const g = NET.hubs[m.hub], n = NET.byName[m.name]; if (!g || !g.p || !n) { m.t = 1; return; }
-    const np = P(n.x, n.y, n.z), e = m.dir > 0 ? m.t : 1 - m.t;
+    const np = P(n.x * 1.06, n.y * 1.06, n.z * 1.06), e = m.dir > 0 ? m.t : 1 - m.t;
     const x = np.x + (g.p.x - np.x) * e, y = np.y + (g.p.y - np.y) * e;
     ctx.fillStyle = "rgba(255,194,26,.25)"; ctx.beginPath(); ctx.arc(x, y, 7, 0, 6.283); ctx.fill();
     ctx.fillStyle = "#FFC21A"; ctx.beginPath(); ctx.arc(x, y, 3, 0, 6.283); ctx.fill();
@@ -926,7 +934,7 @@ function netDraw(ctx) {
   // Names and offers next to the live bidders
   const placed = [], live = hubs.find(g => g.live);
   if (live) live.bids.forEach(b => {
-    const n = NET.byName[b.name]; if (!n || !b.label) return; const np = P(n.x, n.y, n.z);
+    const n = NET.byName[b.name]; if (!n || !b.label) return; const np = P(n.x * 1.06, n.y * 1.06, n.z * 1.06);
     ctx.font = (b.lead ? "800 13px" : "700 12px") + " 'Inter Tight', sans-serif"; ctx.textAlign = "left";
     const lw = ctx.measureText(b.label).width + 50; let lx = np.x + 10, ly = np.y + 4;
     if (lx + lw > w - 8) lx = np.x - 10 - lw + 50;
@@ -942,9 +950,64 @@ function netDraw(ctx) {
 }
 function renderNet(A) {
   const box = $("netBox");
-  if (!box.querySelector("canvas")) { box.innerHTML = '<canvas id="net" aria-label="Restaurants as a turning sphere of nodes, with each deal as a cube beside the restaurant offering it; the best live deal sits at the core"></canvas>'; netSync(A); netStart($("net")); }
+  if (!box.querySelector("#net")) { box.innerHTML = '<div class="netwrap" id="netWrap"><canvas id="net3d" aria-hidden="true"></canvas><canvas id="net" aria-label="Every restaurant as a light on a turning ball of cubes, with a golden pass for each group and lines to the places bidding for it"></canvas></div>'; NET3.ok = false; netSync(A); netStart($("net")); }
   else netSync(A);
 }
+
+/* The 3D layer behind the sphere: a hovering ball of red embers that pulse at their own pace, with a few gold sparks
+   and a soft glow. It turns and floats with the places and passes drawn on top. */
+const NET3 = { ok: false };
+function net3Init() {
+  const T = window.THREE, cv = $("net3d");
+  if (!T || !cv || NET3.ok) return NET3.ok;
+  let r;
+  try { r = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); } catch (e) { return false; }
+  const pr = Math.min(2, window.devicePixelRatio || 1);
+  r.setPixelRatio(pr); r.setClearColor(0x000000, 0);
+  const scene = new T.Scene(), cam = new T.PerspectiveCamera(42, 1, 0.1, 50);
+  cam.position.set(0, 0, 3.2);
+  const ball = new T.Group(); ball.rotation.order = "XYZ"; scene.add(ball);
+  const rnd = seeded("pickme-embers");
+  const VS = "attribute float phase; attribute float sz; uniform float t; uniform float pr; varying float vA; void main() { vec3 p = position * (1.0 + 0.03 * sin(t * 0.9 + phase * 3.0)); vec4 mv = modelViewMatrix * vec4(p, 1.0); float pulse = 0.5 + 0.5 * sin(t * 1.7 + phase * 6.2831); vA = pulse; gl_PointSize = sz * (0.65 + 0.7 * pulse) * pr * (3.2 / -mv.z); gl_Position = projectionMatrix * mv; }";
+  const FS = "uniform vec3 col; varying float vA; void main() { float d = length(gl_PointCoord - vec2(0.5)); float a = smoothstep(0.5, 0.0, d); a = a * a; gl_FragColor = vec4(col * (0.5 + 0.8 * vA), a * (0.15 + 0.7 * vA)); }";
+  const layer = (n, color, s0, s1, d0, d1) => {
+    const pos = [], ph = [], sz = [];
+    for (let i = 0; i < n; i++) {
+      const u = rnd() * 2 - 1, th = rnd() * Math.PI * 2, rr = Math.sqrt(1 - u * u), d = d0 + Math.pow(rnd(), 1.6) * (d1 - d0);
+      pos.push(Math.cos(th) * rr * d, u * d, Math.sin(th) * rr * d); ph.push(rnd()); sz.push(s0 + rnd() * (s1 - s0));
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setAttribute("phase", new T.Float32BufferAttribute(ph, 1)); g.setAttribute("sz", new T.Float32BufferAttribute(sz, 1));
+    const m = new T.ShaderMaterial({ uniforms: { t: { value: 0 }, pr: { value: pr }, col: { value: new T.Color(color) } }, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, blending: T.AdditiveBlending });
+    ball.add(new T.Points(g, m)); return m;
+  };
+  const mats = [layer(2200, 0xD93B24, 2, 5, 0.9, 1.0), layer(420, 0xFF6A48, 4, 8, 0.94, 1.0), layer(50, 0xFFC21A, 6, 10, 0.92, 1.0)];
+  const gc = document.createElement("canvas"); gc.width = gc.height = 256; const gx = gc.getContext("2d"); const gr = gx.createRadialGradient(128, 128, 0, 128, 128, 128); gr.addColorStop(0, "rgba(217,59,36,0.32)"); gr.addColorStop(0.5, "rgba(191,47,26,0.1)"); gr.addColorStop(1, "rgba(0,0,0,0)"); gx.fillStyle = gr; gx.fillRect(0, 0, 256, 256);
+  const glow = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(gc), blending: T.AdditiveBlending, depthWrite: false })); glow.position.z = -1.2; scene.add(glow);
+  Object.assign(NET3, { ok: true, r, scene, cam, ball, mats, glow, w: 0, h: 0 });
+  $("netWrap").classList.add("three");
+  return true;
+}
+function net3Size(w, h) {
+  if (!NET3.ok || !w || !h) return;
+  NET3.r.setSize(w, h, false);
+  const R = Math.min(w, h) * 0.4;
+  NET3.cam.aspect = w / h; NET3.cam.fov = 2 * Math.atan(h / (2 * R * 3.2)) * 180 / Math.PI; NET3.cam.updateProjectionMatrix();
+  NET3.w = w; NET3.h = h; NET3.R = R;
+}
+function net3Draw() {
+  if (!NET3.ok && !net3Init()) return;
+  if (!document.body.contains(NET3.r.domElement)) { NET3.ok = false; return; }
+  if (NET3.w !== NET.w || NET3.h !== NET.h) net3Size(NET.w, NET.h);
+  const t = NET.t, X = NET3;
+  X.ball.rotation.y = t * 0.06 + (NET.ry || 0); X.ball.rotation.x = -(0.3 + (NET.rx || 0));
+  const lift = -(NET.bob || 0) / (X.R || 200);
+  X.ball.position.y = lift; X.glow.position.y = lift;
+  const g = 4 + 0.35 * Math.sin(t * 1.1); X.glow.scale.set(g, g, 1);
+  X.mats.forEach(m => { m.uniforms.t.value = t; });
+  X.r.render(X.scene, X.cam);
+}
+window.addEventListener("three-ready", () => { if ($("net3d")) net3Init(); });
 
 /* ---------- Close-up of one group's golden pass (group tab) ----------
    The pass in the middle, its places around it with their live deal. The winner moves in next to the pass and turns gold. */
