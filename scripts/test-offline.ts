@@ -83,6 +83,18 @@ await step("answering Where? with a number picks that area", async () => {
   assert.ok(picks.length >= 1 && picks.every((n) => areaOf(n) === first), `only ${first}, got ${picks}`);
   await say("+1111", "1"); await say("+1222", "1"); take();
 });
+await step("no group size: PickMe asks, a bare 3 means 3 people, changes restart it", async () => {
+  await say("+1333", "@PickMe korean dinner monday"); has(take(), /^How many of you\?$/, "asks how many");
+  await say("+1111", "3"); has(take(), /Where\?|Reply yes/, "goes on");
+  assert.equal((await getLive())?.party, 3, "3 people, not pick #3");
+  const goOn = async (prev: string[] = take()) => { const q = prev.join("\n"); if (/Where\?/.test(q)) await say("+1111", "anywhere"); else await say("+1111", "yes"); return take(); };
+  await say("+1222", "@pickme make it tuesday"); let m = await goOn(); has(m, /^Final\./, "replanned for tuesday and they competed");
+  assert.equal((await getLive())?.dayName, "Tue");
+  await say("+1222", "4 of us"); m = take(); assert.ok(!m.some((x) => /^\+1 /.test(x)), "4 of us is not a vote");
+  assert.equal((await getLive())?.party, 4, "party changed to 4");
+  m = await goOn(m); has(m, /^Final\./, "competed again");
+  await say("+1111", "1"); await say("+1222", "1"); has(take(), /^You're in/, "booked");
+});
 await step("results and rating", async () => {
   const r = await results(); assert.ok(r.total.groups >= 1); assert.ok(r.total.seats >= 5);
   const res = await app.request(`/api/bookings/${r.bookings[0].id}/rate`, { method: "POST" }); assert.equal(res.status, 200); take();

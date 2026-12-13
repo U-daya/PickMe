@@ -83,14 +83,14 @@ export function areaChoices(passing: Ranked[]) {
 }
 
 // Step 2: real open tables on Bilt for the best candidates, a few at a time, until enough places can compete
-export async function checkTables(req: PlanRequest, passing: Ranked[], declined: string[] = []) {
+export async function checkTables(req: PlanRequest, passing: Ranked[], declined: string[] = [], wholeDay = false) {
   const shortlist: Ranked[] = [];
   for (const p of passing) { // nightly caps are a store read each, so only check the best candidates
     if (shortlist.length >= SHORTLIST) break;
     if ((await winsOn(p.m.id, req.date)) >= p.m.rules.capPerNight) { declined.push(`${p.m.name}: already has ${p.m.rules.capPerNight} groups that night`); continue; }
     shortlist.push(p);
   }
-  const [from, to] = req.occasion === "lunch" || req.occasion === "brunch" ? ["11:00", "15:00"] : req.occasion === "drinks" ? ["20:00", "23:00"] : ["17:00", "22:00"];
+  const [from, to] = wholeDay ? ["11:00", "23:00"] : req.occasion === "lunch" || req.occasion === "brunch" ? ["11:00", "15:00"] : req.occasion === "drinks" ? ["20:00", "23:00"] : ["17:00", "22:00"];
   const found: any[] = [];
   let checked = 0;
   for (let i = 0; i < shortlist.length && found.length < MAX_OFFERS; i += AT_ONCE) {
