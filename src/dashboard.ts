@@ -563,11 +563,11 @@ function renderRace(box, A, mineView) {
     if (!el) { el = document.createElement("div"); el.id = "pl-" + b.n; el.className = "place"; el.innerHTML = '<span class="nm"></span><b class="deal2"></b><small></small>'; arena.appendChild(el); }
     el.style.left = pos[b.n].x + "%"; el.style.top = pos[b.n].y + "%";
     const isLead = lead && b.n === lead.n;
-    el.classList.toggle("me", !!b.me); el.classList.toggle("lead", !!isLead); el.classList.toggle("out", b.last === "passed");
+    el.classList.toggle("me", !!b.me); el.classList.toggle("lead", !!isLead); el.classList.toggle("out", !isLead && b.last === "passed");
     el.querySelector(".nm").innerHTML = esc(b.me && !admin ? "You" : b.name) + (isLead ? ' <em class="best">' + (A.status === "booked" ? "won" : "best") + '</em>' : "");
     el.querySelector(".deal2").textContent = fmtDeal(b);
     const maxTxt = b.me && r ? "max " + [r.maxDiscountPct ?? r.discountPct].map(x => x + "%")[0] + " + " + (r.maxPointsMultiplier ?? r.pointsMultiplier) + "x" : "";
-    el.querySelector("small").textContent = b.last === "passed" ? "dropped out" : b.last === "raised" ? "just raised" + (maxTxt ? ", " + maxTxt : "") : b.last === "held" ? "holding" + (maxTxt ? ", " + maxTxt : "") : maxTxt || "opened";
+    el.querySelector("small").textContent = isLead && A.status === "booked" ? "the group picked this" : b.last === "passed" ? "dropped out" : b.last === "raised" ? "just raised" + (maxTxt ? ", " + maxTxt : "") : b.last === "held" ? "holding" + (maxTxt ? ", " + maxTxt : "") : maxTxt || "opened";
     if (el.dataset.v && +el.dataset.v !== b.value && !CALM) { el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump"); }
     el.dataset.v = b.value;
   });
@@ -793,7 +793,7 @@ function netSync(A) {
     g.live = isLive; g.party = isLive ? A.party : s.party; g.day = isLive ? A.dayName : ""; g.time = isLive && A.bids[0] ? A.bids[0].time : "";
     if (isLive) {
       const lead = leader(A);
-      g.bids = A.bids.map(b => ({ name: b.name, value: b.value, out: b.last === "passed", lead: !!(lead && lead.n === b.n), label: b.name + "  " + fmtDeal(b), sig: b.value + "|" + b.last }));
+      g.bids = A.bids.map(b => ({ name: b.name, value: b.value, out: b.last === "passed" && !(lead && lead.n === b.n), lead: !!(lead && lead.n === b.n), label: b.name + "  " + fmtDeal(b), sig: b.value + "|" + b.last }));
       g.booked = A.status === "booked"; g.winner = g.booked && lead ? lead.name : "";
       g.bids.forEach(b => {
         if (g.sigs[b.name] != null && g.sigs[b.name] !== b.sig) {
@@ -972,7 +972,7 @@ function renderClose(A) {
   const lead = leader(A), booked = A.status === "booked", k = bids.length;
   bids.forEach((b, i) => {
     const ang = -Math.PI / 2 + (i + 0.5) * 2 * Math.PI / Math.max(k, 1);
-    const win = booked && lead && b.n === lead.n, out = b.last === "passed", best = !booked && lead && b.n === lead.n;
+    const win = booked && lead && b.n === lead.n, out = !win && b.last === "passed", best = !booked && lead && b.n === lead.n;
     const r = win ? 0.6 : 1, x = 50 + Math.cos(ang) * 36 * r, y = 50 + Math.sin(ang) * 33 * r;
     if (!CU.pos[b.n]) CU.pos[b.n] = { x: x, y: y };
     CU.to[b.n] = { x: x, y: y };
@@ -1030,7 +1030,7 @@ function renderTrace(A, events, until) {
   if (!box.querySelector("#traceWrap")) BARS.key = "";
   if (!box.querySelector("#traceWrap")) box.innerHTML = '<div class="racehead"><b id="swTitle"></b><span><span id="swStatus"></span> <span class="timer" id="raceTimer"></span></span></div><div class="tracebox"><div id="traceHead"></div><div class="tracewrap" id="traceWrap"></div></div><div class="tracefoot" id="traceFoot"></div><div id="swVerdict"></div>';
   const on = state.merchants.filter(m => m.active).length;
-  $("swTitle").textContent = state.merchants.length.toLocaleString("en-US") + " places, " + on + " agents on" + (A && A.bids ? ", " + A.bids.length + " in this negotiation" : "");
+  $("swTitle").textContent = state.merchants.length.toLocaleString("en-US") + " places, " + on.toLocaleString("en-US") + " agents on" + (A && A.bids ? ", " + A.bids.length + " in this negotiation" : "");
   $("swStatus").textContent = A && A.bids ? (STATUS[A.status] || A.status) + ", group of " + A.party : "";
   $("raceTimer").textContent = elapsed(A);
   if (!A || !A.bids || !A.bids.length) { setHtml($("traceHead"), ""); setHtml($("traceWrap"), '<p class="empty">No negotiation running. When a group asks @PickMe, every message between the agents is traced here.</p>'); setHtml($("traceFoot"), ""); setHtml($("swVerdict"), ""); return; }
@@ -1040,8 +1040,11 @@ function renderTrace(A, events, until) {
   const num = (t) => { const m = (t || "").match(/([0-9]+)% [+] ([0-9]+)x/); return m ? { v: +m[1] + 2 * (+m[2] - 1), txt: m[1] + "% + " + m[2] + "x" } : null; };
   const names = [...A.bids].sort((a, b) => a.n - b.n).map(b => b.name);
   const pts = {}; names.forEach(n => pts[n] = []);
-  rows.forEach(r => { if (!pts[r.from]) return; const v = num(r.label); if (v) pts[r.from].push({ at: r.at, v: v.v, txt: v.txt, kind: r.kind, note: r.note || "" }); });
-  const all = rows.map(r => r.at), vals = names.flatMap(n => pts[n].map(p => p.v));
+  // Replay time: long waits (like the group taking minutes to vote) are squeezed to 3 seconds
+  const vt = new Map(); let clock = 0, prev = null;
+  rows.forEach(r => { if (prev !== null) clock += Math.min(3000, Math.max(0, r.at - prev)); prev = r.at; vt.set(r, clock); });
+  rows.forEach(r => { if (!pts[r.from]) return; const v = num(r.label); if (v) pts[r.from].push({ at: vt.get(r), v: v.v, txt: v.txt, kind: r.kind, note: r.note || "" }); });
+  const all = rows.map(r => vt.get(r)), vals = names.flatMap(n => pts[n].map(p => p.v));
   const key = A.id + "|" + names.join("|");
   if (BARS.key !== key) {
     BARS.key = key; BARS.playing = false;
@@ -1068,18 +1071,19 @@ function drawBars(t) {
     const n = B.names[+col.dataset.i], P = B.pts[n] || [];
     const now = [...P].reverse().find(p => p.at <= t), first = P[0];
     const h = (v) => 12 + (v - (B.vmin - 2)) / span * 88;
-    const out = now && now.kind === "pass", isLead = done && lead && n === lead.name;
-    col.className = "bcol" + (out ? " out" : isLead ? " lead" : "") + (now && t - now.at < 1800 && !done ? " moved" : "");
+    const isLead = done && lead && n === lead.name, out = !isLead && now && now.kind === "pass";
+    col.className = "bcol" + (isLead ? " lead" : out ? " out" : "") + (now && t - now.at < 1800 && !done ? " moved" : "");
     col.querySelector(".bfill").style.height = now ? h(now.v) + "%" : "0%";
     col.querySelector(".bstart").style.height = first && now ? h(first.v) + "%" : "0%";
-    col.querySelector(".bval").textContent = now ? (out ? "out" : now.txt) : "";
+    col.querySelector(".bval").textContent = isLead ? fmtDeal(lead) : now ? (out ? "out" : now.txt) : "";
     let q = "";
     if (now) q = now.kind === "open" ? "I'll start at " + now.txt : now.kind === "raise" ? "I'll beat that." : now.kind === "pass" ? (/limit/.test(now.note) ? "I'm out. Past my owner's limit." : "I'm out.") : now.kind === "hold" ? (/best deal/.test(now.note) ? "I'm already the best deal." : "I'll hold.") : "";
     if (isLead) q = A.status === "booked" ? "We won the group." : "I'm the best deal.";
     col.querySelector(".bq").textContent = q ? "“" + q + "”" : "";
   });
   const sc = $("bScrub"); if (sc && !B.dragging) sc.value = Math.round((t - B.t0) / (B.t1 - B.t0) * 1000);
-  const tm = $("bTime"); if (tm) tm.textContent = Math.max(0, Math.round((t - B.t0) / 1000)) + "s of " + Math.round((B.t1 - B.t0) / 1000) + "s";
+  const ms = (x) => { const s = Math.max(0, Math.round(x / 1000)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+  const tm = $("bTime"); if (tm) tm.textContent = ms(t - B.t0) + " / " + ms(B.t1 - B.t0);
 }
 function playBars() {
   const B = BARS; if (!B.A) return;
@@ -1098,7 +1102,7 @@ document.addEventListener("input", (e) => { if (e.target && e.target.id === "bSc
 /* ---------- Market view (admin) ---------- */
 function renderMarket() {
   $("strip").hidden = page === "audit"; setHtml($("headAct"), "");
-  setHtml($("where"), '<b>Market</b><span>' + state.merchants.length + ' places, ' + state.merchants.filter(m => m.active).length + ' agents on</span>');
+  setHtml($("where"), '<b>Market</b><span>' + state.merchants.length.toLocaleString("en-US") + ' places, ' + state.merchants.filter(m => m.active).length.toLocaleString("en-US") + ' agents on</span>');
   const t = market ? market.total : { groups: 0, seats: 0, slowSeats: 0, revenue: 0, fees: 0 };
   const paying = state.merchants.filter(m => m.whop && m.whop.status === "active").length;
   if ($("strip").dataset.sig !== "market") {
