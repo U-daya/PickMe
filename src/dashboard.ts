@@ -341,6 +341,10 @@ ${dockCss}
   .simctl { display: flex; margin-right: 6px; padding-right: 12px; border-right: 1px solid var(--line); gap: 8px; align-items: center; flex-shrink: 0; }
   .simnote { color: var(--gold); font-weight: 800; font-size: 13px; }
   .cols.focus { grid-template-columns: minmax(0, 1fr); }
+  .cols.two { grid-template-columns: 360px minmax(0, 1fr); }
+  .cols.two #colR { display: none; }
+  .cols.two #colM { border-right: 0; }
+  @media (max-width: 1099px) { .cols.two { grid-template-columns: 1fr; } }
   .cols.focus #colL, .cols.focus #colR { display: none; }
   .cols.focus #colM { border-right: 0; max-width: 1200px; margin: 0 auto; width: 100%; }
   .cols.focus #net { height: 58vh; }
@@ -349,13 +353,27 @@ ${dockCss}
   .simfriends:disabled { opacity: .6; cursor: wait; }
   @media (max-width: 1099px) { .simfriends { left: auto; right: 14px; bottom: 86px; } }
   .cu { position: relative; height: 58vh; min-height: 440px; border: 1px solid var(--line); border-radius: 10px; background: #0E0E0F; overflow: hidden; }
+  .cu { background: #080707; }
+  .cu #cu3d { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   .cu svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .cu line { stroke: #3A3A3E; stroke-width: 1.5; vector-effect: non-scaling-stroke; transition: stroke .4s; }
-  .cu line.best { stroke: var(--paper); }
+  .cu line { stroke-dasharray: 2 7; animation: cuflow 1.4s linear infinite; }
+  .cu line.out { animation: none; }
+  .cu line.win { stroke-dasharray: none; filter: drop-shadow(0 0 4px rgba(255,194,26,.8)); }
+  @keyframes cuflow { to { stroke-dashoffset: -9; } }
+  .cu-p i { animation: cupulse 2.2s ease-in-out infinite; }
+  .cu-p.win i { animation: cupulsegold 1.6s ease-in-out infinite; }
+  .cu-p.out i { animation: none; }
+  @keyframes cupulse { 0%, 100% { box-shadow: 0 0 0 4px rgba(217,59,36,.18), 0 0 10px rgba(217,59,36,.5); } 50% { box-shadow: 0 0 0 9px rgba(217,59,36,.08), 0 0 22px rgba(217,59,36,.85); } }
+  @keyframes cupulsegold { 0%, 100% { box-shadow: 0 0 0 6px rgba(255,194,26,.2), 0 0 14px rgba(255,194,26,.6); } 50% { box-shadow: 0 0 0 12px rgba(255,194,26,.06), 0 0 30px rgba(255,194,26,.95); } }
+  .cu-pass { animation: cuhover 5s ease-in-out infinite; }
+  @keyframes cuhover { 0%, 100% { transform: translate(-50%, -50%) rotate(-4deg) translateY(0); } 50% { transform: translate(-50%, -54%) rotate(-2.5deg) translateY(0); } }
+  @media (prefers-reduced-motion: reduce) { .cu line, .cu-p i, .cu-pass { animation: none; } }
+  .cu line { stroke: rgba(245,241,232,.35); stroke-width: 1.5; vector-effect: non-scaling-stroke; transition: stroke .4s; }
+  .cu line.lead { stroke: var(--paper); }
   .cu line.win { stroke: var(--gold); stroke-width: 3; }
   .cu line.out { stroke: #2A2A2D; stroke-dasharray: 4 6; }
   .cu-head { position: absolute; top: 12px; left: 14px; right: 14px; display: flex; justify-content: space-between; font: 700 12px "Inter Tight", sans-serif; color: var(--muted); z-index: 4; }
-  .cu-pass { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-4deg); width: 230px; padding: 16px 18px; border-radius: 12px; background: linear-gradient(135deg, #F2C14E, #C8961E); color: #2A1C05; box-shadow: 0 20px 50px rgba(0,0,0,.5); z-index: 2; }
+  .cu-pass { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-4deg); width: 230px; padding: 16px 18px; border-radius: 12px; background: linear-gradient(135deg, #F2C14E, #C8961E); color: #2A1C05; box-shadow: 0 24px 60px rgba(0,0,0,.6), 0 0 40px rgba(255,194,26,.18); z-index: 2; }
   .cu-pass small { font: 700 10px "DM Mono", monospace; letter-spacing: .12em; opacity: .8; }
   .cu-pass b { display: block; font: 400 34px/1 Anton, sans-serif; margin: 6px 0 4px; }
   .cu-pass span { font-weight: 700; font-size: 13px; }
@@ -369,7 +387,7 @@ ${dockCss}
   .cu-p.l { transform: translate(-100%, -50%); grid-template-columns: auto 14px; text-align: right; }
   .cu-p.l i { grid-column: 2; margin-left: 0; margin-right: -7px; }
   .cu-p.l b, .cu-p.l span, .cu-p.l em { grid-column: 1; }
-  .cu-p.best em { color: var(--paper); }
+  .cu-p.lead em { color: var(--paper); }
   .cu-p.win i { background: var(--gold); box-shadow: 0 0 0 6px rgba(255,194,26,.2); }
   .cu-p.win b, .cu-p.win span, .cu-p.win em { color: var(--gold); }
   .cu-p.out { opacity: .45; }
@@ -527,7 +545,7 @@ function leader(A) {
   if (A.winner) return A.bids.find(b => b.n === A.winner) || null;
   return [...A.bids].filter(b => b.last !== "passed").sort((a, b) => b.value - a.value)[0] || null;
 }
-const STATUS = { collecting: "Collecting offers", bidding: "Bidding", voting: "Group is voting", booked: "Booked", idle: "No offers" };
+const STATUS = { collecting: "Collecting offers", bidding: "Bidding", voting: "Group is voting", booked: "Booked", idle: "Stopped" };
 
 // The live auction as "the pull": places sit around the group of friends, and the group drifts toward
 // the best deal as agents raise. Elements are kept between polls so the movement glides.
@@ -740,15 +758,10 @@ function renderPlace() {
   renderRace($("raceBox"), L(), true);
   setHtml($("feedBox"), thinkingHtml(L(), true) + feedHtml(mine ? mine.events || [] : [], "Every move and why"));
 
-  // Right: money
-  const row = (mine ? mine.rows : []).find(x => x.id === m.id) || { offers: 0, wins: 0, seats: 0, slowSeats: 0, revenue: 0, discountGiven: 0, fee: 0, kept: 0 };
-  if (!$("colR").querySelector(".money")) $("colR").innerHTML = moneyHtml();
-  const R = $("colR"), c = (k) => R.querySelector('[data-c="' + k + '"]'), t = (k) => R.querySelector('[data-t="' + k + '"]');
-  countTo(c("seats"), row.seats); t("slow").textContent = "seats filled, " + row.slowSeats + " on slow nights";
-  countTo(c("revenue"), row.revenue, money); countTo(c("kept"), row.kept || 0, money);
-  t("kept").textContent = "you kept, after " + money(row.discountGiven || 0) + " in discounts and a " + money(row.fee) + " PickMe fee";
-  setHtml($("bkList"), bookingsMini(mine ? mine.bookings : []));
-  if (lastWins != null && row.wins > lastWins) { toast("You won a group"); R.querySelectorAll(".money").forEach(el => { el.classList.remove("chg"); void el.offsetWidth; el.classList.add("chg"); }); }
+  // No money column in the owner view; just say when the place wins a group
+  const row = (mine ? mine.rows : []).find(x => x.id === m.id) || { wins: 0 };
+  setHtml($("colR"), "");
+  if (lastWins != null && row.wins > lastWins) toast("You won a group");
   lastWins = row.wins;
 }
 
@@ -957,17 +970,17 @@ function renderNet(A) {
 /* The 3D layer behind the sphere: a hovering ball of red embers that pulse at their own pace, with a few gold sparks
    and a soft glow. It turns and floats with the places and passes drawn on top. */
 const NET3 = { ok: false };
-function net3Init() {
-  const T = window.THREE, cv = $("net3d");
-  if (!T || !cv || NET3.ok) return NET3.ok;
+// A WebGL scene with a ball of pulsing embers (used by the sphere and the group close-up)
+function emberScene(cv, seed, k) {
+  const T = window.THREE;
   let r;
-  try { r = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); } catch (e) { return false; }
+  try { r = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); } catch (e) { return null; }
   const pr = Math.min(2, window.devicePixelRatio || 1);
   r.setPixelRatio(pr); r.setClearColor(0x000000, 0);
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(42, 1, 0.1, 50);
   cam.position.set(0, 0, 3.2);
   const ball = new T.Group(); ball.rotation.order = "XYZ"; scene.add(ball);
-  const rnd = seeded("pickme-embers");
+  const rnd = seeded(seed);
   const VS = "attribute float phase; attribute float sz; uniform float t; uniform float pr; varying float vA; void main() { vec3 p = position * (1.0 + 0.03 * sin(t * 0.9 + phase * 3.0)); vec4 mv = modelViewMatrix * vec4(p, 1.0); float pulse = 0.5 + 0.5 * sin(t * 1.7 + phase * 6.2831); vA = pulse; gl_PointSize = sz * (0.65 + 0.7 * pulse) * pr * (3.2 / -mv.z); gl_Position = projectionMatrix * mv; }";
   const FS = "uniform vec3 col; varying float vA; void main() { float d = length(gl_PointCoord - vec2(0.5)); float a = smoothstep(0.5, 0.0, d); a = a * a; gl_FragColor = vec4(col * (0.5 + 0.8 * vA), a * (0.15 + 0.7 * vA)); }";
   const layer = (n, color, s0, s1, d0, d1) => {
@@ -981,10 +994,18 @@ function net3Init() {
     const m = new T.ShaderMaterial({ uniforms: { t: { value: 0 }, pr: { value: pr }, col: { value: new T.Color(color) } }, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, blending: T.AdditiveBlending });
     ball.add(new T.Points(g, m)); return m;
   };
-  const mats = [layer(2200, 0xD93B24, 2, 5, 0.9, 1.0), layer(420, 0xFF6A48, 4, 8, 0.94, 1.0), layer(50, 0xFFC21A, 6, 10, 0.92, 1.0)];
+  const mats = [layer(Math.round(2200 * k), 0xD93B24, 2, 5, 0.9, 1.0), layer(Math.round(420 * k), 0xFF6A48, 4, 8, 0.94, 1.0), layer(Math.round(50 * k), 0xFFC21A, 6, 10, 0.92, 1.0)];
   const gc = document.createElement("canvas"); gc.width = gc.height = 256; const gx = gc.getContext("2d"); const gr = gx.createRadialGradient(128, 128, 0, 128, 128, 128); gr.addColorStop(0, "rgba(217,59,36,0.32)"); gr.addColorStop(0.5, "rgba(191,47,26,0.1)"); gr.addColorStop(1, "rgba(0,0,0,0)"); gx.fillStyle = gr; gx.fillRect(0, 0, 256, 256);
   const glow = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(gc), blending: T.AdditiveBlending, depthWrite: false })); glow.position.z = -1.2; scene.add(glow);
-  Object.assign(NET3, { ok: true, r, scene, cam, ball, mats, glow, w: 0, h: 0 });
+  return { r, scene, cam, ball, mats, glow };
+}
+function emberFree(X) { try { X.r.dispose(); X.r.forceContextLoss(); } catch (e) {} }
+function net3Init() {
+  const cv = $("net3d");
+  if (!window.THREE || !cv || NET3.ok) return NET3.ok;
+  const E = emberScene(cv, "pickme-embers", 1);
+  if (!E) return false;
+  Object.assign(NET3, E, { ok: true, w: 0, h: 0 });
   $("netWrap").classList.add("three");
   return true;
 }
@@ -997,7 +1018,7 @@ function net3Size(w, h) {
 }
 function net3Draw() {
   if (!NET3.ok && !net3Init()) return;
-  if (!document.body.contains(NET3.r.domElement)) { NET3.ok = false; return; }
+  if (!document.body.contains(NET3.r.domElement)) { NET3.ok = false; emberFree(NET3); return; }
   if (NET3.w !== NET.w || NET3.h !== NET.h) net3Size(NET.w, NET.h);
   const t = NET.t, X = NET3;
   X.ball.rotation.y = t * 0.06 + (NET.ry || 0); X.ball.rotation.x = -(0.3 + (NET.rx || 0));
@@ -1028,7 +1049,7 @@ function renderClose(A) {
   const bids = [...(A.bids || [])].sort((a, b) => a.n - b.n);
   if (CU.id !== A.id || !$("cu") || box.querySelectorAll(".cu-p").length !== bids.length) {
     CU.id = A.id; CU.last = {}; CU.pos = {}; CU.to = {};
-    box.innerHTML = '<div class="cu" id="cu"><svg viewBox="0 0 100 100" preserveAspectRatio="none">' + bids.map(b => '<line id="cul' + b.n + '" x1="50" y1="50" x2="50" y2="50"></line>').join("") + '</svg>' +
+    box.innerHTML = '<div class="cu" id="cu"><canvas id="cu3d" aria-hidden="true"></canvas><svg viewBox="0 0 100 100" preserveAspectRatio="none">' + bids.map(b => '<line id="cul' + b.n + '" x1="50" y1="50" x2="50" y2="50"></line>').join("") + '</svg>' +
       '<div class="cu-head"><span id="cuL"></span><span id="cuR"></span></div><div class="cu-pass" id="cuPass"></div>' +
       bids.map(b => '<div class="cu-p" id="cup' + b.n + '"><i></i><b></b><span></span><em></em></div>').join("") + '</div>';
   }
@@ -1040,8 +1061,8 @@ function renderClose(A) {
     if (!CU.pos[b.n]) CU.pos[b.n] = { x: x, y: y };
     CU.to[b.n] = { x: x, y: y };
     const el = $("cup" + b.n), ln = $("cul" + b.n), deal = fmtDeal(b);
-    el.className = "cu-p" + (Math.cos(ang) < -0.01 ? " l" : "") + (win ? " win" : "") + (best ? " best" : "") + (out ? " out" : "");
-    ln.setAttribute("class", win ? "win" : best ? "best" : out ? "out" : "");
+    el.className = "cu-p" + (Math.cos(ang) < -0.01 ? " l" : "") + (win ? " win" : "") + (best ? " lead" : "") + (out ? " out" : "");
+    ln.setAttribute("class", win ? "win" : best ? "lead" : out ? "out" : "");
     el.querySelector("b").textContent = b.name;
     el.querySelector("span").textContent = deal + (b.time ? " · " + b.time : "");
     el.querySelector("em").textContent = win ? "won" : out ? "passed" : best ? "best deal" : b.last === "raised" ? "raised" : "";
@@ -1049,10 +1070,35 @@ function renderClose(A) {
     CU.last[b.n] = deal;
   });
   setHtml($("cuPass"), '<small>PICKME</small><b>PARTY OF ' + A.party + '</b><span>' + esc(DAYNAME[A.dayName] || A.dayName || "") + (booked && lead && lead.time ? " &middot; " + esc(lead.time) : "") + '</span>' + (booked && lead ? '<em>BOOKED &middot; ' + esc(lead.name) + '</em>' : ""));
-  $("cuL").textContent = k ? (booked ? k + " places bid. One won." : k + " places bidding for this group") : "Waiting for offers";
+  $("cuL").textContent = k ? (booked ? k + " places bid. One won." : A.status === "idle" ? k + " places bid. The group stopped." : k + " places bidding for this group") : "Waiting for offers";
   $("cuR").textContent = STATUS[A.status] || A.status || "";
   if (!CU.raf) CU.raf = requestAnimationFrame(cuStep);
+  cu3Start();
 }
+// The close-up's background: the same pulsing embers, as a slow halo around the pass
+const CU3 = { on: false };
+function cu3Start() {
+  const cv = $("cu3d");
+  if (!window.THREE || !cv || (CU3.on && CU3.cv === cv)) return;
+  const E = emberScene(cv, "pickme-close", 0.55);
+  if (!E) return;
+  Object.assign(CU3, E, { on: true, cv, w: 0, h: 0, t: 0 });
+  const loop = () => {
+    if (!document.body.contains(cv)) { CU3.on = false; emberFree(CU3); return; }
+    const r = cv.getBoundingClientRect();
+    if (r.width !== CU3.w || r.height !== CU3.h) { CU3.w = r.width; CU3.h = r.height; CU3.r.setSize(r.width, r.height, false); CU3.cam.aspect = r.width / r.height; CU3.cam.updateProjectionMatrix(); }
+    CU3.t += CALM ? 0 : 1 / 60;
+    const t = CU3.t;
+    CU3.ball.rotation.y = t * 0.08; CU3.ball.rotation.x = 0.35 + 0.08 * Math.sin(t * 0.3);
+    CU3.ball.position.y = 0.03 * Math.sin(t * 0.7); CU3.ball.scale.setScalar(1.05);
+    CU3.mats.forEach(m => { m.uniforms.t.value = t; });
+    const g = 3.4 + 0.3 * Math.sin(t * 1.1); CU3.glow.scale.set(g, g, 1);
+    CU3.r.render(CU3.scene, CU3.cam);
+    requestAnimationFrame(loop);
+  };
+  loop();
+}
+window.addEventListener("three-ready", () => { if ($("cu3d")) cu3Start(); });
 
 /* ---------- Live trace (admin market view) ----------
    The negotiation as a sequence trace: one lane for the group (PickMe) and one per competing agent.
@@ -1369,6 +1415,7 @@ function render() {
   if (custOn) { $("strip").hidden = true; $("gtabs").hidden = true; $("audit").hidden = true; $("backBtn").hidden = true; renderCustomer(); return; }
   renderGtabs();
   if (!(admin && view === "market")) { $("cols").classList.remove("focus"); NET.focus = false; }
+  $("cols").classList.toggle("two", !(admin && view === "market"));
   const A = L();
   const on = !!(A && A.bids && A.bids.length && A.status !== "booked" && A.status !== "idle");
   $("liveDot").classList.toggle("on", on); $("liveTxt").textContent = on ? "Live auction" : "Quiet";
