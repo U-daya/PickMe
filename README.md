@@ -2,11 +2,15 @@
 
 **Your group chat asks. Nearby places compete. You're in.**
 
+1,183 real Bilt places · live table checks · AI agents negotiate in rounds · every move logged
+
 PickMe is a bot you add to an iMessage group. Tag it with a plan, and real places on Bilt bid for your group with discounts and Bilt points. The group votes, and PickMe books it.
 
-[Live site](https://pickme-bilt.netlify.app) · [Dashboard](https://pickme-bilt.netlify.app/dashboard) · Built solo at EEG/Hack @ Bilt, December 2026
+[Demo video](https://www.youtube.com/watch?v=O8wWBCyFbHM) · [Live site](https://pickme-bilt.netlify.app) · [Dashboard](https://pickme-bilt.netlify.app/dashboard) · Built solo at EEG/Hack @ Bilt, December 2026
 
 ![How PickMe works: ask in the group chat, places bid, the group is booked](docs/readme/how.png)
+
+<br>
 
 ## Why
 
@@ -14,11 +18,15 @@ Friend groups spend forty messages deciding where to go. Meanwhile, restaurants,
 
 ![Who gets what: the group gets a deal for free, the place fills tables and pays only when it wins, Bilt gets bookings](docs/readme/wins.png)
 
+<br>
+
 ## The one rule the agents follow
 
 Every place has its own AI agent. The owner sets where it starts and the most it can give. The agent fights for the group, round by round, but it can never cross that max.
 
 ![An agent's bids climbing from 20% to 30% and stopping at the owner's max](docs/readme/rule.png)
+
+<br>
 
 ## How it's built
 
@@ -38,6 +46,8 @@ Every place has its own AI agent. The owner sets where it starts and the most it
 | Chat image cards | satori + resvg | Offer cards and the golden ticket sent in the chat |
 | 3D views | three.js | The sphere and each group's close-up |
 
+<br>
+
 ## Try it
 
 Text these in a group with PickMe:
@@ -52,11 +62,27 @@ Text these in a group with PickMe:
 | `@PickMe friday instead` | Searches again with the change |
 | `running late` · `we're 5` · `cancel` | Help on the day |
 
+<br>
+
+## How it makes money
+
+Groups pay nothing. Places pay **$29.99 a month on Whop** to turn their agent on, plus a small fee only when they win a table. We'd find them through Bilt's dining partners and neighborhood restaurant groups.
+
+<br>
+
+## Why groups come back
+
+PickMe remembers each group's likes, so every new plan in the chat gets better offers. Places get repeat groups on their slow nights, and the group never has to leave the chat.
+
+<br>
+
 ## For places: the dashboard
 
 `/dashboard` is where owners set their deal (start, max, slow nights, groups per night), turn their agent on with Whop, and see every move their agent made and why. Rival places always show as "Rival A, B, C".
 
 The admin view adds a 3D map of every place and group, a close-up of each negotiation, a full audit log, and two clearly labeled demo buttons: **Simulate a busy night** and **Simulate friends**. Neither one books or texts anyone.
+
+<br>
 
 ## Run it
 
@@ -90,9 +116,13 @@ Bookings are a dry run unless `BOOKING_MODE=live`. Setting `AI=off` runs on rule
 
 </details>
 
+<br>
+
 ## What we would ask Bilt for
 
 While building, we hit a few things the Member MCP and Checkout can't do yet (a merchant side, group bookings where everyone earns points, deals attached to a reservation, ratings and price level). The full list, with what each would unlock: [docs/BILT-FEEDBACK.md](docs/BILT-FEEDBACK.md).
+
+<br>
 
 ## Honest notes
 
