@@ -994,7 +994,7 @@ function emberScene(cv, seed, k) {
     const m = new T.ShaderMaterial({ uniforms: { t: { value: 0 }, pr: { value: pr }, col: { value: new T.Color(color) } }, vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, blending: T.AdditiveBlending });
     ball.add(new T.Points(g, m)); return m;
   };
-  const mats = [layer(Math.round(2200 * k), 0xD93B24, 2, 5, 0.9, 1.0), layer(Math.round(420 * k), 0xFF6A48, 4, 8, 0.94, 1.0), layer(Math.round(50 * k), 0xFFC21A, 6, 10, 0.92, 1.0)];
+  const mats = [layer(Math.round(2200 * k), 0xD93B24, 2, 5, 0.9, 1.0), layer(Math.round(420 * k), 0xFF6A48, 4, 8, 0.94, 1.0)];
   const gc = document.createElement("canvas"); gc.width = gc.height = 256; const gx = gc.getContext("2d"); const gr = gx.createRadialGradient(128, 128, 0, 128, 128, 128); gr.addColorStop(0, "rgba(217,59,36,0.32)"); gr.addColorStop(0.5, "rgba(191,47,26,0.1)"); gr.addColorStop(1, "rgba(0,0,0,0)"); gx.fillStyle = gr; gx.fillRect(0, 0, 256, 256);
   const glow = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(gc), blending: T.AdditiveBlending, depthWrite: false })); glow.position.z = -1.2; scene.add(glow);
   return { r, scene, cam, ball, mats, glow };
