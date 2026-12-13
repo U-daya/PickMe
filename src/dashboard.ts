@@ -35,7 +35,17 @@ ${fontCss}
   .live { display: inline-flex; align-items: center; gap: 7px; font-weight: 700; font-size: 13px; color: var(--muted); }
   .live i { width: 8px; height: 8px; border-radius: 50%; background: #3A3A3E; }
   .live.on { color: var(--paper); } .live.on i { background: var(--red); }
-  .bar .right { margin-left: auto; display: flex; gap: 14px; align-items: center; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+  .bar .right { margin-left: auto; display: flex; gap: 0; align-items: stretch; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+  .bar .right > * { display: flex; align-items: center; padding: 0 16px; border-left: 1px solid var(--line); }
+  .bar .right > *:first-child { border-left: 0; }
+  .bar .right > [hidden], .bar .right > #me:empty { display: none; }
+  .bar .right > a, .bar .right > .linkish { font: 500 12px "DM Mono", monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); text-decoration: none; background: none; border-top: 0; border-right: 0; border-bottom: 0; cursor: pointer; }
+  .bar .right > a:hover, .bar .right > .linkish:hover { color: var(--paper); }
+  .bar .right > #resetBtn { color: var(--red); }
+  .bar .right > #resetBtn:hover { color: #FF6A48; }
+  #mode::before { content: ""; width: 7px; height: 7px; background: var(--gold); margin-right: 8px; }
+  #mode.live::before { background: #34C759; }
+  #mode b { margin-left: 6px; }
   .pill { white-space: nowrap; font: 500 11px "DM Mono", monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
   .pill b { font-weight: 500; }
   .pill b { color: var(--gold); font-weight: 700; }
@@ -324,7 +334,8 @@ ${fontCss}
 ${dockCss}
   .col { padding-bottom: 96px; }
   /* Demo view switch (admin only): the same night as PickMe, a restaurant owner, or a customer */
-  .demo { display: flex; align-items: center; gap: 14px; }
+  .demo { display: flex; align-items: center; gap: 14px; border: 1px solid var(--line) !important; border-radius: 3px; padding: 0 14px !important; margin-right: 16px; background: #111113; }
+  .bar .right > .demo + * { border-left: 0; }
   .demo small { color: var(--dim); font: 500 11px "DM Mono", monospace; letter-spacing: .1em; text-transform: uppercase; padding-right: 14px; border-right: 1px solid var(--line); }
   .demo button { appearance: none; border: 0; background: none; border-radius: 0; padding: 6px 0; font: 500 12px "DM Mono", monospace; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; color: var(--muted); }
   .demo button:hover { color: var(--paper); }
@@ -1458,7 +1469,7 @@ async function load() {
     else if (!load.started) { view = "market"; }
     load.started = true;
     if (!selectedId || !state.merchants.some(m => m.id === selectedId)) selectedId = state.merchants.length && !admin ? state.merchants[0].id : selectedId;
-    $("mode").innerHTML = state.bookingMode === "live" ? "Bookings <b>live on Bilt</b>" : "Bookings <b>demo mode</b>";
+    $("mode").innerHTML = state.bookingMode === "live" ? "Bookings <b>live on Bilt</b>" : "Bookings <b>demo mode</b>"; $("mode").classList.toggle("live", state.bookingMode === "live");
     $("me").innerHTML = state.me && state.me.email ? esc(state.me.name || state.me.email) + ' &middot; <a href="/auth/logout">Sign out</a>' : "";
     if (page === "audit") { audit = await api("/api/audit" + (admin && view === "place" && selectedId ? "?id=" + encodeURIComponent(selectedId) : "")).catch(() => null); render(); return; }
     if (admin && (view === "market" || role === "customer")) { [market, live, AU, MIR] = await Promise.all([api("/api/results").catch(() => null), api("/api/live").catch(() => null), api("/api/auctions").catch(() => AU), role === "customer" ? api("/api/mirror").catch(() => MIR) : MIR]); }
